@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env*
+!.env.example
+.dev.vars*
+.firebase/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+*.log
+*.pem
+*serviceAccount*.json
+.idea/
