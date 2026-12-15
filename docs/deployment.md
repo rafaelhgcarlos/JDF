@@ -1,6 +1,6 @@
 # CI e publicação da JDF
 
-O GitHub Actions valida o código. A integração Git do Cloudflare Pages compila e publica o site. Use o plano gratuito do Pages e a franquia disponível de minutos do GitHub Actions. O workflow usa permissões `contents: read`, cancela execuções antigas do mesmo ref e termina com erro quando uma etapa falha.
+O GitHub Actions valida o código. A integração Git do Cloudflare Pages compila e publica o site. Ambos executam `npm run build`, que valida `dist` no `postbuild` e propaga falhas ao serviço que o chamou. Use o plano gratuito do Pages e a franquia disponível de minutos do GitHub Actions. O workflow usa permissões `contents: read`, cancela execuções antigas do mesmo ref e termina com erro quando uma etapa falha.
 
 ## Criar o projeto no Cloudflare Pages
 
@@ -53,6 +53,8 @@ O site público funciona sem variáveis. Quando algum consumidor solicita o Fire
 
 O Pages e o CI são disparados pelo Git de forma independente. Um push direto à `main` pode iniciar a publicação antes de o CI terminar. A verificação obrigatória na entrada da `main` protege o fluxo de merge.
 
+As actions estão fixadas por SHA. Ao atualizá-las, use o SHA completo da release estável no repositório oficial e atualize o comentário de versão no workflow. [Referências de actions](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/find-and-customize-actions)
+
 ## Rotas, segurança e cache
 
 Sem `404.html` na raiz de `dist`, o Pages entrega `index.html` ao abrir uma rota diretamente ou atualizar a página. O React Router decide o que renderizar. Para uma rota desconhecida, a interface exibe “Página não encontrada” e o documento SPA pode voltar com HTTP 200. A aplicação atual possui a home, a rota de desenvolvimento e o tratamento de caminhos desconhecidos. Ao adicionar Pages Functions, declare os endpoints sob `/api` e trate os status HTTP nas próprias funções. [Fallback SPA](https://developers.cloudflare.com/pages/configuration/serving-pages/) · [Rotas de Functions](https://developers.cloudflare.com/pages/functions/routing/)
@@ -68,13 +70,14 @@ npm run typecheck
 npm run test
 npm run test:firebase
 npm run build
-npm run verify:build
 npm run preview
 ```
 
 1. Na URL indicada pelo Vite, abra `/`, entre diretamente em `/rota-inexistente` e atualize com F5. Confira a mensagem, siga **Voltar ao início** e use voltar e avançar do navegador. Abra `/dev/design-system` e confira a mesma mensagem de rota inexistente. Teste Claro, Escuro e Sistema, incluindo a persistência após recarregar. Veja se JS, CSS e fontes carregam no painel Network.
 2. Em um PR de branch do próprio repositório, abra o link da prévia no check do Pages ou em **Deployments**. Repita o roteiro com a URL do Pages, preferencialmente com uma rota interna existente quando o projeto passar a oferecer uma. Aponte `curl -I` para a prévia e para um asset versionado, confira `X-Robots-Tag: noindex`, os headers de segurança e as políticas de cache. Confira a ausência de chamadas ao Firebase de produção no Network.
-3. Para reproduzir uma falha localmente sem alterar arquivos fonte, rode `npm run build -- --config arquivo-inexistente.ts`. O comando deve sair com código diferente de zero. Depois, rode novamente `npm run build` e `npm run verify:build`. Para comprovar a falha no GitHub e no Pages, use uma branch descartável no próprio repositório com uma referência inválida no build, confira os dois logs e feche o PR sem merge.
+3. Para reproduzir uma falha localmente sem alterar arquivos fonte, rode `npm run build -- --config arquivo-inexistente.ts`. O comando deve sair com código diferente de zero. Depois, rode novamente `npm run build`. `npm run test` cobre também a rejeição de um asset ausente ou arquivo de ambiente em um `dist` fictício. Para comprovar a falha no GitHub e no Pages, use uma branch descartável no próprio repositório com uma referência inválida no build, confira os dois logs e feche o PR sem merge.
+
+Para validar `_headers` localmente, sirva o build com `npx wrangler pages dev dist` e confira a rota direta, um caminho sob `/admin` e um asset versionado. A URL de Preview publicada é necessária para verificar o `X-Robots-Tag` aplicado pelo Pages. [Emulação local do Pages](https://developers.cloudflare.com/pages/functions/local-development/)
 
 ## Operar e diagnosticar deployments
 

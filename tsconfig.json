@@ -17,5 +17,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests/firebase", "vite.config.ts", "vitest.firebase.config.ts"]
+  "include": ["src", "tests", "vite.config.ts", "vitest.firebase.config.ts"]
 }

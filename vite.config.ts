@@ -19,13 +19,13 @@ export default defineConfig({
     },
     fs: {
       deny: [
-        '.env', '.env.*', '*.{crt,pem}', '**/.git/**',
+        '.env', '.env.*', '.dev.vars', '.dev.vars.*', '*.{crt,pem}', '**/.git/**',
         '**/.firebase/**', '**/firebase-export-*/**', '**/*-debug.log',
       ],
     },
   },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'tests/deployment.test.ts'],
   },
 })

@@ -21,11 +21,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: Obter código
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Configurar Node.js e cache npm
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
@@ -38,13 +38,11 @@ jobs:
       - name: Executar testes automatizados
         run: npm run test
       - name: Configurar Java para os emuladores
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
         with:
           distribution: temurin
           java-version: '21'
       - name: Testar Firebase no projeto fictício demo-jdf
         run: npm run test:firebase
-      - name: Compilar para produção
+      - name: Compilar e validar os arquivos de publicação
         run: npm run build
-      - name: Validar arquivos publicados
-        run: npm run verify:build

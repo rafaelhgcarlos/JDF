@@ -7,7 +7,8 @@ import { gzipSync } from 'node:zlib'
 const output = 'dist'
 const files = await readdir(output, { recursive: true })
 const html = await readFile(join(output, 'index.html'), 'utf8')
-assert.ok(files.includes('_headers'), 'O build precisa incluir _headers.')
+const headers = await readFile(join(output, '_headers'), 'utf8')
+assert.ok(headers.trim(), 'O arquivo _headers está vazio.')
 assert.ok(!files.includes('404.html') && !files.includes('_redirects'), 'Preserve o fallback SPA nativo do Pages.')
 
 const assets = [...html.matchAll(/(?:src|href)="\/(assets\/[^"?#]+)"/g)].map(([, path]) => path)
@@ -18,7 +19,7 @@ for (const path of assets) {
   assert.ok(content.length > 0, `Asset vazio: ${path}`)
 }
 
-const unexpectedFile = /(?:^|[\\/])(?:\.env(?:\.|$)|[^\\/]*\.(?:pem|key)$|(?:[^\\/]*[-_])?(?:service[-_]?account|firebase[-_]?adminsdk)[^\\/]*\.json$)/i
+const unexpectedFile = /(?:^|[\\/])(?:\.(?:env|dev\.vars)(?:\.|$)|[^\\/]*\.(?:pem|key)$|(?:[^\\/]*[-_])?(?:service[-_]?account|firebase[-_]?adminsdk)[^\\/]*\.json$)/i
 const credentialPattern = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|"type"\s*:\s*"service_account"|\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}\b/
 assert.ok(!files.some((path) => unexpectedFile.test(path)), 'O build contém um arquivo de ambiente ou credencial.')
 

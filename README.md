@@ -31,7 +31,7 @@ Abra o endereço exibido pelo Vite (por padrão, `http://localhost:5173`). A rot
 | `npm run emulators` | Inicia Auth, Firestore e a interface local dos emuladores. |
 | `npm run emulators:export` | Exporta a sessão ativa para `.firebase/emulator-data`. Use `-- --force` para substituir um export existente. |
 | `npm run emulators:import` | Inicia os emuladores com os dados do último export local. |
-| `npm run build` | Verifica os tipos e gera a aplicação em `dist/`. |
+| `npm run build` | Verifica os tipos, compila e valida os arquivos de publicação em `dist/`. |
 | `npm run verify:build` | Valida a estrutura de `dist/`, verifica padrões de credenciais e informa os tamanhos dos bundles. |
 | `npm run preview` | Serve localmente o build já gerado. |
 

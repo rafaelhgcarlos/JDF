@@ -17,6 +17,7 @@
     "emulators:export": "node scripts/export-emulators.js",
     "emulators:import": "firebase emulators:start --project demo-jdf --only auth,firestore --import=.firebase/emulator-data",
     "build": "npm run typecheck && vite build",
+    "postbuild": "npm run verify:build",
     "verify:build": "node scripts/verify-build.js",
     "preview": "vite preview"
   },
