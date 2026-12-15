@@ -15,7 +15,7 @@ O seletor aceita apenas `true` ou `false`, com espaços e maiúsculas normalizad
 
 ## Preparar o Windows e o WebStorm
 
-1. Instale Node.js 22.13+ na série 22 ou Node.js 24+ e npm 10+. Use o mesmo interpretador Node no terminal e nas configurações npm do WebStorm.
+1. Instale a versão de Node.js indicada em [`.nvmrc`](../.nvmrc) e npm 10+. Use o mesmo interpretador Node no terminal e nas configurações npm do WebStorm.
 2. Instale um JDK 21 ou superior. Confirme `java -version` no terminal que iniciará a CLI. Se um Java antigo aparecer primeiro no PATH, configure a sessão do PowerShell com o diretório real do JDK.
 
    ```powershell
@@ -70,9 +70,9 @@ Abra `http://127.0.0.1:4000` e confira o identificador `demo-jdf` e as abas Auth
 
 Para emulação, preencha `.env.local` conforme o exemplo da seção de Windows. Para um eventual build de produção local habilitado, mantenha o `.env.local` de desenvolvimento e use o arquivo ignorado `.env.production.local` com os valores Web do projeto e o seletor `false`. As variáveis `VITE_` compõem o código entregue ao navegador. A chave `apiKey` do aplicativo Web identifica o projeto e as Security Rules controlam o acesso aos dados. Contas de serviço, chaves privadas e segredos administrativos ficam fora do repositório e desse prefixo. [Chaves de API do Firebase](https://firebase.google.com/docs/projects/api-keys)
 
-### Cloudflare Pages em etapa futura
+### Cloudflare Pages
 
-Use o preset React (Vite), comando `npm run build` e saída `dist`. Ajuste `NODE_VERSION` para uma versão permitida em `package.json` e configure os cinco valores Web somente no ambiente que deverá usar o Firebase, com o seletor `false`. Mantenha os valores de produção fora de prévias de PR. Quando a configuração mudar no painel, gere um novo build para incorporá-la. Se o fluxo de Authentication precisar de domínios autorizados, cadastre os domínios aprovados no Firebase Console. [Configuração de build no Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/build-configuration/) · [Versões do ambiente de build](https://developers.cloudflare.com/pages/configuration/build-image/)
+Configure os cinco valores Web e o seletor `false` somente em Production, quando o projeto real estiver pronto. O build de Preview exclui as variáveis `VITE_`. Se o fluxo de Authentication precisar de domínios autorizados, cadastre os domínios aprovados no Firebase Console. Siga o [guia de deploy](deployment.md) para conectar o repositório e gerar um novo build após mudanças no painel.
 
 ## Convenções para as próximas histórias
 

@@ -5,12 +5,13 @@ Site da loja com gestão pelo celular, catálogo opcional e orçamentos pelo Wha
 - [Escopo, arquitetura e versões](docs/JDF-Projeto.md)
 - [Protótipo navegável](docs/JDF-Prototipo.html) — baixe e abra no navegador. Dados de demonstração, sem persistência.
 - [Instruções para o Codex](AGENTS.md)
+- [CI e publicação no Cloudflare Pages](docs/deployment.md)
 
 A primeira história cria a aplicação. O protótipo é uma referência visual. Comece por US-001 e siga as dependências. As histórias P0 compõem a versão institucional, P1 amplia o catálogo e P2 depende do uso da loja.
 
 ## Desenvolvimento local
 
-Use Node.js 22.13+ na série 22 ou Node.js 24+ e npm 10+. A aplicação inicial funciona sem variáveis de ambiente.
+Use a versão de Node.js fixada em [`.nvmrc`](.nvmrc) e npm 10+. Com nvm, execute `nvm install` e `nvm use`. No Windows, informe a versão do arquivo ao seu gerenciador ou configure o interpretador no WebStorm. A aplicação inicial funciona sem variáveis de ambiente.
 
 ```sh
 npm ci
@@ -31,6 +32,7 @@ Abra o endereço exibido pelo Vite (por padrão, `http://localhost:5173`). A rot
 | `npm run emulators:export` | Exporta a sessão ativa para `.firebase/emulator-data`. Use `-- --force` para substituir um export existente. |
 | `npm run emulators:import` | Inicia os emuladores com os dados do último export local. |
 | `npm run build` | Verifica os tipos e gera a aplicação em `dist/`. |
+| `npm run verify:build` | Valida a estrutura de `dist/`, verifica padrões de credenciais e informa os tamanhos dos bundles. |
 | `npm run preview` | Serve localmente o build já gerado. |
 
 A inicialização está em `src/main.tsx`, as rotas e os estilos globais em `src/app/`, e a página inicial em `src/modules/institutional/`. Os testes de navegação ficam junto às rotas. O protótipo continua em `docs/`.
@@ -38,6 +40,10 @@ A inicialização está em `src/main.tsx`, as rotas e os estilos globais em `src
 Em desenvolvimento, abra `/dev/design-system` para experimentar os componentes. A [documentação do Design System](docs/design-system.md) reúne os tokens, as convenções e o roteiro de validação.
 
 O site e o Design System abrem sem configuração do Firebase. Para trabalhar com Auth e Firestore localmente, use o projeto fictício `demo-jdf` e Java 21 ou superior. Consulte o [guia de configuração do Firebase](docs/firebase-setup.md) para preparar o ambiente e executar os testes de emulação.
+
+## Integração contínua e publicação
+
+O GitHub Actions valida PRs destinados à `main`, pushes na `main` e execuções manuais. Após conectar o repositório ao Cloudflare Pages, a integração Git gera prévias de branches do próprio repositório e publica a `main`. Veja as configurações e o roteiro de homologação no [guia de deploy](docs/deployment.md).
 
 ## Prompt inicial para o Codex
 

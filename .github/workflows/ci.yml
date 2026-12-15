@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validar JDF
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Obter código
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js e cache npm
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Instalar dependências do lockfile
+        run: npm ci
+      - name: Executar ESLint
+        run: npm run lint
+      - name: Verificar TypeScript
+        run: npm run typecheck
+      - name: Executar testes automatizados
+        run: npm run test
+      - name: Configurar Java para os emuladores
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Testar Firebase no projeto fictício demo-jdf
+        run: npm run test:firebase
+      - name: Compilar para produção
+        run: npm run build
+      - name: Validar arquivos publicados
+        run: npm run verify:build

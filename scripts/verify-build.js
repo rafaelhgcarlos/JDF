@@ -1,0 +1,32 @@
+import assert from 'node:assert/strict'
+import { log } from 'node:console'
+import { readFile, readdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { gzipSync } from 'node:zlib'
+
+const output = 'dist'
+const files = await readdir(output, { recursive: true })
+const html = await readFile(join(output, 'index.html'), 'utf8')
+assert.ok(files.includes('_headers'), 'O build precisa incluir _headers.')
+assert.ok(!files.includes('404.html') && !files.includes('_redirects'), 'Preserve o fallback SPA nativo do Pages.')
+
+const assets = [...html.matchAll(/(?:src|href)="\/(assets\/[^"?#]+)"/g)].map(([, path]) => path)
+assert.ok(assets.some((path) => path.endsWith('.js')), 'O HTML precisa carregar o JavaScript compilado.')
+assert.ok(assets.some((path) => path.endsWith('.css')), 'O HTML precisa carregar o CSS compilado.')
+for (const path of assets) {
+  const content = await readFile(join(output, path))
+  assert.ok(content.length > 0, `Asset vazio: ${path}`)
+}
+
+const unexpectedFile = /(?:^|[\\/])(?:\.env(?:\.|$)|[^\\/]*\.(?:pem|key)$|(?:[^\\/]*[-_])?(?:service[-_]?account|firebase[-_]?adminsdk)[^\\/]*\.json$)/i
+const credentialPattern = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----|"type"\s*:\s*"service_account"|\bgh[pousr]_[A-Za-z0-9]{30,}\b|\bgithub_pat_[A-Za-z0-9_]{40,}\b/
+assert.ok(!files.some((path) => unexpectedFile.test(path)), 'O build contém um arquivo de ambiente ou credencial.')
+
+for (const path of files.filter((path) => /\.(?:html|js|css|json|map|txt|svg)$/.test(path))) {
+  const content = await readFile(join(output, path))
+  assert.ok(!credentialPattern.test(content.toString()), `Possível credencial em ${path}.`)
+  assert.ok(!content.includes('/dev/design-system'), `Rota exclusiva de desenvolvimento encontrada em ${path}.`)
+  if (/\.(?:js|css)$/.test(path)) {
+    log(`${path}: ${content.length} bytes, ${gzipSync(content).length} bytes gzip`)
+  }
+}

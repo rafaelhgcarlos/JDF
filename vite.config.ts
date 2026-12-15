@@ -1,9 +1,14 @@
 import { fileURLToPath, URL } from 'node:url'
+import { env } from 'node:process'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 
+const isPagesPreview = env.CF_PAGES === '1' && env.CF_PAGES_BRANCH !== 'main'
+
 export default defineConfig({
+  // Previews recebem apenas os valores internos do Vite, mesmo com VITE_* cadastradas no painel.
+  envPrefix: isPagesPreview ? [] : 'VITE_',
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
