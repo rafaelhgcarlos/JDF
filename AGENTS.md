@@ -3,6 +3,7 @@
 Leia README.md, docs/JDF-Projeto.md e a história correspondente em docs/issues. Use a issue vigente como fonte de alterações de escopo. US é o identificador funcional, independente do número que o GitHub gerar.
 
 - Trabalhe em uma história por vez. Verifique os pré-requisitos no código. Preserve alterações locais e mantenha o protótipo isolado da aplicação.
+- Faça os commits deste projeto diretamente na branch `main`, salvo instrução explícita para usar outra branch.
 - Use português brasileiro na interface. A aplicação será React com TypeScript estrito, Vite e Tailwind. Instale somente dependências necessárias para a tarefa. Respeite o gerenciador e o lockfile do projeto.
 - Mantenha o catálogo opcional. Nenhum cliente deve precisar de conta. O orçamento abre uma mensagem editável sem confirmar uma compra.
 - Não publique contatos, depoimentos, preços ou localidades ilustrativos como fatos. Use fixtures locais.
