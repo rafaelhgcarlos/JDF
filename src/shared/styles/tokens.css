@@ -23,15 +23,22 @@
   --slate-700: #4a5d75;
   --white: #ffffff;
   --green-50: #e7f6ef;
+  --green-200: #85e0b2;
   --green-800: #176343;
+  --green-950: #133529;
   --amber-50: #fff4d7;
+  --amber-200: #ffd586;
   --amber-900: #754504;
+  --amber-950: #392b1c;
   --red-50: #fff0ee;
+  --red-200: #ff9ea0;
   --red-700: #b32626;
   --red-800: #922020;
+  --red-950: #3d252d;
 
   --background: var(--slate-50);
   --surface: var(--white);
+  --surface-elevated: var(--white);
   --foreground: var(--navy-950);
   --primary: var(--orange-500);
   --primary-hover: var(--orange-300);
@@ -41,12 +48,18 @@
   --secondary-hover: var(--blue-700);
   --secondary-active: var(--blue-800);
   --secondary-foreground: var(--white);
+  --interactive: var(--blue-700);
+  --interactive-hover: var(--blue-800);
+  --interactive-border: var(--blue-600);
+  --control-selected: var(--secondary);
+  --control-selected-foreground: var(--secondary-foreground);
   --accent: var(--yellow-400);
   --accent-foreground: var(--navy-950);
   --muted: var(--slate-100);
   --muted-foreground: var(--slate-700);
   --border: var(--slate-200);
   --input: var(--slate-500);
+  --skeleton: var(--muted);
   --success: var(--green-800);
   --success-surface: var(--green-50);
   --warning: var(--amber-900);
@@ -55,8 +68,10 @@
   --destructive-hover: var(--red-800);
   --destructive-foreground: var(--white);
   --destructive-surface: var(--red-50);
+  --destructive-text: var(--destructive);
   --focus: var(--blue-700);
   --brand: var(--navy-800);
+  --brand-ink: var(--brand);
   --brand-deep: var(--navy-950);
   --brand-muted: var(--navy-100);
   --brand-line: var(--navy-600);
@@ -64,15 +79,52 @@
   --overlay: rgb(8 26 54 / 58%);
   --card: var(--surface);
   --card-foreground: var(--foreground);
-  --popover: var(--surface);
+  --popover: var(--surface-elevated);
   --popover-foreground: var(--foreground);
   --ring: var(--focus);
   --radius: 0.75rem;
+  --elevation-raised: 0 2px 4px rgb(8 26 54 / 4%), 0 8px 22px rgb(8 26 54 / 5%);
+  --elevation-overlay: 0 12px 36px rgb(8 26 54 / 18%);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #080f1c;
+  --surface: #111c2e;
+  --surface-elevated: #18263b;
+  --foreground: #f1f5f9;
+  --muted: #202f45;
+  --muted-foreground: #a3b4cc;
+  --border: #263750;
+  --input: #7388a4;
+  --skeleton: #2e415b;
+  --primary: #ff852e;
+  --primary-hover: #ffa469;
+  --primary-active: #f6781e;
+  --accent: #ffd43b;
+  --interactive: var(--blue-300);
+  --interactive-hover: var(--navy-100);
+  --interactive-border: var(--blue-300);
+  --control-selected: #75a9e0;
+  --control-selected-foreground: var(--navy-950);
+  --brand: #102044;
+  --brand-ink: var(--navy-100);
+  --success: var(--green-200);
+  --success-surface: var(--green-950);
+  --warning: var(--amber-200);
+  --warning-surface: var(--amber-950);
+  --destructive-text: var(--red-200);
+  --destructive-surface: var(--red-950);
+  --focus: #96c5ff;
+  --overlay: rgb(3 7 14 / 72%);
+  --elevation-raised: 0 2px 4px rgb(0 0 0 / 18%), 0 8px 22px rgb(0 0 0 / 14%);
+  --elevation-overlay: 0 12px 36px rgb(0 0 0 / 42%);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-surface: var(--surface);
+  --color-surface-elevated: var(--surface-elevated);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -82,12 +134,18 @@
   --color-secondary-hover: var(--secondary-hover);
   --color-secondary-active: var(--secondary-active);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-interactive: var(--interactive);
+  --color-interactive-hover: var(--interactive-hover);
+  --color-interactive-border: var(--interactive-border);
+  --color-control-selected: var(--control-selected);
+  --color-control-selected-foreground: var(--control-selected-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
+  --color-skeleton: var(--skeleton);
   --color-success: var(--success);
   --color-success-surface: var(--success-surface);
   --color-warning: var(--warning);
@@ -96,8 +154,10 @@
   --color-destructive-hover: var(--destructive-hover);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive-surface: var(--destructive-surface);
+  --color-destructive-text: var(--destructive-text);
   --color-focus: var(--focus);
   --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
   --color-brand-deep: var(--brand-deep);
   --color-brand-muted: var(--brand-muted);
   --color-brand-line: var(--brand-line);
@@ -109,6 +169,8 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-ring: var(--ring);
   --radius-control: var(--radius);
+  --shadow-raised: var(--elevation-raised);
+  --shadow-overlay: var(--elevation-overlay);
 }
 
 @theme {
@@ -141,14 +203,51 @@
   --radius-panel: 1.125rem;
   --radius-feature: 1.5rem;
   --container-content: 77rem;
-  --shadow-raised: 0 2px 4px rgb(8 26 54 / 4%), 0 8px 22px rgb(8 26 54 / 5%);
-  --shadow-overlay: 0 12px 36px rgb(8 26 54 / 18%);
+  --animate-theme-icon: theme-icon 180ms ease-out;
+
+  @keyframes theme-icon {
+    from { transform: rotate(-18deg) scale(0.8); }
+    to { transform: rotate(0) scale(1); }
+  }
 }
 
 @utility on-brand {
+  --background: var(--brand-deep);
+  --surface: var(--brand);
+  --surface-elevated: var(--brand-line);
+  --foreground: var(--on-brand);
+  --muted: var(--brand-deep);
+  --muted-foreground: var(--brand-muted);
+  --border: var(--brand-line);
+  --input: var(--blue-300);
+  --skeleton: var(--brand-line);
+  --interactive: var(--blue-300);
+  --interactive-hover: var(--navy-100);
+  --interactive-border: var(--blue-300);
+  --control-selected: var(--blue-300);
+  --control-selected-foreground: var(--navy-950);
+  --success: var(--green-200);
+  --success-surface: var(--green-950);
+  --warning: var(--amber-200);
+  --warning-surface: var(--amber-950);
+  --destructive-text: var(--red-200);
+  --destructive-surface: var(--red-950);
+  --card: var(--surface-elevated);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--foreground);
   --focus: var(--accent);
+  --ring: var(--focus);
   color: var(--on-brand);
   background-color: var(--brand);
+}
+
+@utility theme-colors {
+  @media (prefers-reduced-motion: no-preference) {
+    :root[data-theme-ready] & {
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+    }
+  }
 }
 
 @utility duration-standard {

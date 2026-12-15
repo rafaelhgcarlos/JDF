@@ -3,9 +3,25 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <script>
+      (() => {
+        let preference
+        try {
+          preference = localStorage.getItem('jdf:theme')
+        } catch {}
+        let theme = preference === 'dark' ? 'dark' : 'light'
+        if (preference !== 'light' && preference !== 'dark') {
+          try {
+            if (window.matchMedia('(prefers-color-scheme: dark)').matches) theme = 'dark'
+          } catch {}
+        }
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script>
     <title>JDF · Materiais e Serviços Elétricos</title>
   </head>
-  <body>
+  <body class="theme-colors">
     <div id="root"></div>
     <noscript>Ative o JavaScript para acessar o site da JDF.</noscript>
     <script type="module" src="/src/main.tsx"></script>

@@ -4,21 +4,22 @@ import { Section, SectionHeading } from '@/shared/ui/layout'
 import { Separator } from '@/shared/ui/separator'
 
 const palette = [
-  { title: 'Azul profundo', token: '--brand', hex: '#102A56', color: 'bg-brand text-on-brand', use: 'Marca e superfícies escuras' },
-  { title: 'Azul institucional', token: '--secondary', hex: '#356B99', color: 'bg-secondary text-secondary-foreground', use: 'Ações secundárias' },
-  { title: 'Laranja principal', token: '--primary', hex: '#FF7816', color: 'bg-primary text-primary-foreground', use: 'Ações principais' },
-  { title: 'Amarelo elétrico', token: '--accent', hex: '#FFCC00', color: 'bg-accent text-accent-foreground', use: 'Destaques e foco em azul' },
-  { title: 'Branco', token: '--surface', hex: '#FFFFFF', color: 'bg-surface text-foreground', use: 'Superfícies e cartões' },
-  { title: 'Cinza claro', token: '--background', hex: '#F5F7FA', color: 'bg-background text-foreground', use: 'Fundo da aplicação' },
+  { title: 'Azul profundo', token: '--brand', color: 'bg-brand text-on-brand', use: 'Marca e superfícies institucionais' },
+  { title: 'Azul institucional', token: '--secondary', color: 'bg-secondary text-secondary-foreground', use: 'Ações secundárias' },
+  { title: 'Laranja principal', token: '--primary', color: 'bg-primary text-primary-foreground', use: 'Ações principais' },
+  { title: 'Amarelo elétrico', token: '--accent', color: 'bg-accent text-accent-foreground', use: 'Destaques e foco em azul' },
+  { title: 'Superfície', token: '--surface', color: 'bg-surface text-foreground', use: 'Superfícies e cartões' },
+  { title: 'Fundo', token: '--background', color: 'bg-background text-foreground', use: 'Fundo da aplicação' },
 ]
 
 const semanticColors = [
   { title: 'Texto', token: '--foreground', color: 'bg-foreground' },
+  { title: 'Superfície elevada', token: '--surface-elevated', color: 'bg-surface-elevated' },
   { title: 'Apoio', token: '--muted', color: 'bg-muted' },
   { title: 'Borda', token: '--border', color: 'bg-border' },
   { title: 'Sucesso', token: '--success', color: 'bg-success' },
   { title: 'Atenção', token: '--warning', color: 'bg-warning' },
-  { title: 'Erro', token: '--destructive', color: 'bg-destructive' },
+  { title: 'Erro', token: '--destructive-text', color: 'bg-destructive-text' },
   { title: 'Foco', token: '--focus', color: 'bg-focus' },
 ]
 
@@ -27,11 +28,11 @@ export function PaletteDemo() {
     <Section id="cores" aria-labelledby="cores-titulo">
       <SectionHeading id="cores-titulo" title="Paleta de cores" description="Cores da marca e seus papéis na interface." />
       <ul className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
-        {palette.map(({ title, token, hex, color, use }) => (
+        {palette.map(({ title, token, color, use }) => (
           <li key={token}>
             <Card className="h-full overflow-hidden shadow-none">
-              <div className={'flex h-18 items-end border-b border-border px-3 pb-2 sm:h-23 sm:px-4 ' + color}>
-                <code className="text-caption font-semibold">{hex}</code>
+              <div className={'flex h-18 items-end border-b border-border px-3 pb-2 theme-colors sm:h-23 sm:px-4 ' + color}>
+                <code className="text-caption font-semibold">{token}</code>
               </div>
               <div className="grid gap-1 px-3 py-3 sm:px-4">
                 <h3 className="text-label">{title}</h3>
@@ -47,7 +48,7 @@ export function PaletteDemo() {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
             {semanticColors.map(({ title, token, color }) => (
               <li key={token} className="flex min-w-0 items-center gap-2.5">
-                <span aria-hidden="true" className={'size-8 shrink-0 rounded-lg border border-border ' + color} />
+                <span aria-hidden="true" className={'size-8 shrink-0 rounded-lg border border-border theme-colors ' + color} />
                 <div className="min-w-0">
                   <span className="block text-caption font-semibold">{title}</span>
                   <code className="block text-caption break-all text-muted-foreground">{token}</code>
@@ -117,7 +118,7 @@ export function IconsDemo() {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-8">
             {icons.map(({ icon: Icon, label }) => (
               <li key={label} className="grid min-w-0 place-items-center gap-2 rounded-control bg-background px-1 py-4 text-center">
-                <Icon aria-hidden="true" className="size-6 text-secondary-hover" />
+                <Icon aria-hidden="true" className="size-6 text-interactive" />
                 <span className="text-caption text-muted-foreground">{label}</span>
               </li>
             ))}

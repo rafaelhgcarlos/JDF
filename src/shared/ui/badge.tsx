@@ -11,7 +11,7 @@ const badgeVariants = cva('inline-flex w-fit max-w-full items-center gap-1.5 rou
       outline: 'border border-input bg-surface text-foreground',
       success: 'bg-success-surface text-success',
       warning: 'bg-warning-surface text-warning',
-      destructive: 'bg-destructive-surface text-destructive',
+      destructive: 'bg-destructive-surface text-destructive-text',
     },
   },
   defaultVariants: { variant: 'neutral' },

@@ -10,7 +10,7 @@ export const buttonVariants = cva(
         outline: 'border-input bg-surface text-foreground hover:bg-background active:bg-muted',
         ghost: 'text-foreground hover:bg-muted active:bg-border',
         destructive: 'bg-destructive text-destructive-foreground hover:bg-destructive-hover active:bg-destructive-hover',
-        link: 'text-secondary-hover underline decoration-1 underline-offset-4 hover:text-secondary-active',
+        link: 'text-interactive underline decoration-1 underline-offset-4 hover:text-interactive-hover',
       },
       size: {
         sm: 'min-h-11 px-3',

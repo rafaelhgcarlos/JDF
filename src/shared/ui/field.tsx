@@ -50,7 +50,7 @@ export function FieldFrame({ field, children }: { field: ReturnType<typeof useFi
         <p
           id={field.messageId}
           role={field.status === 'error' ? 'alert' : 'status'}
-          className={cn('flex items-start gap-2 text-body-sm', field.status === 'error' ? 'text-destructive' : 'text-success')}
+          className={cn('flex items-start gap-2 text-body-sm', field.status === 'error' ? 'text-destructive-text' : 'text-success')}
         >
           {field.status === 'error'
             ? <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
@@ -62,4 +62,4 @@ export function FieldFrame({ field, children }: { field: ReturnType<typeof useFi
   )
 }
 
-export const fieldControlClass = 'block min-h-11 w-full min-w-0 rounded-control border border-input bg-surface px-3 py-2 text-body text-foreground transition-colors duration-standard placeholder:text-muted-foreground enabled:hover:border-secondary disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive data-[status=success]:border-success'
+export const fieldControlClass = 'block min-h-11 w-full min-w-0 rounded-control border border-input bg-surface px-3 py-2 text-body text-foreground transition-colors duration-standard placeholder:text-muted-foreground enabled:hover:border-interactive-border disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground aria-invalid:border-destructive-text data-[status=success]:border-success'

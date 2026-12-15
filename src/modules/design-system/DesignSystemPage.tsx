@@ -3,6 +3,7 @@ import { LazyMotion, domAnimation, m, useReducedMotion } from 'motion/react'
 import { Link } from 'react-router'
 import { buttonVariants } from '@/shared/ui/button-variants'
 import { Container, PageHeader } from '@/shared/ui/layout'
+import { ThemeSelector } from '@/shared/ui/theme-selector'
 import { Toast } from '@/shared/ui/toast'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { cn } from '@/shared/lib/utils'
@@ -41,7 +42,7 @@ function ShowcaseIndex() {
             {items.map(({ id, name, icon: Icon }) => (
               <li key={id}>
                 <a href={'#' + id} className="flex min-h-11 items-center gap-2 rounded-control px-2 text-label font-medium text-foreground transition-colors duration-standard hover:bg-muted lg:px-3">
-                  <Icon aria-hidden="true" className="size-4 shrink-0 text-secondary-hover" />
+                  <Icon aria-hidden="true" className="size-4 shrink-0 text-interactive" />
                   {name}
                 </a>
               </li>
@@ -84,19 +85,20 @@ export default function DesignSystemPage() {
   return (
     <TooltipProvider delayDuration={350}>
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:z-70 focus:m-2 focus:rounded-control focus:bg-surface focus:p-3">Ir para o conteúdo</a>
-      <header className="border-b border-border bg-surface pt-[env(safe-area-inset-top)]">
+      <header className="border-b border-border bg-surface pt-[env(safe-area-inset-top)] theme-colors">
         <Container className="flex min-h-17 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
-          <Link to="/" aria-label="JDF, início" className="flex min-h-11 items-center gap-2 rounded-control font-heading text-h3 font-extrabold tracking-tight text-brand">
+          <Link to="/" aria-label="JDF, início" className="flex min-h-11 items-center gap-2 rounded-control font-heading text-h3 font-extrabold tracking-tight text-brand-ink">
             <span className="grid size-8 place-items-center rounded-lg bg-brand"><Zap aria-hidden="true" className="size-4 fill-current text-accent" /></span>
             JDF
           </Link>
-          <Link to="/" className={buttonVariants({ variant: 'ghost', size: 'sm' })}><ArrowLeft aria-hidden="true" /> Início</Link>
+          <Link to="/" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ms-auto')}><ArrowLeft aria-hidden="true" /> Início</Link>
+          <ThemeSelector className="basis-full sm:basis-auto" />
         </Container>
       </header>
       <Container className="grid min-w-0 gap-6 py-5 sm:py-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
-        <details className="group rounded-control border border-border bg-surface lg:hidden">
+        <details className="group rounded-control border border-border bg-surface theme-colors lg:hidden">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control px-3 text-label font-semibold [&::-webkit-details-marker]:hidden">
-            <List aria-hidden="true" className="size-4 text-secondary-hover" />
+            <List aria-hidden="true" className="size-4 text-interactive" />
             Nesta página
             <ChevronDown aria-hidden="true" className="ms-auto size-4 transition-transform duration-standard group-open:rotate-180" />
           </summary>
@@ -106,7 +108,7 @@ export default function DesignSystemPage() {
           <ShowcaseIndex />
         </aside>
         <main id="conteudo" tabIndex={-1} className="grid min-w-0 gap-10 pb-8 sm:gap-12">
-          <div className="on-brand relative isolate overflow-hidden rounded-feature">
+          <div className="on-brand relative isolate overflow-hidden rounded-feature theme-colors">
             <BrandArtwork />
             <div className="relative px-5 py-8 sm:px-8 sm:py-10 lg:me-[40%] lg:px-10 lg:py-12">
               <p className="mb-3 flex items-center gap-2 text-caption font-semibold tracking-wider text-brand-muted uppercase">

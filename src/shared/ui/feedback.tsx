@@ -7,8 +7,8 @@ type StateProps = { title: string; description?: string; action?: ReactNode; cla
 
 function Feedback({ title, description, action, className, icon, role }: StateProps & { icon: ReactNode; role?: 'alert' | 'status' }) {
   return (
-    <div className={cn('flex min-w-0 flex-col items-center gap-3 rounded-panel border border-border bg-surface p-5 text-center', className)}>
-      <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-control', role === 'alert' ? 'bg-destructive-surface text-destructive' : 'bg-muted text-secondary-hover')}>
+    <div className={cn('flex min-w-0 flex-col items-center gap-3 rounded-panel border border-border bg-surface p-5 text-center theme-colors', className)}>
+      <span aria-hidden="true" className={cn('grid size-10 shrink-0 place-items-center rounded-control', role === 'alert' ? 'bg-destructive-surface text-destructive-text' : 'bg-muted text-interactive')}>
         {icon}
       </span>
       <div role={role}>

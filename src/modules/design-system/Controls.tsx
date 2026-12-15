@@ -130,7 +130,7 @@ export function CardsDemo() {
       <div className="grid gap-4 sm:grid-cols-2">
         <Card>
           <CardHeader>
-            <span className="grid size-11 place-items-center rounded-control bg-muted text-secondary-hover"><Wrench aria-hidden="true" className="size-5" /></span>
+            <span className="grid size-11 place-items-center rounded-control bg-muted text-interactive"><Wrench aria-hidden="true" className="size-5" /></span>
             <CardTitle>Revisão de instalação</CardTitle>
             <CardDescription>Exemplo de cartão que apresenta um serviço.</CardDescription>
           </CardHeader>
@@ -141,7 +141,7 @@ export function CardsDemo() {
         </Card>
         <Card>
           <CardHeader>
-            <span className="grid size-11 place-items-center rounded-control bg-muted text-secondary-hover"><Package aria-hidden="true" className="size-5" /></span>
+            <span className="grid size-11 place-items-center rounded-control bg-muted text-interactive"><Package aria-hidden="true" className="size-5" /></span>
             <CardTitle>Cadastro de material</CardTitle>
             <CardDescription>Exemplo de cartão para revisão interna.</CardDescription>
           </CardHeader>

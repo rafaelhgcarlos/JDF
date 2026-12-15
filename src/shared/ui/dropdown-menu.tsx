@@ -12,7 +12,7 @@ export function DropdownMenuContent({ className, sideOffset = 8, ...props }: Com
         {...props}
         sideOffset={sideOffset}
         collisionPadding={12}
-        className={cn('z-60 max-h-(--radix-dropdown-menu-content-available-height) min-w-44 max-w-[min(24rem,var(--radix-dropdown-menu-content-available-width))] overflow-y-auto rounded-control border border-border bg-popover p-1 text-popover-foreground shadow-overlay', className)}
+        className={cn('z-60 max-h-(--radix-dropdown-menu-content-available-height) min-w-44 max-w-[min(24rem,var(--radix-dropdown-menu-content-available-width))] overflow-y-auto rounded-control border border-border bg-popover p-1 text-popover-foreground shadow-overlay theme-colors', className)}
       />
     </MenuPrimitive.Portal>
   )

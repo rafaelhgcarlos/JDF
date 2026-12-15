@@ -1,32 +1,35 @@
 import type { CSSProperties } from 'react'
 import { Toaster, toast } from 'sonner'
+import { useTheme } from '@/shared/theme/theme-context'
 
 export { toast }
 
 const toastStyle: CSSProperties & Record<`--${string}`, string> = {
-  '--normal-bg': 'var(--surface)',
+  '--normal-bg': 'var(--surface-elevated)',
   '--normal-text': 'var(--foreground)',
   '--normal-border': 'var(--border)',
   '--success-bg': 'var(--success-surface)',
   '--success-text': 'var(--success)',
   '--success-border': 'var(--success)',
   '--info-bg': 'var(--muted)',
-  '--info-text': 'var(--secondary-hover)',
-  '--info-border': 'var(--secondary)',
+  '--info-text': 'var(--interactive)',
+  '--info-border': 'var(--interactive-border)',
   '--warning-bg': 'var(--warning-surface)',
   '--warning-text': 'var(--warning)',
   '--warning-border': 'var(--warning)',
   '--error-bg': 'var(--destructive-surface)',
-  '--error-text': 'var(--destructive)',
-  '--error-border': 'var(--destructive)',
+  '--error-text': 'var(--destructive-text)',
+  '--error-border': 'var(--destructive-text)',
   '--border-radius': 'var(--radius)',
   fontFamily: 'var(--font-sans)',
 }
 
 export function Toast() {
+  const { resolvedTheme } = useTheme()
+
   return (
     <Toaster
-      theme="light"
+      theme={resolvedTheme}
       position="bottom-right"
       richColors
       closeButton

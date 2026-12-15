@@ -15,6 +15,25 @@ A marca usa azul profundo em superfícies institucionais, laranja com texto escu
 | Branco | `#FFFFFF` | Cartões, formulários e sobreposições. |
 | Fundo secundário | `#F5F7FA` | Fundo da aplicação. |
 
+## Aparência
+
+O `ThemeProvider` na raiz da aplicação expõe a preferência (`light`, `dark` ou `system`), o tema efetivo (`light` ou `dark`) e `setPreference` pelo hook `useTheme`. O primeiro acesso usa **Sistema**. O navegador guarda somente a opção em `localStorage` na chave `jdf:theme`. Quando o acesso ao armazenamento falha, a escolha continua disponível na sessão. Valores inválidos usam Sistema. Sem `matchMedia`, o modo Sistema usa Claro.
+
+Use `ThemeSelector` de `@/shared/ui/theme-selector` dentro do provedor. O mesmo seletor aparece no layout público e no topo da demonstração. Tab entra no grupo de opções, as setas mudam a escolha e Espaço confirma a opção em foco. O ícone de seleção e o estado do rádio se somam à cor. O texto de estado mostra a preferência e indica o tema efetivo quando segue o dispositivo.
+
+Um script síncrono no `<head>` define o `data-theme` e o `color-scheme` do elemento `html` antes da primeira pintura. O provedor mantém os atributos sincronizados e observa mudanças do dispositivo durante o modo Sistema. CSS, controles nativos e componentes renderizados em portais herdam a aparência da raiz. As transições de superfície começam após a montagem da aplicação e seguem a preferência por movimento reduzido.
+
+| Uso | Claro | Escuro |
+|---|---|---|
+| Fundo | `#F5F7FA` | `#080F1C` |
+| Cartão | `#FFFFFF` | `#111C2E` |
+| Diálogos, menus e notificações | `#FFFFFF` | `#18263B` |
+| Borda decorativa | `#DCE4EF` | `#263750` |
+| Texto | `#081A36` | `#F1F5F9` |
+| Texto de apoio | `#4A5D75` | `#A3B4CC` |
+| Ação principal | `#FF7816` | `#FF852E` |
+| Destaque | `#FFCC00` | `#FFD43B` |
+
 ## Tokens
 
 Declare cores em `src/shared/styles/tokens.css`. Aplique os nomes semânticos no Tailwind e mantenha a escala de tons dentro do tema. Combine primeiro o fundo com seu token de texto.
@@ -24,13 +43,16 @@ Declare cores em `src/shared/styles/tokens.css`. Aplique os nomes semânticos no
 | Ação primária | `bg-primary text-primary-foreground`, `primary-hover`, `primary-active` |
 | Ação secundária | `bg-secondary text-secondary-foreground`, `secondary-hover`, `secondary-active` |
 | Destaque | `bg-accent text-accent-foreground` |
-| Base e superfícies | `bg-background`, `bg-surface`, `text-foreground` |
+| Base e superfícies | `bg-background`, `bg-surface`, `bg-surface-elevated`, `text-foreground` |
 | Apoio | `bg-muted`, `text-muted-foreground` |
 | Bordas e campos | `border-border` para separação decorativa, `border-input` para delimitar controles |
-| Feedback | `text-success`, `text-warning`, `text-destructive` com suas superfícies `*-surface` |
+| Interação | `text-interactive` e `text-interactive-hover` para links e ícones. `control-selected` para seleção em checkbox e switch |
+| Feedback | `text-success`, `text-warning`, `text-destructive-text` com suas superfícies `*-surface`. Use `bg-destructive text-destructive-foreground` para a ação destrutiva |
 | Foco | `--focus`, contorno global com 2 px. `on-brand` aplica o foco amarelo em superfícies escuras |
 
 Use a escala de 4 px do Tailwind para espaçamentos. As superfícies usam `rounded-control` (12 px), `rounded-panel` (18 px) e `rounded-feature` (24 px). `shadow-raised` eleva cartões e `shadow-overlay` distingue sobreposições. Use `duration-standard` (160 ms) para transições de cor e estado.
+
+Use `theme-colors` em superfícies que mudam de cor com o tema. `on-brand` adapta localmente superfícies, texto, feedback e foco à base azul da marca. A paleta da demonstração mostra os tokens do tema ativo. Teste componentes novos nas duas aparências e em áreas institucionais quando forem usados sobre azul.
 
 ## Tipografia
 
@@ -55,7 +77,7 @@ Importe o módulo em `@/shared/ui/<componente>`. A implementação segue a compo
 |---|---|
 | Ações e informação | Button, IconButton, Badge, Card, Separator, Avatar, Skeleton, Spinner |
 | Formulários | Input, Textarea, Select nativo, Checkbox, Switch, Label (em `field.tsx`) |
-| Interação | Dialog, AlertDialog, Sheet, DropdownMenu, Tooltip, Tabs, Accordion, Toast |
+| Interação | Dialog, AlertDialog, Sheet, DropdownMenu, Tooltip, Tabs, Accordion, Toast, ThemeSelector |
 | Estrutura | Container, Section, SectionHeading e PageHeader (em `layout.tsx`) |
 | Feedback | EmptyState, ErrorState e LoadingState (em `feedback.tsx`) |
 
@@ -107,5 +129,7 @@ Monte um `Toast` por área e chame `toast.success()`, `toast.warning()` ou `toas
 3. Use Tab até **Abrir diálogo**, Enter para abrir e Escape para fechar. Confirme a volta do foco. Repita por toque e teste a ação segura na confirmação destrutiva.
 4. Explore botões, menu, abas, acordeão e notificações. Confira o erro e a ação de recuperação em **Feedback**. Repita com movimento reduzido.
 5. Execute `npm run lint`, `npm run typecheck`, `npm test` e `npm run build`. Em `npm run preview`, a URL da demonstração deve exibir a página de endereço desconhecido.
+6. Em 360, 768 e 1440 px, alterne Claro, Escuro e Sistema pelo teclado e por toque no topo da demonstração. Confira o seletor também no layout público. Compare a paleta, os controles, o foco, os estados de validação e as sobreposições.
+7. Recarregue com uma escolha explícita e verifique o tema já no carregamento. Em Sistema, mude a preferência de cor do navegador e confirme que a interface acompanha a mudança. Repita com uma escolha explícita para verificar a persistência e com movimento reduzido para conferir as transições.
 
 Referências de composição e acabamento. [Leroy Merlin](https://www.leroymerlin.com.br/) · [Bosch Professional](https://www.bosch-professional.com/br/pt/) · [Tramontina](https://www.tramontina.com.br/) · [Apple](https://www.apple.com/br/) · [Vercel Geist](https://vercel.com/geist/introduction)
