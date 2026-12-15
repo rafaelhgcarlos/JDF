@@ -8,6 +8,29 @@ Site da loja com gestão pelo celular, catálogo opcional e orçamentos pelo Wha
 
 A primeira história cria a aplicação. O protótipo é uma referência visual. Comece por US-001 e siga as dependências. As histórias P0 compõem a versão institucional, P1 amplia o catálogo e P2 depende do uso da loja.
 
+## Desenvolvimento local
+
+Use Node.js 22.13+ na série 22 ou Node.js 24+ e npm 10+. A aplicação inicial funciona sem variáveis de ambiente.
+
+```sh
+npm ci
+npm run dev
+```
+
+Abra o endereço exibido pelo Vite (por padrão, `http://localhost:5173`). A rota `/` apresenta a JDF. Uma URL local inexistente, como `/pagina-inexistente`, exibe uma mensagem com um link de retorno.
+
+| Comando | O que verifica ou executa |
+|---|---|
+| `npm ci` | Instala as versões registradas no lockfile. |
+| `npm run dev` | Inicia o servidor de desenvolvimento. |
+| `npm run lint` | Analisa o código com ESLint. |
+| `npm run typecheck` | Verifica os tipos sem gerar arquivos. |
+| `npm test` | Executa os testes do Vitest uma vez. |
+| `npm run build` | Verifica os tipos e gera a aplicação em `dist/`. |
+| `npm run preview` | Serve localmente o build já gerado. |
+
+A inicialização está em `src/main.tsx`, as rotas e os estilos globais em `src/app/`, e a página inicial em `src/modules/institutional/`. Os testes de navegação ficam junto às rotas. O protótipo continua em `docs/`.
+
 ## Prompt inicial para o Codex
 
 > Implemente a US-001 seguindo AGENTS.md e docs/issues/US-001.md. Leia o escopo e preserve a documentação. Execute as verificações previstas, resolva falhas e informe como iniciar a aplicação. Não avance para outras histórias.
