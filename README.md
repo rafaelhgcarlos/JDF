@@ -26,12 +26,18 @@ Abra o endereço exibido pelo Vite (por padrão, `http://localhost:5173`). A rot
 | `npm run lint` | Analisa o código com ESLint. |
 | `npm run typecheck` | Verifica os tipos sem gerar arquivos. |
 | `npm test` | Executa os testes do Vitest uma vez. |
+| `npm run test:firebase` | Inicia Auth e Firestore no projeto fictício, executa os testes de integração e encerra os emuladores. |
+| `npm run emulators` | Inicia Auth, Firestore e a interface local dos emuladores. |
+| `npm run emulators:export` | Exporta a sessão ativa para `.firebase/emulator-data`. Use `-- --force` para substituir um export existente. |
+| `npm run emulators:import` | Inicia os emuladores com os dados do último export local. |
 | `npm run build` | Verifica os tipos e gera a aplicação em `dist/`. |
 | `npm run preview` | Serve localmente o build já gerado. |
 
 A inicialização está em `src/main.tsx`, as rotas e os estilos globais em `src/app/`, e a página inicial em `src/modules/institutional/`. Os testes de navegação ficam junto às rotas. O protótipo continua em `docs/`.
 
 Em desenvolvimento, abra `/dev/design-system` para experimentar os componentes. A [documentação do Design System](docs/design-system.md) reúne os tokens, as convenções e o roteiro de validação.
+
+O site e o Design System abrem sem configuração do Firebase. Para trabalhar com Auth e Firestore localmente, use o projeto fictício `demo-jdf` e Java 21 ou superior. Consulte o [guia de configuração do Firebase](docs/firebase-setup.md) para preparar o ambiente e executar os testes de emulação.
 
 ## Prompt inicial para o Codex
 

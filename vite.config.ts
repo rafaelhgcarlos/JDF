@@ -8,7 +8,19 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  server: {
+    watch: {
+      ignored: ['**/.firebase{,/**}', '**/firebase-export-*{,/**}', '**/*-debug.log'],
+    },
+    fs: {
+      deny: [
+        '.env', '.env.*', '*.{crt,pem}', '**/.git/**',
+        '**/.firebase/**', '**/firebase-export-*/**', '**/*-debug.log',
+      ],
+    },
+  },
   test: {
     environment: 'jsdom',
+    include: ['src/**/*.test.{ts,tsx}'],
   },
 })

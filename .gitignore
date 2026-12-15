@@ -5,6 +5,7 @@ dist/
 !.env.example
 .dev.vars*
 .firebase/
+/firebase-export-*/
 .wrangler/
 coverage/
 playwright-report/
