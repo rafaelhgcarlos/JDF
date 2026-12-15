@@ -17,12 +17,12 @@ export function HomePage() {
         id="home-title"
         ref={heading}
         tabIndex={-1}
-        className="text-4xl leading-tight font-bold tracking-tight sm:text-6xl lg:text-7xl"
+        className="text-display"
       >
-        <span className="block text-accent">JDF</span>{' '}
+        <span className="block text-primary">JDF</span>{' '}
         Materiais e Serviços Elétricos
       </h1>
-      <p className="mt-6 text-lg text-blue-100 sm:text-xl">Crescendo junto com você!</p>
+      <p className="mt-6 text-body-lg text-brand-muted">Crescendo junto com você!</p>
     </section>
   )
 }

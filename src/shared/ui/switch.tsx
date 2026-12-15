@@ -1,0 +1,16 @@
+import type { ComponentProps } from 'react'
+import { Switch as SwitchPrimitive } from 'radix-ui'
+import { cn } from '@/shared/lib/utils'
+
+export function Switch({ className, ...props }: Omit<ComponentProps<typeof SwitchPrimitive.Root>, 'children'>) {
+  return (
+    <SwitchPrimitive.Root
+      {...props}
+      className={cn('group inline-flex h-11 min-w-12 shrink-0 items-center justify-center rounded-control enabled:cursor-pointer disabled:cursor-not-allowed disabled:opacity-55', className)}
+    >
+      <span className="flex h-6 w-11 items-center rounded-full border border-input bg-muted p-0.5 transition-colors duration-standard group-enabled:group-hover:border-secondary group-data-[state=checked]:border-secondary group-data-[state=checked]:bg-secondary group-aria-invalid:border-destructive">
+        <SwitchPrimitive.Thumb className="block size-4 rounded-full bg-muted-foreground transition-transform duration-standard data-[state=checked]:translate-x-5 data-[state=checked]:bg-secondary-foreground rtl:data-[state=checked]:-translate-x-5" />
+      </span>
+    </SwitchPrimitive.Root>
+  )
+}

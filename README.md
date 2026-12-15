@@ -31,6 +31,8 @@ Abra o endereço exibido pelo Vite (por padrão, `http://localhost:5173`). A rot
 
 A inicialização está em `src/main.tsx`, as rotas e os estilos globais em `src/app/`, e a página inicial em `src/modules/institutional/`. Os testes de navegação ficam junto às rotas. O protótipo continua em `docs/`.
 
+Em desenvolvimento, abra `/dev/design-system` para experimentar os componentes. A [documentação do Design System](docs/design-system.md) reúne os tokens, as convenções e o roteiro de validação.
+
 ## Prompt inicial para o Codex
 
 > Implemente a US-001 seguindo AGENTS.md e docs/issues/US-001.md. Leia o escopo e preserve a documentação. Execute as verificações previstas, resolva falhas e informe como iniciar a aplicação. Não avance para outras histórias.

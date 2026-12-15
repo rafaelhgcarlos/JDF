@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
+import { cn } from '@/shared/lib/utils'
+import { buttonVariants } from '@/shared/ui/button-variants'
 
 export function NotFoundPage() {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -10,13 +12,13 @@ export function NotFoundPage() {
 
   return (
     <section aria-labelledby="not-found-title">
-      <h1 id="not-found-title" ref={heading} tabIndex={-1} className="text-3xl font-bold sm:text-5xl">
+      <h1 id="not-found-title" ref={heading} tabIndex={-1} className="text-h1">
         Página não encontrada
       </h1>
-      <p className="mt-4 text-lg text-blue-100">Confira o endereço ou volte ao início.</p>
+      <p className="mt-4 text-body-lg text-brand-muted">Confira o endereço ou volte ao início.</p>
       <Link
         to="/"
-        className="mt-8 inline-flex min-h-11 items-center rounded-lg bg-accent px-5 font-semibold text-brand focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+        className={cn(buttonVariants(), 'mt-8')}
       >
         Voltar ao início
       </Link>
