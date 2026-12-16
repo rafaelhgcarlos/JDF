@@ -1,34 +1,57 @@
+import { useEffect, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Link } from 'react-router'
-import { BrandLogo } from '@/shared/ui/brand-logo'
+import lightning from '@/assets/brand/jdf-lightning-isolated.webp'
 import { buttonVariants } from '@/shared/ui/button-variants'
+import { useAdminAuth } from '@/modules/admin-auth/admin-auth-context'
+
+function greetingForHour(hour: number) {
+  if (hour >= 5 && hour < 12) return 'Bom dia'
+  if (hour >= 12 && hour < 18) return 'Boa tarde'
+  return 'Boa noite'
+}
 
 export function AdminHomePage() {
   const reduceMotion = useReducedMotion()
+  const { state } = useAdminAuth()
+  const [greeting, setGreeting] = useState(() => greetingForHour(new Date().getHours()))
+  const name = state.kind === 'authorized' ? state.identity.displayName?.trim().split(/\s+/, 1)[0] : undefined
+  const title = name && !name.includes('@') ? `${greeting}, ${name}!` : `${greeting}!`
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setGreeting(greetingForHour(new Date().getHours())), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
   return (
     <m.section
       aria-labelledby="admin-home-title"
       initial={reduceMotion ? false : { opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: reduceMotion ? 0 : 0.2 }}
-      className="relative isolate flex min-h-66 items-center overflow-hidden rounded-panel border border-brand-line bg-brand-deep px-6 py-8 text-on-brand sm:min-h-64 sm:px-9 lg:px-12"
+      className="relative isolate flex min-h-[210px] items-center overflow-hidden rounded-panel border border-brand-line bg-brand-deep px-5 py-6 text-on-brand shadow-raised sm:px-8 lg:px-10"
     >
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_88%_25%,var(--brand-line),transparent_65%)]" />
-      <div aria-hidden="true" className="pointer-events-none absolute -end-38 top-14 -z-10 grid size-86 place-items-center rounded-full border border-brand-muted/20 opacity-65 sm:end-2 sm:top-1/2 sm:-translate-y-1/2 sm:opacity-100 lg:end-10">
-        <div className="absolute inset-7 rounded-full border border-brand-muted/16" />
-        <div className="absolute inset-14 rounded-full border border-brand-muted/13" />
-        <div className="absolute inset-[5.25rem] grid place-items-center rounded-full border border-brand-muted/16 bg-brand-deep/65">
-          <BrandLogo variant="lightning" surface="compact" size="sm" decorative className="rounded-control opacity-40 sm:opacity-100" />
-        </div>
-        <div className="absolute inset-x-0 top-1/2 border-t border-dashed border-brand-muted/16" />
-        <div className="absolute top-[15%] end-[15%] size-2 rounded-full bg-primary" />
+      <div aria-hidden="true" className="pointer-events-none absolute -end-27 top-[62%] -z-10 grid size-68 -translate-y-1/2 place-items-center opacity-45 sm:end-7 sm:top-1/2 sm:opacity-100 lg:end-14">
+        <m.div
+          className="absolute inset-0 rounded-full border border-brand-muted/20"
+          initial={false}
+          animate={reduceMotion ? { scale: 1, opacity: 1 } : { scale: [1, 1.04, 1], opacity: [1, 0.72, 1] }}
+          transition={reduceMotion ? { duration: 0 } : { duration: 4, ease: 'easeInOut' }}
+        >
+          <div className="absolute inset-6 rounded-full border border-brand-muted/16" />
+          <div className="absolute inset-12 rounded-full border border-brand-muted/13" />
+          <div className="absolute inset-18 rounded-full border border-brand-muted/16" />
+          <div className="absolute top-[21%] end-[14%] size-1.5 rounded-full bg-primary" />
+        </m.div>
+        <img src={lightning} alt="" width={188} height={443} className="h-23 w-auto object-contain sm:h-27" />
       </div>
-      <div className="relative max-w-lg sm:pe-24 lg:pe-0">
-        <h2 id="admin-home-title" className="max-w-100 text-h2 text-pretty sm:text-h1">Administração da JDF</h2>
-        <p className="mt-3 max-w-[33ch] text-body-sm text-brand-muted sm:text-body">Veja como a loja aparece para seus clientes.</p>
-        <Link to="/" className={buttonVariants({ className: 'mt-6 focus-visible:outline-accent' })}>
+      <div className="relative min-w-0 sm:pe-60">
+        <h2 id="admin-home-title" className="max-w-[30ch] text-[1.65rem] leading-tight text-pretty wrap-anywhere sm:text-3xl lg:text-4xl">{title}</h2>
+        <p className="mt-2 max-w-[48ch] text-body-sm text-brand-muted sm:text-body">Gerencie sua loja, seus produtos e serviços em um só lugar.</p>
+        <Link to="/" className={buttonVariants({ className: 'mt-4 focus-visible:outline-accent' })}>
           Abrir vitrine <ArrowUpRight aria-hidden="true" />
         </Link>
       </div>

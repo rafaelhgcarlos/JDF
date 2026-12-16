@@ -137,6 +137,32 @@
   --elevation-overlay: 0 12px 36px rgb(0 0 0 / 42%);
 }
 
+:root:not([data-theme="dark"]) .admin-palette {
+  --background: #e5eaf1;
+  --admin-header: #f0f3f7;
+  --surface: #f8fafc;
+  --surface-elevated: var(--surface);
+  --foreground: #152238;
+  --muted: #dce4ee;
+  --muted-foreground: #475569;
+  --border: #cbd5e1;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-elevated);
+  --popover-foreground: var(--foreground);
+}
+
+:root:not([data-theme="dark"]) .admin-sidebar {
+  --surface: #172b4d;
+  --foreground: #f0f3f7;
+  --muted: #263e62;
+  --muted-foreground: #d7e2f1;
+  --interactive: #bdd4ed;
+  --border: #354b6b;
+  --focus: var(--accent);
+  --admin-sidebar-selected: #30496e;
+}
+
 @theme inline {
   --color-brand-blue-start: var(--brand-blue-start);
   --color-brand-blue-end: var(--brand-blue-end);

@@ -6,13 +6,15 @@ import {
 import { doc, onSnapshot } from 'firebase/firestore'
 import { FIRESTORE_COLLECTIONS, getFirebaseAuth, getFirebaseFirestore } from '@/lib/firebase'
 
-export type AdminIdentity = { uid: string; email: string | null }
+export type AdminIdentity = { uid: string; email: string | null; displayName: string | null }
 export type AdminCredentials = { email: string; password: string; remember: boolean }
 export type AccessObservation = 'allowed' | 'denied' | 'unverified'
 
 export const adminAuthService = {
   watchIdentity(change: (user: AdminIdentity | null) => void) {
-    return onIdTokenChanged(getFirebaseAuth(), (user) => change(user && { uid: user.uid, email: user.email }))
+    return onIdTokenChanged(getFirebaseAuth(), (user) => change(user && {
+      uid: user.uid, email: user.email, displayName: user.displayName,
+    }))
   },
 
   watchAccess(uid: string, change: (access: AccessObservation) => void, fail: (error: unknown) => void) {

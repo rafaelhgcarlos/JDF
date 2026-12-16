@@ -27,12 +27,12 @@ function Sidebar() {
 
   return (
     <aside className={cn(
-      'sticky top-0 hidden h-dvh shrink-0 flex-col self-start border-e border-border bg-surface [padding-block:env(safe-area-inset-top)_env(safe-area-inset-bottom)] [padding-inline-start:env(safe-area-inset-left)] lg:flex motion-safe:transition-[width] motion-safe:duration-200',
+      'admin-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col self-start border-e border-border bg-surface [padding-block:env(safe-area-inset-top)_env(safe-area-inset-bottom)] [padding-inline-start:env(safe-area-inset-left)] lg:flex motion-safe:transition-[width,background-color,border-color] motion-safe:duration-200',
       collapsed ? 'w-[calc(4.75rem+env(safe-area-inset-left))]' : 'w-[calc(16rem+env(safe-area-inset-left))]',
     )}>
-      <div className={cn('flex min-h-20 items-center border-b border-border', collapsed ? 'justify-center px-2' : 'px-5')}>
+      <div className="flex min-h-20 items-center justify-center border-b border-border px-2">
         <Link to="/admin" aria-label="JDF · Início do painel" className="grid min-h-11 min-w-11 shrink-0 place-items-center rounded-control">
-          <BrandLogo surface={collapsed ? 'compact' : 'theme'} size={collapsed ? 'xs' : 'sm'} decorative className={collapsed ? undefined : 'w-27'} />
+          <BrandLogo variant="orange" size="md" decorative className={collapsed ? 'w-13' : 'w-[145px]'} />
         </Link>
       </div>
       <nav id={navId} aria-label="Menu lateral" className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
@@ -41,7 +41,7 @@ function Sidebar() {
             <li key={href}>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <NavLink to={href} end={!segment} aria-label={label} className={cn(moduleLink, activeMark, collapsed && 'justify-center px-1')}>
+                  <NavLink to={href} end={!segment} aria-label={label} className={cn(moduleLink, activeMark, 'outline-offset-[-3px] transition-colors duration-standard aria-[current=page]:bg-[color:var(--admin-sidebar-selected,var(--muted))]', collapsed && 'justify-center px-1')}>
                     <Icon aria-hidden="true" className="size-5 shrink-0 text-interactive" />
                     {!collapsed && <span className="truncate">{label}</span>}
                   </NavLink>
@@ -82,7 +82,7 @@ function AccountMenu({ email, logOut }: { email: string | null; logOut: () => vo
           <ChevronDown aria-hidden="true" className="text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" aria-label="Conta administrativa" className="w-64">
+      <DropdownMenuContent align="end" aria-label="Conta administrativa" className="admin-palette w-64">
         <div className="px-3 py-2">
           <p className="text-label font-semibold">Conta administrativa</p>
           {email && <p className="mt-1 break-all text-caption text-muted-foreground">{email}</p>}
@@ -137,7 +137,7 @@ function MobileNavigation({ heading }: { heading: RefObject<HTMLHeadingElement |
       </nav>
       <SheetContent
         side="bottom"
-        className="[padding-inline-start:max(1.25rem,env(safe-area-inset-left))]"
+        className="admin-palette [padding-inline-start:max(1.25rem,env(safe-area-inset-left))]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           sheetTitle.current?.focus()
@@ -188,11 +188,11 @@ function AdminShell({ email, logOut }: { email: string | null; logOut: () => voi
 
   return (
     <TooltipProvider delayDuration={275}>
-      <div className="min-h-dvh bg-background theme-colors lg:flex">
+      <div className="admin-palette min-h-dvh bg-background text-foreground theme-colors lg:flex">
         <a href="#admin-conteudo" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-70 focus:rounded-control focus:bg-surface focus:p-3">Ir para o conteúdo</a>
         <Sidebar />
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-20 border-b border-border bg-surface pt-[env(safe-area-inset-top)] [padding-inline:max(1rem,env(safe-area-inset-left))_max(1rem,env(safe-area-inset-right))] sm:[padding-inline:max(1.5rem,env(safe-area-inset-left))_max(1.5rem,env(safe-area-inset-right))] lg:[padding-inline:2rem_max(2rem,env(safe-area-inset-right))]">
+          <header className="sticky top-0 z-20 border-b border-border bg-[color:var(--admin-header,var(--surface))] pt-[env(safe-area-inset-top)] theme-colors [padding-inline:max(1rem,env(safe-area-inset-left))_max(1rem,env(safe-area-inset-right))] sm:[padding-inline:max(1.5rem,env(safe-area-inset-left))_max(1.5rem,env(safe-area-inset-right))] lg:[padding-inline:2rem_max(2rem,env(safe-area-inset-right))]">
             <div className="mx-auto flex min-h-16 max-w-7xl min-w-0 items-center justify-between gap-3 lg:min-h-20">
               <Link to="/admin" aria-label="JDF · Início do painel" className="grid min-h-11 place-items-center rounded-control lg:hidden">
                 <BrandLogo surface="theme" size="sm" decorative className="w-24" />

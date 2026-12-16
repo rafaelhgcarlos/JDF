@@ -11,7 +11,8 @@ import type { AccessObservation, AdminIdentity } from './admin-auth-service'
 const service = vi.hoisted(() => ({ watchIdentity: vi.fn(), watchAccess: vi.fn(), signIn: vi.fn(), signOut: vi.fn(), recover: vi.fn() }))
 vi.mock('./admin-auth-service', async (importOriginal) => ({ ...await importOriginal<typeof import('./admin-auth-service')>(), adminAuthService: service }))
 
-const administrator = { uid: 'admin-ficticio', email: 'admin@jdf.example.test' }
+const administrator = { uid: 'admin-ficticio', email: 'admin@jdf.example.test', displayName: null }
+const greeting = /^(Bom dia|Boa tarde|Boa noite)!$/
 let identity: (value: AdminIdentity | null) => void
 let access: (value: AccessObservation) => void
 let failAccess: (error: unknown) => void
@@ -81,9 +82,9 @@ it('redireciona o acesso direto e volta ao endereço interno após verificar a a
   act(() => identity(administrator))
   act(() => access('unverified'))
   expect(screen.getByRole('heading', { name: 'Verificando permissões' })).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Administração da JDF' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: greeting })).toBeNull()
   act(() => access('allowed'))
-  await screen.findByRole('heading', { name: 'Administração da JDF' })
+  await screen.findByRole('heading', { name: greeting })
   expect(screen.getByLabelText('Endereço atual').textContent).toBe('/admin?origem=teste')
   await user.click(screen.getByRole('button', { name: /Menu do administrador/ }))
   await user.click(await screen.findByRole('menuitem', { name: 'Encerrar sessão' }))
@@ -97,7 +98,7 @@ it('mostra apenas o módulo ativo, recolhe a sidebar e permite voltar à loja pe
   open('/admin')
   await screen.findByRole('heading', { name: 'Verificando permissões' })
   act(() => access('allowed'))
-  await screen.findByRole('heading', { name: 'Administração da JDF' })
+  await screen.findByRole('heading', { name: greeting })
 
   const sidebar = within(screen.getByRole('navigation', { name: 'Menu lateral' }))
   const bottom = within(screen.getByRole('navigation', { name: 'Navegação inferior' }))
@@ -127,13 +128,31 @@ it('mostra apenas o módulo ativo, recolhe a sidebar e permite voltar à loja pe
   expect(service.signOut).not.toHaveBeenCalled()
 })
 
+it.each([
+  [8, 'Rafael Carlos', 'Bom dia, Rafael!'],
+  [14, null, 'Boa tarde!'],
+  [20, 'admin@jdf.example.test', 'Boa noite!'],
+])('usa a saudação das %i horas e somente o nome de exibição válido', async (hour, displayName, title) => {
+  vi.setSystemTime(new Date(2026, 11, 16, hour))
+  try {
+    initialIdentity = { ...administrator, displayName }
+    open('/admin')
+    await screen.findByRole('heading', { name: 'Verificando permissões' })
+    act(() => access('allowed'))
+    const heading = await screen.findByRole('heading', { name: title })
+    expect(heading.textContent).not.toContain(administrator.email)
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 it.each(['https://example.test/admin', '//example.test/admin', '/admin/login', '/admin/nao-cadastrada', '/admin\\@example.test'])(
   'descarta o destino não permitido %s durante a restauração', async (returnTo) => {
     initialIdentity = administrator
     open({ pathname: '/admin/login', state: { returnTo } })
     await screen.findByRole('heading', { name: 'Verificando permissões' })
     act(() => access('allowed'))
-    await screen.findByRole('heading', { name: 'Administração da JDF' })
+    await screen.findByRole('heading', { name: greeting })
     expect(screen.getByLabelText('Endereço atual').textContent).toBe('/admin')
   },
 )
@@ -147,7 +166,7 @@ it('restaura a sessão, evita listeners duplicados e retira o painel quando a se
   expect(service.watchAccess).toHaveBeenCalledTimes(1)
   act(() => identity(null))
   expect(await screen.findByText('Sua sessão expirou. Entre novamente para continuar.')).toBeTruthy()
-  expect(screen.queryByRole('heading', { name: 'Administração da JDF' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: greeting })).toBeNull()
 })
 
 it('encerra a sessão após revogação e oferece retorno ao login', async () => {
@@ -156,10 +175,10 @@ it('encerra a sessão após revogação e oferece retorno ao login', async () =>
   open('/admin')
   await screen.findByRole('heading', { name: 'Verificando permissões' })
   act(() => access('allowed'))
-  await screen.findByRole('heading', { name: 'Administração da JDF' })
+  await screen.findByRole('heading', { name: greeting })
   act(() => access('denied'))
   await screen.findByRole('heading', { name: 'Acesso restrito' })
-  expect(screen.queryByRole('heading', { name: 'Administração da JDF' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: greeting })).toBeNull()
   await waitFor(() => expect(service.signOut).toHaveBeenCalled())
   await user.click(screen.getByRole('button', { name: 'Voltar ao login' }))
   await screen.findByRole('heading', { name: 'Bem-vindo de volta' })
@@ -177,7 +196,7 @@ it('diferencia falha temporária de acesso negado e reverifica a sessão ao tent
   await user.click(screen.getByRole('button', { name: 'Tentar novamente' }))
   await screen.findByRole('heading', { name: 'Verificando permissões' })
   act(() => access('allowed'))
-  await screen.findByRole('heading', { name: 'Administração da JDF' })
+  await screen.findByRole('heading', { name: greeting })
 })
 
 it('valida campos e move o foco, permite mostrar a senha e envia por Enter', async () => {
