@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Building2, ChevronDown, Clock3, Eye, MapPin, Phone, Save } from 'lucide-react'
+import { Building2, Check, ChevronDown, Clock3, Eye, MapPin, Phone, Save } from 'lucide-react'
 import { AnimatePresence, useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { FormProvider, useForm } from 'react-hook-form'
@@ -185,7 +185,7 @@ function SettingsEditor({ initial }: { initial: SettingsValues | null }) {
 
         <Tabs value={category} onValueChange={selectCategory} orientation="vertical"
           className="min-w-0 rounded-panel border border-border/75 bg-surface shadow-raised lg:grid lg:min-h-[26rem] lg:grid-cols-[13.75rem_minmax(0,1fr)]">
-          <div className="border-b border-border/65 px-4 py-3 sm:px-6 lg:hidden">
+          <div className="rounded-t-panel border-b border-border px-4 py-3 bg-navigation-surface theme-colors sm:px-6 lg:hidden">
             <label htmlFor={picker} className="sr-only">Categoria das configurações</label>
             <div className="relative">
               <select id={picker} value={category} onChange={(event) => selectCategory(event.target.value)}
@@ -195,18 +195,19 @@ function SettingsEditor({ initial }: { initial: SettingsValues | null }) {
               <ChevronDown aria-hidden="true" className="pointer-events-none absolute end-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
             </div>
           </div>
-          <div className="hidden min-w-0 border-e border-border/65 p-3 lg:block">
+          <div className="hidden min-w-0 rounded-s-panel border-e border-border bg-navigation-surface p-3 theme-colors lg:block">
             <TabsList aria-label="Categorias das configurações" className="w-full gap-1 rounded-none bg-transparent p-0">
               {categories.map(({ id, title, icon: Icon }) => (
                 <TabsTrigger key={id} value={id}
-                  className="relative isolate flex min-h-12 w-full min-w-0 items-center gap-2.5 overflow-hidden border-0 px-2.5 py-2 text-start text-body-sm data-[state=active]:bg-transparent">
+                  className="relative isolate flex min-h-12 w-full min-w-0 items-center gap-2.5 overflow-hidden border-0 px-2.5 py-2 text-start text-body-sm enabled:hover:bg-navigation-selected data-[state=active]:bg-transparent data-[state=active]:font-bold">
                   {category === id && (
                     <m.span aria-hidden="true" initial={reduced ? false : { opacity: 0, x: -4 }}
                       animate={{ opacity: 1, x: 0 }} transition={{ duration: reduced ? 0 : 0.16 }}
-                      className="absolute inset-0 -z-10 rounded-lg border-s-[3px] border-primary bg-muted" />
+                      className="absolute inset-0 -z-10 rounded-lg border-s-[3px] border-primary bg-navigation-selected" />
                   )}
                   <Icon aria-hidden="true" className="size-4 shrink-0 text-interactive" />
-                  <span>{title}</span>
+                  <span className="flex-1">{title}</span>
+                  {category === id && <Check aria-hidden="true" className="size-4 shrink-0 text-interactive" />}
                 </TabsTrigger>
               ))}
             </TabsList>

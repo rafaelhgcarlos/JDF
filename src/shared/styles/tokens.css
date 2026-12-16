@@ -50,10 +50,14 @@
   --red-800: #922020;
   --red-950: #3d252d;
 
-  --background: var(--slate-50);
-  --surface: var(--white);
-  --surface-elevated: var(--white);
-  --foreground: var(--navy-950);
+  --background: #d8e0ec;
+  --header-surface: #e4eaf2;
+  --surface: #edf1f6;
+  --surface-elevated: #f4f7fa;
+  --navigation-surface: #dfe6f0;
+  --navigation-selected: #cad9ec;
+  --input-surface: var(--surface-elevated);
+  --foreground: #142b4a;
   --primary: var(--orange-500);
   --primary-hover: var(--orange-300);
   --primary-active: var(--orange-600);
@@ -69,10 +73,10 @@
   --control-selected-foreground: var(--secondary-foreground);
   --accent: var(--yellow-400);
   --accent-foreground: var(--navy-950);
-  --muted: var(--slate-100);
-  --muted-foreground: var(--slate-700);
-  --border: var(--slate-200);
-  --input: var(--slate-500);
+  --muted: var(--navigation-surface);
+  --muted-foreground: #425875;
+  --border: #b8c6d8;
+  --input: #6a809b;
   --skeleton: var(--muted);
   --success: var(--green-800);
   --success-surface: var(--green-50);
@@ -97,7 +101,7 @@
   --popover-foreground: var(--foreground);
   --ring: var(--focus);
   --radius: 0.75rem;
-  --elevation-raised: 0 2px 4px rgb(8 26 54 / 4%), 0 8px 22px rgb(8 26 54 / 5%);
+  --elevation-raised: 0 1px 2px rgb(8 26 54 / 6%), 0 5px 16px rgb(8 26 54 / 4%);
   --elevation-overlay: 0 12px 36px rgb(8 26 54 / 18%);
 }
 
@@ -106,6 +110,10 @@
   --background: #080f1c;
   --surface: #111c2e;
   --surface-elevated: #18263b;
+  --header-surface: var(--surface);
+  --navigation-surface: var(--surface);
+  --navigation-selected: var(--muted);
+  --input-surface: var(--surface);
   --foreground: #f1f5f9;
   --muted: #202f45;
   --muted-foreground: #a3b4cc;
@@ -137,21 +145,6 @@
   --elevation-overlay: 0 12px 36px rgb(0 0 0 / 42%);
 }
 
-:root:not([data-theme="dark"]) .admin-palette {
-  --background: #e5eaf1;
-  --admin-header: #f0f3f7;
-  --surface: #f8fafc;
-  --surface-elevated: var(--surface);
-  --foreground: #152238;
-  --muted: #dce4ee;
-  --muted-foreground: #475569;
-  --border: #cbd5e1;
-  --card: var(--surface);
-  --card-foreground: var(--foreground);
-  --popover: var(--surface-elevated);
-  --popover-foreground: var(--foreground);
-}
-
 :root:not([data-theme="dark"]) .admin-sidebar {
   --surface: #172b4d;
   --foreground: #f0f3f7;
@@ -173,8 +166,12 @@
   --color-brand-white-start: var(--brand-white-start);
   --color-brand-white-end: var(--brand-white-end);
   --color-background: var(--background);
+  --color-header-surface: var(--header-surface);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);
+  --color-navigation-surface: var(--navigation-surface);
+  --color-navigation-selected: var(--navigation-selected);
+  --color-input-surface: var(--input-surface);
   --color-foreground: var(--foreground);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -265,6 +262,10 @@
   --background: var(--brand-deep);
   --surface: var(--brand);
   --surface-elevated: var(--brand-line);
+  --header-surface: var(--brand);
+  --navigation-surface: var(--brand);
+  --navigation-selected: var(--brand-line);
+  --input-surface: var(--brand);
   --foreground: var(--on-brand);
   --muted: var(--brand-deep);
   --muted-foreground: var(--brand-muted);

@@ -41,7 +41,7 @@ export function SettingsPreview() {
           <span className="hidden sm:inline">Visualizar prévia</span>
         </Button>
       </SheetTrigger>
-      <SheetContent className="admin-palette sm:max-w-none lg:max-w-lg [padding-inline-start:max(1.25rem,env(safe-area-inset-left))]">
+      <SheetContent className="sm:max-w-none lg:max-w-lg [padding-inline-start:max(1.25rem,env(safe-area-inset-left))]">
         <SheetTitle>Prévia pública</SheetTitle>
         <SheetDescription>Uma simulação da vitrine com os dados desta edição.</SheetDescription>
         <PreviewContent />

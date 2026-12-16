@@ -82,7 +82,7 @@ function AccountMenu({ email, logOut }: { email: string | null; logOut: () => vo
           <ChevronDown aria-hidden="true" className="text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" aria-label="Conta administrativa" className="admin-palette w-64">
+      <DropdownMenuContent align="end" aria-label="Conta administrativa" className="w-64">
         <div className="px-3 py-2">
           <p className="text-label font-semibold">Conta administrativa</p>
           {email && <p className="mt-1 break-all text-caption text-muted-foreground">{email}</p>}
@@ -137,7 +137,7 @@ function MobileNavigation({ heading }: { heading: RefObject<HTMLHeadingElement |
       </nav>
       <SheetContent
         side="bottom"
-        className="admin-palette [padding-inline-start:max(1.25rem,env(safe-area-inset-left))]"
+        className="[padding-inline-start:max(1.25rem,env(safe-area-inset-left))]"
         onOpenAutoFocus={(event) => {
           event.preventDefault()
           sheetTitle.current?.focus()
@@ -188,11 +188,11 @@ function AdminShell({ email, logOut }: { email: string | null; logOut: () => voi
 
   return (
     <TooltipProvider delayDuration={275}>
-      <div className="admin-palette min-h-dvh bg-background text-foreground theme-colors lg:flex">
+      <div className="min-h-dvh bg-background text-foreground theme-colors lg:flex">
         <a href="#admin-conteudo" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-70 focus:rounded-control focus:bg-surface focus:p-3">Ir para o conteúdo</a>
         <Sidebar />
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-20 border-b border-border bg-[color:var(--admin-header,var(--surface))] pt-[env(safe-area-inset-top)] theme-colors [padding-inline:max(1rem,env(safe-area-inset-left))_max(1rem,env(safe-area-inset-right))] sm:[padding-inline:max(1.5rem,env(safe-area-inset-left))_max(1.5rem,env(safe-area-inset-right))] lg:[padding-inline:2rem_max(2rem,env(safe-area-inset-right))]">
+          <header className="sticky top-0 z-20 border-b border-border bg-header-surface pt-[env(safe-area-inset-top)] theme-colors [padding-inline:max(1rem,env(safe-area-inset-left))_max(1rem,env(safe-area-inset-right))] sm:[padding-inline:max(1.5rem,env(safe-area-inset-left))_max(1.5rem,env(safe-area-inset-right))] lg:[padding-inline:2rem_max(2rem,env(safe-area-inset-right))]">
             <div className="mx-auto flex min-h-16 max-w-7xl min-w-0 items-center justify-between gap-3 lg:min-h-20">
               <Link to="/admin" aria-label="JDF · Início do painel" className="grid min-h-11 place-items-center rounded-control lg:hidden">
                 <BrandLogo surface="theme" size="sm" decorative className="w-24" />

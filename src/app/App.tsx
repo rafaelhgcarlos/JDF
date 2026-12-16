@@ -5,9 +5,12 @@ import { ThemeSelector } from '@/shared/ui/theme-selector'
 import { ThemeProvider } from '@/shared/theme/theme-provider'
 import { HomePage } from '../modules/institutional/HomePage'
 import { NotFoundPage } from './NotFoundPage'
+import { RouteErrorPage, RouteModuleLoadError } from './RouteErrorPage'
 
 const DesignSystemPage = import.meta.env.DEV ? lazy(() => import('../modules/design-system/DesignSystemPage')) : null
-const AdminRoutes = lazy(() => import('../modules/admin-auth/AdminRoutes'))
+const AdminRoutes = lazy(() => import('../modules/admin-auth/AdminRoutes').catch((error: unknown) => {
+  throw new RouteModuleLoadError(error)
+}))
 
 function PublicLayout() {
   return (
@@ -25,7 +28,7 @@ function PublicLayout() {
 }
 
 export const appRoutes = createRoutesFromElements(
-  <Route element={<ThemeProvider><Outlet /></ThemeProvider>}>
+  <Route element={<ThemeProvider><Outlet /></ThemeProvider>} errorElement={<RouteErrorPage />}>
     <Route path="/admin/*" element={(
       <Suspense fallback={<main className="grid min-h-dvh place-items-center p-6"><p role="status">Preparando o acesso administrativo…</p></main>}>
         <AdminRoutes />

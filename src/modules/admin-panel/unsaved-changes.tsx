@@ -116,7 +116,6 @@ export function UnsavedChangesProvider({ children }: { children: ReactNode }) {
       {children}
       <AlertDialog open={open}>
         <AlertDialogContent
-          className="admin-palette"
           onOpenAutoFocus={() => {
             cancelled.current = false
             previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null

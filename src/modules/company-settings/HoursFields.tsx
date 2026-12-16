@@ -41,7 +41,7 @@ function CopySchedule({ index, day, enabled }: { index: number; day: string; ena
           <Copy aria-hidden="true" /> Copiar horários
         </Button>
       </DialogTrigger>
-      <DialogContent className="admin-palette">
+      <DialogContent>
         <DialogTitle>Copiar horários</DialogTitle>
         <DialogDescription>Escolha os dias que receberão os horários e o intervalo de {day.toLocaleLowerCase('pt-BR')}.</DialogDescription>
         <ul className="mt-4 divide-y divide-border/65">
