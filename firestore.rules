@@ -1,6 +1,261 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function hasActiveAdminRecord() {
+      let admin = get(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return admin != null && admin.data.get('role', '') == 'ADMIN' && admin.data.get('active', false) == true;
+    }
+
+    function isAdmin() {
+      return request.auth != null && hasActiveAdminRecord();
+    }
+
+    function publicSettings() {
+      return get(/databases/$(database)/documents/settings/public);
+    }
+
+    function catalogEnabled() {
+      let settings = publicSettings();
+      return settings != null && settings.data.get('catalogEnabled', false) == true;
+    }
+
+    function sectionEnabled(section) {
+      let settings = publicSettings();
+      let sections = settings == null ? {} : settings.data.get('sections', {});
+      return sections is map && sections.get(section, true) == true;
+    }
+
+    function isCatalog(collection) {
+      return collection in ['products', 'categories', 'brands', 'promotions'];
+    }
+
+    function isInstitutional(collection) {
+      return collection in ['services', 'portfolio', 'banners', 'testimonials'];
+    }
+
+    function isPublicContent(collection) {
+      // Use field comparisons that Firestore can prove from a query's constraints.
+      return resource.data.status == 'PUBLISHED' && resource.data.active == true
+        && (isCatalog(collection) ? catalogEnabled() : isPublicSection(collection));
+    }
+
+    function isPublicSection(collection) {
+      return (!(collection in ['portfolio', 'testimonials']) || resource.data.authorized == true)
+        && sectionEnabled(collection);
+    }
+
+    function validPage() {
+      return request.query.limit <= 50;
+    }
+
+    function allowedFields(data, required, optional) {
+      return data.keys().hasAll(required) && data.keys().hasOnly(required.concat(optional));
+    }
+
+    function validTimestamps(data) {
+      return data.createdAt is timestamp && data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && (resource == null ? data.createdAt == request.time : data.createdAt == resource.data.createdAt);
+    }
+
+    function canWriteContent(data, required, optional) {
+      let common = ['status', 'active', 'createdAt', 'updatedAt'];
+      return isAdmin() && allowedFields(data, common.concat(required), optional)
+        && data.status in ['DRAFT', 'PUBLISHED', 'ARCHIVED']
+        && data.active is bool && validTimestamps(data);
+    }
+
+    function text(value, max) {
+      return value is string && value.size() <= max;
+    }
+
+    function nonEmptyText(value, max) {
+      return text(value, max) && value.size() > 0;
+    }
+
+    function optionalText(data, field, max) {
+      return text(data.get(field, ''), max);
+    }
+
+    function validSlug(value) {
+      return nonEmptyText(value, 120) && value.matches('[a-z0-9]+(-[a-z0-9]+)*');
+    }
+
+    function validId(value) {
+      return nonEmptyText(value, 1500) && value.matches('[^/]+') && !(value in ['.', '..']);
+    }
+
+    function validNonNegativeInt(value) {
+      return value is int && value >= 0 && value <= 9007199254740991;
+    }
+
+    function httpsUrl(value) {
+      return text(value, 2048) && value.matches('https://[^\\s]+');
+    }
+
+    function optionalUrl(data, field) {
+      return !(field in data) || data[field] == '' || httpsUrl(data[field]);
+    }
+
+    function validDestination(value) {
+      return httpsUrl(value) || (text(value, 2048) && value.matches('(/|/[a-zA-Z0-9][^\\s\\\\]*)'));
+    }
+
+    function validImage(image) {
+      return image is map && image.keys().hasOnly(['url', 'id', 'width', 'height', 'alt'])
+        && image.url is string && image.url.size() <= 2048 && image.url.matches('https://[^\\s]+')
+        && image.id is string && image.id.size() > 0 && image.id.size() <= 300
+        && image.alt is string && image.alt.size() <= 300
+        && image.width is int && image.width > 0 && image.width <= 9007199254740991
+        && image.height is int && image.height > 0 && image.height <= 9007199254740991;
+    }
+
+    function optionalImage(data, field) {
+      return !(field in data) || validImage(data[field]);
+    }
+
+    function validImages(data) {
+      let images = data.get('images', []);
+      let count = images.size();
+      // Bound the per-image checks to stay within the Rules expression limit.
+      return images is list && count <= 4
+        && (count < 1 || validImage(images[0])) && (count < 2 || validImage(images[1]))
+        && (count < 3 || validImage(images[2])) && (count < 4 || validImage(images[3]));
+    }
+
+    function validInterval(data) {
+      return data.startsAt is timestamp && data.endsAt is timestamp && data.startsAt < data.endsAt;
+    }
+
+    function validSections(sections) {
+      return sections is map
+        && sections.keys().hasOnly(['banners', 'services', 'portfolio', 'testimonials', 'contact'])
+        && sections.get('banners', true) is bool && sections.get('services', true) is bool
+        && sections.get('portfolio', true) is bool && sections.get('testimonials', true) is bool
+        && sections.get('contact', true) is bool;
+    }
+
+    function validSocialLinks(links) {
+      return links is map && links.keys().hasOnly(['instagram', 'facebook'])
+        && optionalUrl(links, 'instagram') && optionalUrl(links, 'facebook');
+    }
+
+    function validSettings(data) {
+      return allowedFields(data, ['catalogEnabled', 'createdAt', 'updatedAt'], [
+          'name', 'description', 'phone', 'whatsapp', 'address', 'hours', 'mapUrl', 'logo', 'socialLinks', 'sections'
+        ])
+        && data.catalogEnabled is bool && validTimestamps(data)
+        && optionalText(data, 'name', 120) && optionalText(data, 'description', 8000)
+        && optionalText(data, 'phone', 40) && optionalText(data, 'whatsapp', 40)
+        && optionalText(data, 'address', 500) && optionalText(data, 'hours', 500)
+        && optionalUrl(data, 'mapUrl') && optionalImage(data, 'logo')
+        && validSocialLinks(data.get('socialLinks', {})) && validSections(data.get('sections', {}));
+    }
+
+    function validProduct(data) {
+      return canWriteContent(data, ['name', 'slug'], [
+          'reference', 'categoryId', 'brandId', 'description', 'specifications', 'unit', 'images',
+          'priceCents', 'available', 'featured'
+        ])
+        && nonEmptyText(data.name, 120) && validSlug(data.slug)
+        && optionalText(data, 'reference', 120) && optionalText(data, 'unit', 40)
+        && optionalText(data, 'description', 8000) && optionalText(data, 'specifications', 8000)
+        && (!('categoryId' in data) || validId(data.categoryId)) && (!('brandId' in data) || validId(data.brandId))
+        && (!('priceCents' in data) || validNonNegativeInt(data.priceCents))
+        && data.get('available', false) is bool && data.get('featured', false) is bool && validImages(data);
+    }
+
+    function validClassification(data) {
+      return canWriteContent(data, ['name', 'slug'], ['image', 'order'])
+        && nonEmptyText(data.name, 120) && validSlug(data.slug)
+        && optionalImage(data, 'image') && validNonNegativeInt(data.get('order', 0));
+    }
+
+    function validService(data) {
+      return canWriteContent(data, ['name', 'slug'], ['summary', 'description', 'images', 'featured'])
+        && nonEmptyText(data.name, 120) && validSlug(data.slug)
+        && optionalText(data, 'summary', 500) && optionalText(data, 'description', 8000)
+        && data.get('featured', false) is bool && validImages(data);
+    }
+
+    function validPortfolio(data) {
+      return canWriteContent(data, ['title', 'authorized'], ['serviceId', 'description', 'image', 'beforeImage', 'afterImage'])
+        && nonEmptyText(data.title, 120) && data.authorized is bool
+        && (!('serviceId' in data) || validId(data.serviceId)) && optionalText(data, 'description', 8000)
+        && optionalImage(data, 'image') && optionalImage(data, 'beforeImage') && optionalImage(data, 'afterImage');
+    }
+
+    function validBanner(data) {
+      return canWriteContent(data, ['title'], ['subtitle', 'image', 'destination', 'order', 'startsAt', 'endsAt'])
+        && nonEmptyText(data.title, 120) && optionalText(data, 'subtitle', 500) && optionalImage(data, 'image')
+        && (!('destination' in data) || validDestination(data.destination))
+        && validNonNegativeInt(data.get('order', 0))
+        && (!data.keys().hasAny(['startsAt', 'endsAt']) || validInterval(data));
+    }
+
+    function validPromotion(data) {
+      return canWriteContent(data, ['productId', 'priceCents', 'startsAt', 'endsAt'], [])
+        && validId(data.productId) && validNonNegativeInt(data.priceCents) && validInterval(data);
+    }
+
+    function validTestimonial(data) {
+      return canWriteContent(data, ['displayName', 'text', 'authorized'], [])
+        && nonEmptyText(data.displayName, 120) && nonEmptyText(data.text, 2000) && data.authorized is bool;
+    }
+
+    match /admins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }
+
+    match /settings/public {
+      allow get: if true;
+      allow create, update: if isAdmin() && validSettings(request.resource.data);
+    }
+
+    match /{collection}/{id} {
+      allow get: if (isCatalog(collection) || isInstitutional(collection))
+        && (isPublicContent(collection) || isAdmin());
+      allow list: if (isCatalog(collection) || isInstitutional(collection))
+        && ((validPage() && isPublicContent(collection)) || isAdmin());
+      allow delete: if collection in ['portfolio', 'banners', 'promotions', 'testimonials'] && isAdmin();
+    }
+
+    match /products/{id} {
+      allow create, update: if validProduct(request.resource.data);
+    }
+
+    match /categories/{id} {
+      allow create, update: if validClassification(request.resource.data);
+    }
+
+    match /brands/{id} {
+      allow create, update: if validClassification(request.resource.data);
+    }
+
+    match /services/{id} {
+      allow create, update: if validService(request.resource.data);
+    }
+
+    match /portfolio/{id} {
+      allow create, update: if validPortfolio(request.resource.data);
+    }
+
+    match /banners/{id} {
+      allow create, update: if validBanner(request.resource.data);
+    }
+
+    match /promotions/{id} {
+      allow create, update: if validPromotion(request.resource.data);
+    }
+
+    match /testimonials/{id} {
+      allow create, update: if validTestimonial(request.resource.data);
+    }
+
+    match /auditLogs/{id} {
+      allow get, list: if isAdmin();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

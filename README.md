@@ -6,6 +6,7 @@ Site da loja com gestão pelo celular, catálogo opcional e orçamentos pelo Wha
 - [Protótipo navegável](docs/JDF-Prototipo.html) — baixe e abra no navegador. Dados de demonstração, sem persistência.
 - [Instruções para o Codex](AGENTS.md)
 - [CI e publicação no Cloudflare Pages](docs/deployment.md)
+- [Segurança e contratos do Firestore](docs/firestore-security.md)
 
 A primeira história cria a aplicação. O protótipo é uma referência visual. Comece por US-001 e siga as dependências. As histórias P0 compõem a versão institucional, P1 amplia o catálogo e P2 depende do uso da loja.
 

@@ -1,6 +1,6 @@
 # Firebase na JDF
 
-A US-003 prepara o SDK Web de Authentication e Firestore, os emuladores e as regras iniciais fechadas. O site público e a demonstração visual abrem sem configuração do Firebase. O SDK inicializa quando uma funcionalidade pede Auth ou Firestore.
+A US-003 prepara o SDK Web de Authentication e Firestore e os emuladores. A US-006 define [a autorização, os contratos de dados e o provisionamento de administradores](firestore-security.md). O site público e a demonstração visual abrem sem configuração do Firebase. O SDK inicializa quando uma funcionalidade pede Auth ou Firestore.
 
 ## Ambientes
 
@@ -45,13 +45,13 @@ O seletor aceita apenas `true` ou `false`, com espaços e maiúsculas normalizad
 | `npm test` | Executa testes unitários e da interface independentemente dos emuladores. |
 | `npm run test:firebase` | Executa a integração via `emulators:exec`. Reserve as portas 9099 e 8080 encerrando primeiro a sessão manual. |
 
-Abra `http://127.0.0.1:4000` e confira o identificador `demo-jdf` e as abas Authentication e Firestore. Inicie `npm run dev` em outro terminal se também estiver trabalhando na interface. O export fica em um diretório ignorado pelo Git. Para testar leitura e gravação, rode a suíte de integração. Ela escreve uma fixture em um contexto privilegiado exclusivo dos testes, verifica o bloqueio ao cliente e limpa os dados fictícios. [Projetos fictícios e exportação de dados](https://firebase.google.com/docs/emulator-suite/connect_firestore)
+Abra `http://127.0.0.1:4000` e confira o identificador `demo-jdf` e as abas Authentication e Firestore. Inicie `npm run dev` em outro terminal se também estiver trabalhando na interface. O export fica em um diretório ignorado pelo Git. A suíte de integração prepara fixtures fictícias em um contexto privilegiado e verifica as operações permitidas e negadas para cada perfil de cliente. Execute-a com uma sessão de emuladores dedicada, pois ela limpa os dados fictícios entre os casos. [Projetos fictícios e exportação de dados](https://firebase.google.com/docs/emulator-suite/connect_firestore)
 
 ## Configurar futuramente o Firebase Console
 
 1. No [Firebase Console](https://console.firebase.google.com/), adicione um projeto dedicado à JDF. Mantenha o plano **Spark** e desative o Analytics se não for usá-lo. Spark dispensa informações de pagamento e o projeto utiliza a cota gratuita de Auth por e-mail e Firestore. [Planos do Firebase](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)
 2. Nas configurações gerais do projeto, registre uma aplicação **Web**. Copie os campos `apiKey`, `authDomain`, `projectId`, `messagingSenderId` e `appId` da configuração do SDK da mesma aplicação. [Registro de aplicação Web](https://firebase.google.com/docs/web/setup)
-3. Em **Authentication**, abra **Método de login**, habilite **E-mail/senha** e salve. A criação de uma conta no Authentication por si só não concede acesso administrativo. A autorização por papel será definida nas regras das próximas histórias. [Authentication por senha](https://firebase.google.com/docs/auth/web/password-auth)
+3. Em **Authentication**, abra **Método de login**, habilite **E-mail/senha** e salve. O acesso administrativo exige o registro de papel ativo próprio no Firestore. Siga o [roteiro de provisionamento](firestore-security.md#provisionar-e-revogar-um-administrador). [Authentication por senha](https://firebase.google.com/docs/auth/web/password-auth)
 4. Em **Firestore**, crie o banco `(default)` na edição **Standard** e selecione **modo de produção**. Esse modo começa com leituras e gravações bloqueadas para clientes. Escolha a localização antes de criar o banco, considerando proximidade dos usuários, disponibilidade e requisitos de armazenamento. Para uma operação concentrada no Brasil, avalie São Paulo (`southamerica-east1`). A localização fica vinculada ao banco. [Criação do Firestore](https://firebase.google.com/docs/firestore/quickstart) · [Localizações do Firestore](https://firebase.google.com/docs/firestore/locations)
 
 ### Variáveis Web
@@ -91,7 +91,7 @@ O SDK Web 12 e o pacote de testes de regras 5 mantêm a compatibilidade com o No
 | `auth/invalid-api-key` | Em emulação, confirme o seletor `true` e reinicie o Vite para carregar a chave fictícia. Em um build conectado ao Firebase, use a `apiKey` do mesmo projeto que forneceu os outros campos. Confira restrições da chave e refaça o build após ajustar o ambiente. |
 | `firebase/configuration` | Leia as variáveis indicadas na mensagem. Para uso local, habilite a emulação. Em produção, confirme os cinco valores Web e a seleção explícita `false`. |
 | `auth/network-request-failed` ou Firestore `unavailable` | Confirme que o emulador está rodando e que o host e as portas do Vite correspondem ao `firebase.json`. |
-| `permission-denied` no cliente | As regras desta história bloqueiam todas as leituras e gravações. A fixture usa a infraestrutura privilegiada da suíte de testes. |
+| `permission-denied` no cliente | Confira papel e estado em `admins/{uid}`, campos da gravação ou filtros da consulta, estado publicado e chave do catálogo conforme a [matriz de permissões](firestore-security.md#matriz-de-permissões-no-sdk-web). |
 | Porta em uso | Encerre a sessão de emuladores que já estiver na porta. O teste espera as portas declaradas no repositório. |
 | `EPERM` durante o export no Windows | O comando da JDF recupera o snapshot se a CLI tiver gerado um conjunto novo e completo. Se a recuperação também falhar, feche os observadores de arquivos e repita o comando com os emuladores ativos. |
 | Java incompatível | Confira `java -version` no mesmo terminal que executa npm. Ajuste `JAVA_HOME` e a ordem do PATH para o JDK atual. |

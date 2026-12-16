@@ -1,0 +1,107 @@
+# Segurança do Firestore
+
+As permissões são avaliadas pelo Firestore a cada operação do cliente. A autenticação identifica o usuário. A autorização administrativa exige um documento `admins/{uid}` com `role` igual a `ADMIN` e `active` igual a `true`. A regra consulta o registro do próprio UID e respeita sua revogação em operações subsequentes, inclusive para quem já tem uma sessão aberta.
+
+## Matriz de permissões no SDK Web
+
+| Caminho | Visitante | Autenticado sem privilégio ativo¹ | Administrador ativo |
+|---|---|---|---|
+| `admins/{uid}` | Negado | `get` apenas do próprio UID | `get` apenas do próprio UID |
+| `settings/public` | `get` | `get` | `get`, criar e editar |
+| `services/{id}` | Leitura pública² | Leitura pública² | Buscar, listar, criar e editar |
+| `portfolio/{id}`, `testimonials/{id}` | Leitura pública² com `authorized == true` | Leitura pública² com `authorized == true` | Buscar, listar, criar, editar e excluir |
+| `banners/{id}` | Leitura pública² | Leitura pública² | Buscar, listar, criar, editar e excluir |
+| `products/{id}`, `categories/{id}`, `brands/{id}` | Leitura pública² com catálogo ativo | Leitura pública² com catálogo ativo | Buscar, listar, criar e editar |
+| `promotions/{id}` | Leitura pública² com catálogo ativo | Leitura pública² com catálogo ativo | Buscar, listar, criar, editar e excluir |
+| `auditLogs/{id}` | Negado | Negado | Buscar e listar |
+| Outros documentos de `settings`, coleções desconhecidas e subcoleções | Negado | Negado | Negado |
+
+¹ Inclui conta comum, registro administrativo ausente, desativado ou com papel ou estado inválido. O próprio `get` administrativo pode retornar um documento inexistente para uma conta sem registro.
+
+² Exige `status == 'PUBLISHED'` e `active == true`. Listagens públicas exigem `limit` de até 50. Para uma seção institucional, um valor `false` em `settings/public.sections` bloqueia consulta direta e lista. Uma seção institucional sem configuração permanece disponível para itens elegíveis. O indicador `contact` é usado para apresentação, pois `settings/public` é lido como um documento inteiro.
+
+`settings/public.catalogEnabled` precisa ser exatamente o booleano `true`. Valor inválido, campo ausente ou documento inexistente fecha produtos, categorias, marcas e promoções para visitantes e contas comuns. O administrador pode consultar e preparar todo o catálogo, inclusive rascunhos, antes de abri-lo.
+
+## Contratos dos documentos
+
+As regras verificam o documento completo resultante da escrita e usam listas explícitas de campos. Em `settings/public` e nas oito coleções de conteúdo, grave `createdAt` e `updatedAt` com `serverTimestamp()` na criação. Em atualizações, preserve `createdAt` e envie `updatedAt: serverTimestamp()`. Para manter documentos referenciáveis, use `ARCHIVED` ou `active: false` em serviços, produtos, categorias e marcas. A exclusão pelo cliente nesses caminhos fica bloqueada até existir um fluxo que proteja os vínculos.
+
+| Caminho | Campos obrigatórios além das datas | Campos opcionais |
+|---|---|---|
+| `admins/{uid}` | `role: 'ADMIN'`, `active: boolean` e datas de gerenciamento previstas no provisionamento | O registro próprio contém somente campos adequados à leitura desse usuário |
+| `settings/public` | `catalogEnabled: boolean` | `name`, `description`, `phone`, `whatsapp`, `address`, `hours`, `mapUrl`, `logo`, `socialLinks`, `sections` |
+| `products/{id}` | `status`, `active`, `name`, `slug` | `reference`, `categoryId`, `brandId`, `description`, `specifications`, `unit`, `images`, `priceCents`, `available`, `featured` |
+| `categories/{id}`, `brands/{id}` | `status`, `active`, `name`, `slug` | `image`, `order` |
+| `services/{id}` | `status`, `active`, `name`, `slug` | `summary`, `description`, `images`, `featured` |
+| `portfolio/{id}` | `status`, `active`, `title`, `authorized` | `serviceId`, `description`, `image`, `beforeImage`, `afterImage` |
+| `banners/{id}` | `status`, `active`, `title` | `subtitle`, `image`, `destination`, `order`, `startsAt` e `endsAt` em par |
+| `promotions/{id}` | `status`, `active`, `productId`, `priceCents`, `startsAt`, `endsAt` | — |
+| `testimonials/{id}` | `status`, `active`, `displayName`, `text`, `authorized` | — |
+| `auditLogs/{id}` | Contrato de gravação reservado à US-032 | As regras atuais protegem a coleção contra escrita por qualquer cliente |
+
+- `status` aceita `DRAFT`, `PUBLISHED` ou `ARCHIVED`. `active`, `authorized`, `available` e `featured` são booleanos. Disponibilidade de venda é independente da visibilidade. Um produto indisponível pode continuar publicado.
+- `name`, `title` e `displayName`, quando obrigatórios, aceitam de 1 a 120 caracteres. `reference` tem até 120, `phone`, `whatsapp` e `unit` até 40, `summary`, `subtitle`, `address` e `hours` até 500, `text` do depoimento de 1 a 2.000, `description` e `specifications` até 8.000. `slug` tem até 120 caracteres, com letras minúsculas ASCII, números e hífens entre segmentos. IDs de referência são segmentos de documento, sem barras.
+- `priceCents` e `order` são inteiros não negativos dentro da faixa segura do JavaScript. Omita `priceCents` para indicar preço sob consulta. `startsAt` e `endsAt` são timestamps e início deve anteceder fim.
+- Uma imagem é um mapa com `url` HTTPS, `id` de 1 a 300 caracteres, `alt` de até 300 e `width` e `height` inteiros positivos. Os campos de URL e destino têm até 2.048 caracteres. `destination` aceita URL HTTPS ou rota local começando por `/`. `images` aceita até quatro itens, todos validados, para manter a avaliação das regras dentro do limite de expressões.
+- `socialLinks` aceita somente `instagram` e `facebook` com URL HTTPS ou string vazia. `mapUrl` segue a mesma restrição. `sections` aceita `banners`, `services`, `portfolio`, `testimonials` e `contact` como chaves booleanas. Campos ainda não confirmados de `settings/public` podem ficar ausentes ou vazios quando textuais.
+- `authorized` é o indicador público de consentimento. Guarde comprovantes, contatos pessoais e anotações internas em ambiente confiável. Para retirar o acesso ao portfólio ou depoimento, atualize `authorized` para `false`, arquive ou desative o item.
+
+Os tipos em [`src/types/firebase.ts`](../src/types/firebase.ts) representam documentos persistidos. A configuração Web do Firebase é pública. Credenciais, chaves privadas, comprovantes e informações de gestão devem ficar fora de qualquer documento legível pelos visitantes. A proteção tem granularidade de documento e o Firestore retorna todos os seus campos. A lista de campos e os tipos controlam a gravação. Textos de apresentação continuam sujeitos à revisão de quem publica. [Controle de acesso a campos](https://firebase.google.com/docs/firestore/security/rules-fields)
+
+## Consultas e índices
+
+O Firestore decide se uma consulta pode retornar documentos privados antes de executá-la. Envie todos os filtros de visibilidade. Para detalhes por slug, use os mesmos filtros com `where('slug', '==', slug)` e `limit(1)`. Um `get` direto por ID é decidido pelo documento e pelos controles de seção ou catálogo. Para configurações, use `getDoc(doc(db, 'settings', 'public'))`. Para verificar a sessão administrativa, use `getDocFromServer(doc(db, 'admins', uid))` e avalie o registro recebido. As regras protegem as operações mesmo se a interface exibir uma sessão antiga. [Regras e consultas](https://firebase.google.com/docs/firestore/security/rules-query)
+
+```ts
+const produtos = query(
+  collection(db, 'products'),
+  where('status', '==', 'PUBLISHED'),
+  where('active', '==', true),
+  where('categoryId', '==', categoriaId),
+  orderBy('name'),
+  limit(25),
+)
+
+const depoimentos = query(
+  collection(db, 'testimonials'),
+  where('status', '==', 'PUBLISHED'),
+  where('active', '==', true),
+  where('authorized', '==', true),
+  limit(25),
+)
+```
+
+Use `startAfter(ultimoDocumento)` com os mesmos filtros e ordenação para avançar. Em `portfolio`, inclua o filtro `authorized` da mesma forma que em `testimonials`. Para promoções de um produto, acrescente `where('productId', '==', produtoId)` aos dois filtros de publicação. Listagens administrativas podem usar `orderBy('updatedAt', 'desc')` ou `orderBy('createdAt', 'desc')` com um cursor e limite escolhido pelo cliente.
+
+| Coleção | Índices compostos do manifesto | Consulta atendida |
+|---|---|---|
+| `products` | Cinco pares, cada um de `status`, `active`, `categoryId`, `brandId` e `featured` com `name ASC` | Vitrine por nome, categoria, marca, categoria e marca combinadas e destaques. O Firestore pode combinar os índices dos filtros de igualdade que compartilham a ordenação por nome. |
+| `categories`, `brands`, `banners` | Um por coleção com `status`, `active` e `order ASC` | Listas públicas ordenadas e paginadas. Defina `order` nos itens destinados a essas consultas, pois `orderBy` omite documentos sem o campo. |
+| `services` | `status`, `active`, `name ASC` | Listagem pública de serviços por nome com cursor. |
+
+A consulta administrativa por uma única data usa os índices automáticos. Busca por slug e filtros públicos exclusivamente de igualdade, incluindo consentimento e produto de uma promoção, usam índices automáticos e sua combinação. O emulador valida as regras dessas consultas, mas a exigência e a construção de índices compostos precisam ser confirmadas quando o manifesto for publicado no Firestore. [Índices e combinação de filtros](https://firebase.google.com/docs/firestore/query-data/index-overview) · [Diferenças do emulador](https://firebase.google.com/docs/emulator-suite/connect_firestore#how_the_cloud_firestore_emulator_differs_from_production)
+
+## Consumo no plano Spark
+
+O caminho público verifica estado e filtros antes de consultar `settings/public`. Uma leitura de conteúdo elegível pode acrescentar uma leitura desse documento por requisição. Uma leitura pública autorizada evita consultar `admins/{uid}`. A autorização administrativa lê o próprio registro e, se uma tentativa também avaliar um controle público antes do caminho administrativo, pode consultar a configuração. A leitura de `settings/public` e do registro próprio em `admins` ocorre sem consulta auxiliar. Essas leituras podem consumir cota mesmo quando a operação é negada. O Firestore pode reutilizar acessos ao mesmo documento durante uma operação. A divisão em páginas por cursor reduz leituras desnecessárias. Para lotes, observe os limites de 10 acessos auxiliares por operação e 20 no conjunto. [Acessos auxiliares e cobrança](https://firebase.google.com/docs/firestore/security/rules-conditions#access_calls_and_pricing)
+
+## Provisionar e revogar um administrador
+
+1. Em um ambiente confiável, abra o projeto autorizado no Firebase Console. Em Authentication, habilite e-mail/senha, crie ou localize a conta do operador e confirme seu UID antes de atribuir o papel.
+2. Com uma conta de operação que tenha permissão IAM para o Firestore, crie `admins/{uid}` com `role` igual a `ADMIN` como string, `active` igual a `true` como booleano e `createdAt` e `updatedAt` como timestamps. No console, informe as datas da operação. Em um ambiente de servidor com credenciais autorizadas, use timestamps do servidor. O documento contém apenas os dados necessários à decisão de acesso.
+3. Confirme que a conta pode buscar seu próprio registro e acessar conteúdo administrativo no ambiente autorizado. Para revogar, altere `active` para `false` e atualize `updatedAt` no ambiente confiável. Para encerrar também o acesso ao Authentication, desative a conta nesse serviço. Uma revogação impede novas operações privilegiadas do cliente, mas dados já baixados podem continuar no dispositivo. [Autenticação por senha](https://firebase.google.com/docs/auth/web/password-auth) · [Regras e IAM](https://firebase.google.com/docs/firestore/security/rules-conditions)
+
+## Testar e publicar futuramente
+
+Execute `npm run test:firebase` com Java 21 ou superior e as portas 9099 e 8080 livres. O script usa `demo-jdf`, carrega as regras via `firebase.json` e inicia e encerra os emuladores. As suítes usam fixtures fictícias, limpam o Firestore entre casos e testam permissões com `@firebase/rules-unit-testing`. [Guia Firebase local](firebase-setup.md)
+
+Em uma publicação autorizada, confira o ID e o banco de destino, revise o manifesto contra os índices existentes e valide as consultas numa instância de homologação antes da liberação ao público. A CLI publica a partir dos arquivos versionados. Acompanhe a compilação dos índices e a propagação das regras no console. [Publicação de regras](https://firebase.google.com/docs/rules/manage-deploy) · [Gerenciamento de índices](https://firebase.google.com/docs/firestore/query-data/indexing)
+
+```sh
+npm exec -- firebase deploy --only firestore:rules,firestore:indexes --project ID_DO_PROJETO_AUTORIZADO
+```
+
+## Limites de responsabilidade
+
+- O SDK de servidor e o Console acessam o Firestore por IAM e podem ignorar as Security Rules. Aplique os mesmos contratos em importações e gravações administrativas confiáveis. Um documento fora do contrato inserido por IAM com marcadores públicos válidos pode aparecer em consultas públicas. Revise esses dados antes de ligar o catálogo ou publicar seções. [Acesso por regra e por IAM](https://firebase.google.com/docs/firestore/security/rules-fields)
+- As datas de banners e promoções têm validação estrutural. Ativação por horário, sobreposição, integridade de referências e unicidade de slug pertencem às histórias que operam esses dados. Publique apenas os registros cujo conteúdo pode ser lido diretamente. A US-032 definirá a gravação e o formato do histórico protegido.

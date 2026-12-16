@@ -1,18 +1,14 @@
 import { deleteApp, getApps } from 'firebase/app'
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth'
 import { collection, deleteDoc, doc, getDoc, getDocFromServer, getDocs, serverTimestamp, setDoc, Timestamp, updateDoc } from 'firebase/firestore'
-import { assertFails, initializeTestEnvironment } from '@firebase/rules-unit-testing'
+import { assertFails } from '@firebase/rules-unit-testing'
 import type { RulesTestEnvironment } from '@firebase/rules-unit-testing'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { FIREBASE_DEMO_PROJECT_ID } from '@/config/env'
 import { CONTENT_STATUS, FIRESTORE_COLLECTIONS, firestoreTimestampToDate, getFirebaseAuth, getFirebaseFirestore } from '@/lib/firebase'
+import { authPort, firestorePort, host, openRulesEnvironment, projectId } from './rules-fixtures'
 
-const projectId = FIREBASE_DEMO_PROJECT_ID
-const host = '127.0.0.1'
-const authPort = 9099
-const firestorePort = 8080
 const fixtureId = 'servico-ficticio'
-const fixtureData = { name: 'Serviço fictício para a suíte', status: CONTENT_STATUS.DRAFT }
+const fixtureData = { name: 'Serviço fictício para a suíte', slug: fixtureId, status: CONTENT_STATUS.DRAFT, active: true }
 
 let environment: RulesTestEnvironment | undefined
 
@@ -39,20 +35,12 @@ async function seedService() {
 }
 
 beforeAll(async () => {
-  if (
-    process.env.GCLOUD_PROJECT !== projectId ||
-    process.env.FIREBASE_AUTH_EMULATOR_HOST !== `${host}:${authPort}` ||
-    process.env.FIRESTORE_EMULATOR_HOST !== `${host}:${firestorePort}`
-  ) {
-    throw new Error('Use npm run test:firebase com os emuladores locais do projeto demo-jdf.')
-  }
-
   vi.stubEnv('VITE_USE_FIREBASE_EMULATORS', 'true')
   vi.stubEnv('VITE_FIREBASE_EMULATOR_HOST', host)
   vi.stubEnv('VITE_FIREBASE_AUTH_EMULATOR_PORT', String(authPort))
   vi.stubEnv('VITE_FIREBASE_FIRESTORE_EMULATOR_PORT', String(firestorePort))
 
-  environment = await initializeTestEnvironment({ projectId, firestore: { host, port: firestorePort } })
+  environment = await openRulesEnvironment()
 })
 
 beforeEach(async () => {
@@ -96,12 +84,14 @@ describe('Firebase Emulator Suite da JDF', () => {
 
     await assertFails(getDoc(existing))
     await assertFails(getDocs(services))
-    await assertFails(setDoc(doc(services, 'nova-fixture'), fixtureData))
-    await assertFails(updateDoc(existing, { status: CONTENT_STATUS.PUBLISHED }))
+    await assertFails(setDoc(doc(services, 'nova-fixture'), {
+      ...fixtureData, createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    }))
+    await assertFails(updateDoc(existing, { status: CONTENT_STATUS.PUBLISHED, updatedAt: serverTimestamp() }))
     await assertFails(deleteDoc(existing))
   })
 
-  it('autentica uma conta fictícia por senha e mantém as regras fechadas no cliente da JDF', async () => {
+  it('autentica uma conta fictícia por senha sem conceder acesso a rascunhos no cliente da JDF', async () => {
     await seedService()
     const auth = getFirebaseAuth()
     const email = 'operador@jdf.example.test'
@@ -118,5 +108,7 @@ describe('Firebase Emulator Suite da JDF', () => {
     const database = getFirebaseFirestore()
     expect(database.app).toBe(auth.app)
     await assertFails(getDocFromServer(doc(database, FIRESTORE_COLLECTIONS.SERVICES, fixtureId)))
+    const admin = await getDocFromServer(doc(database, FIRESTORE_COLLECTIONS.ADMINS, uid))
+    expect(admin.exists()).toBe(false)
   })
 })

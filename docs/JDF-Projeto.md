@@ -90,6 +90,8 @@ Instalar dependências conforme as histórias. Separar as funcionalidades em mó
 
 Padronizar status de conteúdo em `DRAFT`, `PUBLISHED` e `ARCHIVED`, com datas de criação e atualização. Manter informações internas fora de documentos públicos. Paginar listas e consultar apenas publicados. Ocultar links não protege dados. Negar acesso direto a rascunhos e restringir o catálogo desativado nas regras. Testar com visitante, usuário comum, administrador ativo e administrador revogado.
 
+Os campos aceitos, as consultas públicas e a matriz de permissões estão no [contrato de segurança do Firestore](firestore-security.md).
+
 ### Imagens e orçamento operacional
 
 1. Validar tipo, dimensões e peso. Recortar e comprimir a foto no aparelho.
