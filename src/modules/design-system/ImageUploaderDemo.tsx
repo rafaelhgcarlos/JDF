@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { Link } from 'react-router'
-import { getFirebaseAuth } from '@/lib/firebase'
+import { adminToken, networkError, readImageResponse, sendImage } from '@/shared/images/image-client'
 import { AdminAuthProvider } from '@/modules/admin-auth/AdminAuthProvider'
 import { useAdminAuth } from '@/modules/admin-auth/admin-auth-context'
 import { imageFolders } from '@/shared/images/image'
@@ -15,38 +15,6 @@ import { Section, SectionHeading } from '@/shared/ui/layout'
 const folderNames: Record<ImageFolder, string> = {
   produtos: 'Produtos', servicos: 'Serviços', banners: 'Banners', portfolio: 'Portfólio',
 }
-const networkError = 'Não foi possível acessar o serviço de imagens. Confira a conexão e tente novamente.'
-
-async function adminToken(uid: string) {
-  const user = getFirebaseAuth().currentUser
-  if (!user || user.uid !== uid) throw new Error('Entre novamente com sua conta administrativa.')
-  return 'Bearer ' + await user.getIdToken()
-}
-
-async function result(response: { ok: boolean; json: () => Promise<unknown> }) {
-  const body = await response.json().catch(() => { throw new Error(networkError) })
-  if (!response.ok) throw new Error((body as { error?: string } | null)?.error ?? networkError)
-  return body as ImageMetadata | null
-}
-
-function send(url: string, token: string, fileId: string, form: FormData, progress: (percent: number) => void) {
-  return new Promise<ImageMetadata | null>((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('POST', url)
-    xhr.timeout = 150_000
-    xhr.setRequestHeader('Authorization', token)
-    xhr.setRequestHeader('X-Image-Id', fileId)
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) progress(Math.round(100 * event.loaded / event.total))
-    }
-    xhr.upload.onload = () => progress(100)
-    xhr.onload = () => {
-      void result({ ok: xhr.status === 200, json: async () => JSON.parse(xhr.responseText) }).then(resolve, reject)
-    }
-    xhr.onerror = xhr.ontimeout = xhr.onabort = () => reject(new Error(networkError))
-    xhr.send(form)
-  })
-}
 
 function DemoSlot({ uid, folder }: { uid: string; folder: ImageFolder }) {
   const url = '/api/images?folder=' + folder
@@ -58,7 +26,7 @@ function DemoSlot({ uid, folder }: { uid: string; folder: ImageFolder }) {
     const controller = new AbortController()
     void adminToken(uid)
       .then((token) => fetch(url, { headers: { Authorization: token }, signal: controller.signal }))
-      .then(result)
+      .then(readImageResponse)
       .then((data) => { if (!controller.signal.aborted) setImage(data) })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : networkError)
@@ -79,7 +47,7 @@ function DemoSlot({ uid, folder }: { uid: string; folder: ImageFolder }) {
         const form = new FormData()
         form.set('file', file)
         form.set('alt', alt)
-        const next = await send(url, await adminToken(uid), image?.fileId ?? '', form, progress)
+        const next = await sendImage(url, await adminToken(uid), form, progress, image?.fileId ?? '')
         setImage(next)
       }}
       onRemove={async () => {
@@ -87,7 +55,7 @@ function DemoSlot({ uid, folder }: { uid: string; folder: ImageFolder }) {
           method: 'DELETE', headers: { Authorization: await adminToken(uid), 'X-Image-Id': image?.fileId ?? '' },
           signal: AbortSignal.timeout(150_000),
         })
-        setImage(await result(response))
+        setImage(await readImageResponse(response))
       }}
     />
   )

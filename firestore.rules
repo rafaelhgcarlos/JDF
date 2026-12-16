@@ -249,7 +249,18 @@ service cloud.firestore {
     }
 
     match /services/{id} {
-      allow create, update: if validService(request.resource.data);
+      allow create, update: if validService(request.resource.data)
+        && getAfter(/databases/$(database)/documents/serviceSlugs/$(request.resource.data.slug)).data.serviceId == id;
+    }
+
+    match /serviceSlugs/{slug} {
+      allow get: if isAdmin();
+      allow create: if isAdmin() && validSlug(slug)
+        && allowedFields(request.resource.data, ['serviceId'], [])
+        && validId(request.resource.data.serviceId)
+        && getAfter(/databases/$(database)/documents/services/$(request.resource.data.serviceId)).data.slug == slug;
+      allow delete: if isAdmin()
+        && getAfter(/databases/$(database)/documents/services/$(resource.data.serviceId)).data.slug != slug;
     }
 
     match /portfolio/{id} {

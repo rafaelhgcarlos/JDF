@@ -10,7 +10,10 @@ const image = { url: 'https://example.test/imagem.webp', id: 'imagem-ficticia', 
 it.each([...catalogCollections, ...institutionalCollections])('valida criação, edição e exclusão em %s', async (path) => {
   await suite.seedAdmin()
   const ref = doc(suite.admin(), path, 'ficticio')
-  await assertSucceeds(setDoc(ref, newContent(contents[path])))
+  const batch = writeBatch(ref.firestore)
+  batch.set(ref, newContent(contents[path]))
+  if (path === 'services') batch.set(doc(ref.firestore, 'serviceSlugs', contents.services.slug), { serviceId: ref.id })
+  await assertSucceeds(batch.commit())
   const created = (await getDocFromServer(ref)).data()
   expect(created?.createdAt).toBeInstanceOf(Timestamp)
   expect(created?.updatedAt).toEqual(created?.createdAt)
@@ -81,7 +84,11 @@ it.each([
   ['testimonials', { text: '', customerEmail: 'ficticio@example.test' }],
 ] as const)('rejeita dados inválidos específicos de %s', async (path, fields) => {
   await suite.seedAdmin()
-  await assertFails(setDoc(doc(suite.admin(), path, 'ficticio'), newContent({ ...contents[path], ...fields })))
+  const database = suite.admin()
+  const batch = writeBatch(database)
+  batch.set(doc(database, path, 'ficticio'), newContent({ ...contents[path], ...fields }))
+  if (path === 'services') batch.set(doc(database, 'serviceSlugs', contents.services.slug), { serviceId: 'ficticio' })
+  await assertFails(batch.commit())
 })
 
 it('aceita lote válido e rejeita por inteiro um lote com escrita inválida ou tentativa de elevação', async () => {
@@ -89,6 +96,7 @@ it('aceita lote válido e rejeita por inteiro um lote com escrita inválida ou t
   const administrator = suite.admin()
   const valid = writeBatch(administrator)
   valid.set(doc(administrator, 'services/valido'), newContent(contents.services))
+  valid.set(doc(administrator, 'serviceSlugs', contents.services.slug), { serviceId: 'valido' })
   valid.set(doc(administrator, 'products/valido'), newContent(contents.products))
   await assertSucceeds(valid.commit())
 

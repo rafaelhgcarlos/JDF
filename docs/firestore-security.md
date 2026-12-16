@@ -9,6 +9,7 @@ As permissões são avaliadas pelo Firestore a cada operação do cliente. A aut
 | `admins/{uid}` | Negado | `get` apenas do próprio UID | `get` apenas do próprio UID |
 | `settings/public` | `get` | `get` | `get`, criar e editar |
 | `services/{id}` | Leitura pública² | Leitura pública² | Buscar, listar, criar e editar |
+| `serviceSlugs/{slug}` | Negado | Negado | Buscar, reservar e liberar ao alterar o slug do serviço |
 | `portfolio/{id}`, `testimonials/{id}` | Leitura pública² com `authorized == true` | Leitura pública² com `authorized == true` | Buscar, listar, criar, editar e excluir |
 | `banners/{id}` | Leitura pública² | Leitura pública² | Buscar, listar, criar, editar e excluir |
 | `products/{id}`, `categories/{id}`, `brands/{id}` | Leitura pública² com catálogo ativo | Leitura pública² com catálogo ativo | Buscar, listar, criar e editar |
@@ -48,6 +49,12 @@ As regras verificam o documento completo resultante da escrita e usam listas exp
 - `authorized` é o indicador público de consentimento. Guarde comprovantes, contatos pessoais e anotações internas em ambiente confiável. Para retirar o acesso ao portfólio ou depoimento, atualize `authorized` para `false`, arquive ou desative o item.
 
 Os tipos em [`src/types/firebase.ts`](../src/types/firebase.ts) representam documentos persistidos. A configuração Web do Firebase é pública. Credenciais, chaves privadas, comprovantes e informações de gestão devem ficar fora de qualquer documento legível pelos visitantes. A proteção tem granularidade de documento e o Firestore retorna todos os seus campos. A lista de campos e os tipos controlam a gravação. Textos de apresentação continuam sujeitos à revisão de quem publica. [Controle de acesso a campos](https://firebase.google.com/docs/firestore/security/rules-fields)
+
+Ao gravar um serviço, o painel reserva o slug em `serviceSlugs/{slug}` na mesma transação. As Rules verificam o vínculo entre os dois documentos e impedem que outra gravação tome a reserva. Arquivar preserva a reserva. Trocar o slug libera o endereço anterior.
+
+O painel consulta também os serviços anteriores sem reserva e registra o vínculo na primeira edição. Em bases com registros legados, verifique duplicidades e reserve os slugs existentes antes de habilitar outros gravadores administrativos.
+
+O editor salva a formatação como Markdown no campo `description`. A listagem administrativa carrega os serviços para aplicar a busca por nome e slug, os filtros e a paginação no navegador.
 
 ## Consultas e índices
 

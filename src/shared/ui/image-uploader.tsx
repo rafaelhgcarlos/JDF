@@ -13,10 +13,11 @@ type ImageUploaderProps = {
   value: ImageMetadata | null
   onUpload: (file: File, alt: string, progress: (percent: number) => void) => Promise<void>
   onRemove: () => Promise<void>
+  onBusyChange?: (busy: boolean) => void
   aspect?: number
 }
 
-export function ImageUploader({ value, onUpload, onRemove, aspect = 4 / 3 }: ImageUploaderProps) {
+export function ImageUploader({ value, onUpload, onRemove, onBusyChange, aspect = 4 / 3 }: ImageUploaderProps) {
   const id = useId()
   const gallery = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
@@ -73,6 +74,7 @@ export function ImageUploader({ value, onUpload, onRemove, aspect = 4 / 3 }: Ima
       return
     }
     setPhase('preparing')
+    onBusyChange?.(true)
     try {
       const file = await prepareImage(draft.url, area.current, draft.type)
       setProgress(0)
@@ -85,6 +87,7 @@ export function ImageUploader({ value, onUpload, onRemove, aspect = 4 / 3 }: Ima
       setRetry('upload')
     } finally {
       setPhase(null)
+      onBusyChange?.(false)
       requestAnimationFrame(() => select.current?.focus())
     }
   }
@@ -95,6 +98,7 @@ export function ImageUploader({ value, onUpload, onRemove, aspect = 4 / 3 }: Ima
     setRetry(null)
     setStatus('')
     setPhase('removing')
+    onBusyChange?.(true)
     try {
       await onRemove()
       setStatus('Imagem removida.')
@@ -104,6 +108,7 @@ export function ImageUploader({ value, onUpload, onRemove, aspect = 4 / 3 }: Ima
       setRetry('remove')
     } finally {
       setPhase(null)
+      onBusyChange?.(false)
       requestAnimationFrame(() => select.current?.focus())
     }
   }

@@ -173,8 +173,14 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
       throw new HttpError(503, 'A integração de imagens ainda não está configurada.')
     }
     const admin = await verifyAdmin(request, { FIREBASE_PROJECT_ID, FIREBASE_WEB_API_KEY, IMAGEKIT_PRIVATE_KEY })
-    const folder = new URL(request.url).searchParams.get('folder') as ImageFolder
+    const params = new URL(request.url).searchParams
+    const folder = params.get('folder') as ImageFolder
     if (!imageFolders.includes(folder)) throw new HttpError(400, 'Selecione um destino válido.')
+    const imageKitHeaders = { Authorization: 'Basic ' + btoa(IMAGEKIT_PRIVATE_KEY + ':') }
+    if (params.get('target') === 'service') {
+      if (folder !== 'servicos' || method !== 'POST') throw new HttpError(405, 'Método indisponível.')
+      return json(await upload(request, '/jdf/servicos', imageKitHeaders))
+    }
     const path = '/imageDemos/' + admin.uid + '/images/' + folder
     const current = await admin.read(path)
     const previous = current && readMetadata(current)
@@ -185,7 +191,6 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     if (method === 'DELETE' && !current) return json(null)
 
     const imageFolder = '/jdf/design-system/' + folder + '/' + admin.uid
-    const imageKitHeaders = { Authorization: 'Basic ' + btoa(IMAGEKIT_PRIVATE_KEY + ':') }
     const next = method === 'POST' ? await upload(request, imageFolder, imageKitHeaders) : null
     const currentDocument = current ? { updateTime: current.updateTime } : { exists: false }
     const name = admin.documents + path

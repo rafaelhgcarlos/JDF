@@ -4,6 +4,7 @@ import { BriefcaseBusiness, House, LayoutList, Megaphone, Package, Settings, Tag
 import type { LucideIcon } from 'lucide-react'
 import { AdminHomePage } from './AdminHomePage'
 import { CompanySettingsPage } from '@/modules/company-settings/CompanySettingsPage'
+import { ServicesPage } from '@/modules/services/ServicesPage'
 
 type AdminModule = {
   segment: string
@@ -16,7 +17,7 @@ type AdminModule = {
 
 const modules: readonly AdminModule[] = [
   { segment: '', label: 'Início', icon: House, primary: true, page: AdminHomePage },
-  { segment: 'servicos', label: 'Serviços', icon: Wrench, primary: true, quickCreate: { label: 'Novo serviço' } },
+  { segment: 'servicos', label: 'Serviços', icon: Wrench, primary: true, page: ServicesPage, quickCreate: { label: 'Novo serviço', path: 'novo' } },
   { segment: 'produtos', label: 'Produtos', icon: Package, primary: true, quickCreate: { label: 'Novo produto' } },
   { segment: 'categorias', label: 'Categorias', icon: LayoutList },
   { segment: 'portfolio', label: 'Portfólio', icon: BriefcaseBusiness, primary: true, quickCreate: { label: 'Novo trabalho realizado' } },

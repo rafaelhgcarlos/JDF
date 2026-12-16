@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
-import { collection, deleteDoc, doc, getDocFromServer, getDocs, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocFromServer, getDocs, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import { expect, it } from 'vitest'
 import { adminRecord, adminUid, contents, newContent, regularUid, rulesSuite } from './rules-fixtures'
 
@@ -62,7 +62,10 @@ it('revoga privilégios na sessão já aberta assim que o registro é desativado
   await suite.seedAdmin()
   const database = suite.admin()
   const draft = doc(database, 'services/ficticio')
-  await assertSucceeds(setDoc(draft, newContent(contents.services)))
+  const batch = writeBatch(database)
+  batch.set(draft, newContent(contents.services))
+  batch.set(doc(database, 'serviceSlugs', contents.services.slug), { serviceId: draft.id })
+  await assertSucceeds(batch.commit())
   await assertSucceeds(getDocFromServer(draft))
   await assertSucceeds(getDocs(collection(database, 'services')))
 

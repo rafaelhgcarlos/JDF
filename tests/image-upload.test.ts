@@ -14,11 +14,11 @@ const document = {
     width: { integerValue: '60' }, height: { integerValue: '40' } },
 }
 
-function submit(file = new File([Uint8Array.of(255, 216, 255, 224)], 'teste.jpg', { type: 'image/jpeg' }), token = 'teste') {
+function submit(file = new File([Uint8Array.of(255, 216, 255, 224)], 'teste.jpg', { type: 'image/jpeg' }), token = 'teste', endpoint = url) {
   const form = new FormData()
   form.set('file', file)
   form.set('alt', 'Nova')
-  return onRequest({ env, request: new Request(url, {
+  return onRequest({ env, request: new Request(endpoint, {
     method: 'POST', headers: { Authorization: token ? 'Bearer ' + token : '', 'X-Image-Id': 'old' }, body: form,
   }) })
 }
@@ -38,6 +38,20 @@ function services({ authorized = true, identityStatus = 200, uploadStatus = 200,
 }
 
 afterEach(() => vi.unstubAllGlobals())
+
+it('envia fotos de serviços à pasta própria somente para administradores ativos', async () => {
+  const endpoint = 'https://jdf.example/api/images?folder=servicos&target=service'
+  const revoked = services({ authorized: false })
+  expect((await submit(undefined, 'teste', endpoint)).status).toBe(403)
+  expect(revoked.mock.calls.some(([address]) => address.includes('imagekit.io'))).toBe(false)
+  const active = services()
+  const response = await submit(undefined, 'teste', endpoint)
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual(next)
+  const upload = active.mock.calls.find(([address]) => address.includes('upload.imagekit.io'))
+  expect((upload?.[1]?.body as FormData).get('folder')).toBe('/jdf/servicos')
+  expect(active.mock.calls.some(([address]) => address.includes('/imageDemos/') || address.endsWith(':commit'))).toBe(false)
+})
 
 it('bloqueia token ausente, token inválido e administrador revogado', async () => {
   const absent = services()

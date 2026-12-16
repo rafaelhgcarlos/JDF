@@ -16,6 +16,12 @@ A demonstração em `/dev/design-system#imagens` usa a sessão de `/admin/login`
 
 4. No endereço exibido pelo Vite, entre em `/admin/login` e abra `/dev/design-system#imagens`. Envie uma foto, recarregue a página, substitua a foto e remova-a. Em janela anônima, confira que o formulário de envio está indisponível. Para simular falha de substituição, bloqueie `/api/images` nas ferramentas de rede após carregar a imagem atual. Confira a foto anterior e, após desbloquear a rota, use **Tentar novamente**.
 
+## Fotos de serviços
+
+O editor usa `POST /api/images?folder=servicos&target=service` com a mesma verificação de administrador ativo e validação de arquivo da demonstração. As fotos vão para `/jdf/servicos` no ImageKit. Ao gravar o serviço, o Firestore recebe até quatro imagens na ordem da galeria. A primeira é a capa.
+
+As URLs do ImageKit são públicas para quem já as conhece. Envie apenas fotos autorizadas para divulgação. Remover uma foto da galeria ou cancelar a edição pode deixar um arquivo no ImageKit. Confirme que o arquivo está sem referências antes de excluí-lo na biblioteca.
+
 ## Produção
 
 No projeto Cloudflare Pages, em **Settings → Variables and Secrets → Production**, configure `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY` e o segredo `IMAGEKIT_PRIVATE_KEY`. Mantenha a chave privada fora de qualquer variável `VITE_*` e use a configuração Web do mesmo projeto Firebase. Publique as regras de Firestore da versão no projeto correspondente. O Pages compila `functions/` na raiz do repositório e serve `dist/` como saída do build. Mantenha Preview sem os bindings reais. A rota visual da demonstração é exclusiva do Vite em desenvolvimento. [Bindings do Cloudflare Pages](https://developers.cloudflare.com/pages/functions/bindings/) · [Autenticação REST do Firestore](https://firebase.google.com/docs/firestore/use-rest-api)
