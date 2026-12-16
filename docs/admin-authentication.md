@@ -19,7 +19,7 @@ O Firebase prepara a mensagem em português e hospeda o fluxo de redefinição. 
 
 ## Testar com um administrador fictício
 
-1. Instale as dependências com `npm ci`. Com Java 21 ou superior, execute `npm run emulators`. Confira o projeto `demo-jdf` em `http://127.0.0.1:4000`.
+1. Instale as dependências com `npm ci`. Com JDK 25 ou superior, execute `npm run emulators`. Confira o projeto `demo-jdf` em `http://127.0.0.1:4000`.
 2. Em **Authentication** na interface dos emuladores, adicione um usuário fictício, por exemplo `admin@jdf.example.test`. Use uma senha descartável de pelo menos seis caracteres e copie o UID atribuído à conta.
 3. Em **Firestore** na mesma interface, crie `admins/{uid}` com o UID copiado. Defina `role` como string `ADMIN`, `active` como booleano `true`, e `createdAt` e `updatedAt` como timestamps. Esse passo usa a interface local autorizada do emulador.
 4. Em outro terminal, configure `VITE_USE_FIREBASE_EMULATORS=true` no ambiente ou em `.env.local` e execute `npm run dev`. Abra a URL do Vite em `/admin`. Faça login com a conta fictícia, recarregue e use **Sair**.

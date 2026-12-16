@@ -6,6 +6,7 @@ import { NotFoundPage } from '@/app/NotFoundPage'
 import { Button } from '@/shared/ui/button'
 import { Spinner } from '@/shared/ui/spinner'
 import { ThemeSelector } from '@/shared/ui/theme-selector'
+import { BrandLogo } from '@/shared/ui/brand-logo'
 import { AdminAuthProvider } from './AdminAuthProvider'
 import { AuthLayout, AuthPanel } from './AuthLayout'
 import { LoginPage } from './LoginPage'
@@ -102,7 +103,9 @@ function AdminHomePage() {
   return (
     <div className="min-h-dvh bg-background px-[max(1rem,env(safe-area-inset-left))] text-foreground theme-colors sm:px-8">
       <header className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 border-b border-border py-4 pt-[max(1rem,env(safe-area-inset-top))]">
-        <Link to="/" className="inline-flex min-h-11 items-center rounded-control font-heading text-h3 font-extrabold text-brand-ink" aria-label="JDF · início">JDF</Link>
+        <Link to="/" className="inline-flex min-h-11 items-center rounded-control" aria-label="JDF · início">
+          <BrandLogo variant="auto" surface="theme" size="sm" decorative />
+        </Link>
         <ThemeSelector />
       </header>
       <main className="mx-auto max-w-6xl py-12 sm:py-16">

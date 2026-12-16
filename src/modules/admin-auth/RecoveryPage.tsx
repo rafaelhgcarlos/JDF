@@ -51,11 +51,11 @@ export function RecoveryPage() {
       title={sent ? 'Confira seu e-mail' : 'Esqueceu sua senha?'}
       description={sent ? 'Se houver uma conta com esse e-mail, você receberá as instruções para redefinir sua senha.' : 'Informe seu e-mail para receber as instruções de recuperação de senha.'}
     >
-      <form noValidate onSubmit={submit} className="mt-8 grid gap-5">
+      <form noValidate onSubmit={submit} className="mt-[clamp(1rem,3dvh,2rem)] grid gap-[clamp(0.75rem,2dvh,1.25rem)] text-start lg:mt-8 lg:gap-5">
         <Input {...register('email')} label="E-mail" type="email" autoComplete="email" inputMode="email" autoCapitalize="none" spellCheck={false} required readOnly={isSubmitting || seconds > 0} error={errors.email?.message} leading={<Mail className="size-4" />} className="min-h-13" />
         {sent && <p role="status" className="flex items-center gap-2 rounded-control bg-success-surface px-4 py-3 text-body-sm text-success"><CheckCircle2 aria-hidden="true" className="size-4 shrink-0" /> Solicitação recebida.</p>}
         {errors.root?.message && <p role="alert" className="rounded-control bg-destructive-surface px-4 py-3 text-body-sm text-destructive-text">{errors.root.message}</p>}
-        <Button type="submit" size="lg" className="min-h-13" loading={isSubmitting} disabled={seconds > 0}>
+        <Button type="submit" size="lg" className="min-h-13 w-full" loading={isSubmitting} disabled={seconds > 0}>
           {isSubmitting ? 'Enviando…' : seconds > 0 ? `Reenviar em ${seconds}s` : sent ? 'Reenviar instruções' : 'Enviar instruções'}
         </Button>
       </form>

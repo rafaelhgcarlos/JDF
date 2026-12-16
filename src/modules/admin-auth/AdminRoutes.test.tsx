@@ -206,3 +206,18 @@ it('alterna tema escuro e claro pelo seletor compartilhado', async () => {
   await user.click(await screen.findByRole('menuitemradio', { name: 'Claro' }))
   expect(document.documentElement.dataset.theme).toBe('light')
 })
+
+it('mantém retorno único no cabeçalho e adapta o logotipo horizontal ao tema', async () => {
+  const user = userEvent.setup()
+  open()
+  await screen.findByRole('heading', { name: 'Bem-vindo de volta' })
+
+  expect(screen.getAllByRole('link', { name: 'Voltar ao site' })).toHaveLength(1)
+  const [desktopLogo, mobileLogo] = document.querySelectorAll('img')
+  expect(desktopLogo?.getAttribute('src')).toContain('logo-jdf-orange.webp')
+  expect(mobileLogo?.getAttribute('src')).toContain('logo-jdf-black.webp')
+
+  await user.click(screen.getByRole('button', { name: 'Alterar tema' }))
+  await user.click(await screen.findByRole('menuitemradio', { name: 'Escuro' }))
+  expect(mobileLogo?.getAttribute('src')).toContain('logo-jdf-orange.webp')
+})

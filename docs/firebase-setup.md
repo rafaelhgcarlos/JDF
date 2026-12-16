@@ -16,7 +16,7 @@ O seletor aceita apenas `true` ou `false`, com espaços e maiúsculas normalizad
 ## Preparar o Windows e o WebStorm
 
 1. Instale a versão de Node.js indicada em [`.nvmrc`](../.nvmrc) e npm 10+. Use o mesmo interpretador Node no terminal e nas configurações npm do WebStorm.
-2. Instale um JDK 21 ou superior. Confirme `java -version` no terminal que iniciará a CLI. Se um Java antigo aparecer primeiro no PATH, configure a sessão do PowerShell com o diretório real do JDK.
+2. Instale um JDK 25 ou superior. Confirme `java -version` no terminal que iniciará a CLI. Se um Java antigo aparecer primeiro no PATH, configure a sessão do PowerShell com o diretório real do JDK.
 
    ```powershell
    $env:JAVA_HOME = 'C:\caminho\para\jdk-21'

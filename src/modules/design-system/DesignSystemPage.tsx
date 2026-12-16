@@ -4,12 +4,14 @@ import { Link } from 'react-router'
 import { buttonVariants } from '@/shared/ui/button-variants'
 import { Container, PageHeader } from '@/shared/ui/layout'
 import { ThemeSelector } from '@/shared/ui/theme-selector'
+import { BrandLogo } from '@/shared/ui/brand-logo'
 import { Toast } from '@/shared/ui/toast'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { cn } from '@/shared/lib/utils'
 import { ButtonsDemo, CardsDemo, FormsDemo } from './Controls'
 import { IconsDemo, PaletteDemo, TypographyDemo } from './Foundations'
 import { FeedbackDemo, InteractionsDemo } from './Interactions'
+import { BrandIdentity } from './BrandIdentity'
 
 const groups = [
   {
@@ -18,6 +20,7 @@ const groups = [
       { id: 'cores', name: 'Cores', icon: Palette },
       { id: 'tipografia', name: 'Tipografia', icon: Type },
       { id: 'icones', name: 'Ícones', icon: Blend },
+      { id: 'identidade-da-marca', name: 'Identidade da marca', icon: Zap },
     ],
   },
   {
@@ -71,9 +74,9 @@ function BrandArtwork() {
             initial={reduceMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.2 }}
-            className="relative grid size-28 place-items-center rounded-feature border border-brand-line bg-brand shadow-raised"
+            className="relative grid size-28 place-items-center"
           >
-            <Zap className="size-14 fill-current text-accent" strokeWidth={1.4} />
+            <BrandLogo variant="lightning" surface="compact" size="md" decorative className="w-24" />
           </m.div>
         </LazyMotion>
       </div>
@@ -87,9 +90,8 @@ export default function DesignSystemPage() {
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:z-70 focus:m-2 focus:rounded-control focus:bg-surface focus:p-3">Ir para o conteúdo</a>
       <header className="border-b border-border bg-surface pt-[env(safe-area-inset-top)] theme-colors">
         <Container className="flex min-h-17 flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2">
-          <Link to="/" aria-label="JDF, início" className="flex min-h-11 items-center gap-2 rounded-control font-heading text-h3 font-extrabold tracking-tight text-brand-ink">
-            <span className="grid size-8 place-items-center rounded-lg bg-brand"><Zap aria-hidden="true" className="size-4 fill-current text-accent" /></span>
-            JDF
+          <Link to="/" aria-label="JDF, início" className="flex min-h-11 items-center rounded-control">
+            <BrandLogo variant="auto" surface="theme" size="sm" decorative />
           </Link>
           <Link to="/" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ms-auto')}><ArrowLeft aria-hidden="true" /> Início</Link>
           <ThemeSelector />
@@ -127,6 +129,7 @@ export default function DesignSystemPage() {
             </div>
           </div>
           <PaletteDemo />
+          <BrandIdentity />
           <TypographyDemo />
           <IconsDemo />
           <ButtonsDemo />

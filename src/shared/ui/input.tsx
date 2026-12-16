@@ -12,8 +12,8 @@ export function Input({
   return (
     <FieldFrame field={field}>
       {leading || trailing ? (
-        <div className="relative">
-          {leading && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-muted-foreground">{leading}</span>}
+        <div className="group/input-frame relative">
+          {leading && <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-4 flex items-center text-muted-foreground transition-colors duration-standard group-focus-within/input-frame:text-interactive">{leading}</span>}
           {input}
           {trailing && <span className="absolute inset-y-0 end-1 flex items-center">{trailing}</span>}
         </div>

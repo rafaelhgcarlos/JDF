@@ -93,7 +93,7 @@ O caminho público verifica estado e filtros antes de consultar `settings/public
 
 ## Testar e publicar futuramente
 
-Execute `npm run test:firebase` com Java 21 ou superior e as portas 9099 e 8080 livres. O script usa `demo-jdf`, carrega as regras via `firebase.json` e inicia e encerra os emuladores. As suítes usam fixtures fictícias, limpam o Firestore entre casos e testam permissões com `@firebase/rules-unit-testing`. [Guia Firebase local](firebase-setup.md)
+Execute `npm run test:firebase` com JDK 25 ou superior e as portas 9099 e 8080 livres. O script usa `demo-jdf`, carrega as regras via `firebase.json` e inicia e encerra os emuladores. As suítes usam fixtures fictícias, limpam o Firestore entre casos e testam permissões com `@firebase/rules-unit-testing`. [Guia Firebase local](firebase-setup.md)
 
 Em uma publicação autorizada, confira o ID e o banco de destino, revise o manifesto contra os índices existentes e valide as consultas numa instância de homologação antes da liberação ao público. A CLI publica a partir dos arquivos versionados. Acompanhe a compilação dos índices e a propagação das regras no console. [Publicação de regras](https://firebase.google.com/docs/rules/manage-deploy) · [Gerenciamento de índices](https://firebase.google.com/docs/firestore/query-data/indexing)
 

@@ -15,6 +15,23 @@ A marca usa azul profundo em superfícies institucionais, laranja com texto escu
 | Branco | `#FFFFFF` | Cartões, formulários e sobreposições. |
 | Fundo secundário | `#F5F7FA` | Fundo da aplicação. |
 
+### Assinaturas e gradientes oficiais
+
+Os arquivos mestres em `src/assets/brand/` são usados sem filtros, cortes ou alterações de proporção. `BrandLogo` (`@/shared/ui/brand-logo`) oferece as variantes `institutional`, `orange`, `blue`, `white`, `black`, `lightning` e `auto`. Para `auto`, informe a superfície (`light`, `dark`, `theme`, `institutional` ou `compact`): superfícies claras recebem a arte preta, escuras recebem a arte laranja, as institucionais/azuis recebem a arte laranja e espaços compactos usam o símbolo do raio. A superfície `theme` acompanha o tema efetivo fornecido pelo `ThemeProvider`; sempre use `institutional` no painel azul, que permanece azul nos temas Claro, Escuro e Sistema.
+
+Os logotipos horizontais preservam a proporção 1920 × 772; os ativos quadrados, 1080 × 1080. Use o raio em espaços pequenos com nome acessível no controle envolvente. A arte azul tem subtítulo branco e, portanto, deve ficar em superfície escura. Em fundo claro, use a arte preta. No painel azul do login, prefira a arte laranja, sem repetir em texto o subtítulo que já está no arquivo.
+
+| Token | Gradiente oficial |
+|---|---|
+| `--brand-gradient-blue` | `#436D90` → `#263063` |
+| `--brand-gradient-orange` | `#F1911F` → `#E85D3A` |
+| `--brand-gradient-yellow` | `#F9C914` → `#F1911F` |
+| `--brand-gradient-white` | `#FFFFFF` → `#DADADA` |
+
+Esses gradientes são tokens de identidade visual para composições estratégicas; não substituem os tokens semânticos de ação, foco, contraste e feedback. Não aplique filtros, contornos, sombras, rotação, distorção ou recorte aos arquivos oficiais. O raio também alimenta `public/favicon.webp`; o arquivo quadrado `jdf-profile.webp` fica reservado para avatares e compartilhamento futuro da US-020.
+
+O manual completo está em `docs/brand/jdf-identidade-visual.pdf` e permanece fora do build público. A página `/dev/design-system` apresenta as variantes e fundos, o símbolo, os gradientes, códigos HEX, tamanhos e orientações de uso.
+
 ## Aparência
 
 O `ThemeProvider` na raiz da aplicação expõe a preferência (`light`, `dark` ou `system`), o tema efetivo (`light` ou `dark`) e `setPreference` pelo hook `useTheme`. O primeiro acesso usa **Sistema**. O navegador guarda somente a opção em `localStorage` na chave `jdf:theme`. Quando o acesso ao armazenamento falha, a escolha continua disponível na sessão. Valores inválidos usam Sistema. Sem `matchMedia`, o modo Sistema usa Claro.

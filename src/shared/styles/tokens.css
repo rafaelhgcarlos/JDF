@@ -1,5 +1,19 @@
 :root {
   color-scheme: light;
+  --brand-blue-start: #436d90;
+  --brand-blue-end: #263063;
+  --brand-orange-start: #f1911f;
+  --brand-orange-end: #e85d3a;
+  --brand-yellow-start: #f9c914;
+  --brand-yellow-end: #f1911f;
+  --brand-white-start: #ffffff;
+  --brand-white-end: #dadada;
+  --brand-gradient-blue: linear-gradient(135deg, var(--brand-blue-start), var(--brand-blue-end));
+  --brand-gradient-orange: linear-gradient(135deg, var(--brand-orange-start), var(--brand-orange-end));
+  --brand-gradient-yellow: linear-gradient(135deg, var(--brand-yellow-start), var(--brand-yellow-end));
+  --brand-gradient-white: linear-gradient(135deg, var(--brand-white-start), var(--brand-white-end));
+  --auth-logo-glow-start: rgb(67 109 144 / 10%);
+  --auth-logo-glow-mid: rgb(38 48 99 / 4%);
   --navy-50: #eff4fb;
   --navy-100: #dce8f8;
   --navy-600: #234675;
@@ -108,6 +122,8 @@
   --control-selected: #75a9e0;
   --control-selected-foreground: var(--navy-950);
   --brand: #102044;
+  --auth-logo-glow-start: rgb(67 109 144 / 14%);
+  --auth-logo-glow-mid: rgb(38 48 99 / 6%);
   --brand-ink: var(--navy-100);
   --success: var(--green-200);
   --success-surface: var(--green-950);
@@ -122,6 +138,14 @@
 }
 
 @theme inline {
+  --color-brand-blue-start: var(--brand-blue-start);
+  --color-brand-blue-end: var(--brand-blue-end);
+  --color-brand-orange-start: var(--brand-orange-start);
+  --color-brand-orange-end: var(--brand-orange-end);
+  --color-brand-yellow-start: var(--brand-yellow-start);
+  --color-brand-yellow-end: var(--brand-yellow-end);
+  --color-brand-white-start: var(--brand-white-start);
+  --color-brand-white-end: var(--brand-white-end);
   --color-background: var(--background);
   --color-surface: var(--surface);
   --color-surface-elevated: var(--surface-elevated);

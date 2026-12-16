@@ -25,7 +25,7 @@ O GitHub Actions valida o código. A integração Git do Cloudflare Pages compil
 
 | Ambiente | Firebase e comportamento |
 |---|---|
-| Development | Execute `npm run dev`. `/dev/design-system` fica disponível. Para testar Auth e Firestore use Java 21 ou superior e `npm run emulators` com o projeto `demo-jdf`. |
+| Development | Execute `npm run dev`. `/dev/design-system` fica disponível. Para testar Auth e Firestore use JDK 25 ou superior e `npm run emulators` com o projeto `demo-jdf`. |
 | Preview | Build otimizado e site público utilizável sem Firebase. Use apenas dados fictícios quando houver fixtures. O Vite exclui as variáveis `VITE_` em builds Pages de branches diferentes de `main`, inclusive se `CF_PAGES_BRANCH` estiver ausente. O Pages envia `X-Robots-Tag: noindex` automaticamente nas URLs de prévia. |
 | Production | Build otimizado da `main`. Quando configurado, o SDK usa o projeto Firebase real. `/dev/design-system` apresenta a página de rota inexistente em ambos os builds publicados. |
 

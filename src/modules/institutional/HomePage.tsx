@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { useNavigationType } from 'react-router'
+import { BrandLogo } from '@/shared/ui/brand-logo'
 
 export function HomePage() {
   const heading = useRef<HTMLHeadingElement>(null)
@@ -17,10 +18,9 @@ export function HomePage() {
         id="home-title"
         ref={heading}
         tabIndex={-1}
-        className="text-display"
+        className="max-w-full focus:outline-none"
       >
-        <span className="block text-primary">JDF</span>{' '}
-        Materiais e Serviços Elétricos
+        <BrandLogo variant="orange" surface="institutional" size="hero" />
       </h1>
       <p className="mt-6 text-body-lg text-brand-muted">Crescendo junto com você!</p>
     </section>

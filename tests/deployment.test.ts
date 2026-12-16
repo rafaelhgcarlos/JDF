@@ -44,10 +44,12 @@ describe('validação dos arquivos de publicação', () => {
     writeFileSync(join(fixture, 'dist', 'index.html'), [
       '<script type="module" src="/assets/index-Qwerty12.js"></script>',
       '<link rel="stylesheet" href="/assets/index-Asdfgh34.css">',
+      '<link rel="icon" type="image/webp" href="/favicon.webp">',
     ].join('\n'))
     writeFileSync(join(fixture, 'dist', '_headers'), '/*\n  X-Content-Type-Options: nosniff\n')
     writeFileSync(join(fixture, 'dist', 'assets', 'index-Qwerty12.js'), 'export {}')
     writeFileSync(join(fixture, 'dist', 'assets', 'index-Asdfgh34.css'), 'body {}')
+    writeFileSync(join(fixture, 'dist', 'favicon.webp'), 'favicon')
   })
 
   it('aceita um build completo', () => {
