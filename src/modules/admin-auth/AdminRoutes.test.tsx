@@ -92,7 +92,7 @@ it('redireciona o acesso direto e volta ao endereço interno após verificar a a
   expect(screen.queryByText(administrator.email)).toBeNull()
 })
 
-it('mostra apenas o módulo ativo, recolhe a sidebar e permite voltar à loja pelo menu móvel', async () => {
+it('mostra apenas os módulos disponíveis, recolhe a sidebar e permite voltar à loja pelo menu móvel', async () => {
   const user = userEvent.setup()
   initialIdentity = administrator
   open('/admin')
@@ -102,7 +102,10 @@ it('mostra apenas o módulo ativo, recolhe a sidebar e permite voltar à loja pe
 
   const sidebar = within(screen.getByRole('navigation', { name: 'Menu lateral' }))
   const bottom = within(screen.getByRole('navigation', { name: 'Navegação inferior' }))
-  expect(sidebar.getAllByRole('link')).toHaveLength(1)
+  expect(sidebar.getAllByRole('link')).toHaveLength(2)
+  expect(sidebar.getByRole('link', { name: 'Configurações' }).getAttribute('href')).toBe('/admin/configuracoes')
+  expect(screen.getByRole('link', { name: 'Configurar loja' }).getAttribute('href')).toBe('/admin/configuracoes')
+  expect(screen.queryByRole('button', { name: 'Criar novo' })).toBeNull()
   expect(sidebar.getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBe('page')
   expect(bottom.getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBe('page')
   await user.click(screen.getByRole('button', { name: 'Recolher menu lateral' }))

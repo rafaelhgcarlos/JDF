@@ -199,8 +199,10 @@ function AdminShell({ email, logOut }: { email: string | null; logOut: () => voi
               </Link>
               <h1 ref={heading} tabIndex={-1} className="sr-only min-w-0 text-h4 lg:not-sr-only">{title}</h1>
               <div className="flex shrink-0 items-center gap-1">
+                <Link to="/" aria-label="Ver loja" className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'text-muted-foreground' })}>
+                  <span className="hidden sm:inline">Ver loja</span><ArrowUpRight aria-hidden="true" />
+                </Link>
                 <div className="hidden items-center gap-2 lg:flex">
-                  <Link to="/" className={buttonVariants({ variant: 'ghost', size: 'sm', className: 'text-muted-foreground' })}>Ver loja <ArrowUpRight aria-hidden="true" /></Link>
                   <ThemeSelector />
                   <span aria-hidden="true" className="mx-1 h-6 w-px bg-border" />
                 </div>

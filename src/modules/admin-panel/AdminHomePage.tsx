@@ -1,16 +1,49 @@
 import { useEffect, useState } from 'react'
-import { ArrowUpRight } from 'lucide-react'
+import { ChevronDown, Plus, Settings } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Link } from 'react-router'
 import lightning from '@/assets/brand/jdf-lightning-isolated.webp'
 import { buttonVariants } from '@/shared/ui/button-variants'
+import { Button } from '@/shared/ui/button'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { useAdminAuth } from '@/modules/admin-auth/admin-auth-context'
+import { adminQuickActions, findAdminModule } from './admin-navigation'
 
 function greetingForHour(hour: number) {
   if (hour >= 5 && hour < 12) return 'Bom dia'
   if (hour >= 12 && hour < 18) return 'Boa tarde'
   return 'Boa noite'
+}
+
+function QuickActions() {
+  const items = adminQuickActions()
+  const reduced = useReducedMotion()
+  if (!items.length) {
+    const settings = findAdminModule('/admin/configuracoes')
+    return settings && (
+      <Link to={settings.href} className={buttonVariants({ className: 'mt-4 focus-visible:outline-accent' })}>
+        <Settings aria-hidden="true" /> Configurar loja
+      </Link>
+    )
+  }
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button className="mt-4 focus-visible:outline-accent"><Plus aria-hidden="true" /> Criar novo <ChevronDown aria-hidden="true" /></Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" aria-label="Criar novo" asChild>
+        <m.div initial={reduced ? false : { opacity: 0, y: -4 }}
+          animate={{ opacity: 1, y: 0 }} transition={{ duration: reduced ? 0 : 0.15 }}>
+          {items.map(({ href, icon: Icon, label }) => (
+            <DropdownMenuItem key={href} asChild>
+              <Link to={href}><Icon aria-hidden="true" /> {label}</Link>
+            </DropdownMenuItem>
+          ))}
+        </m.div>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
 }
 
 export function AdminHomePage() {
@@ -51,9 +84,7 @@ export function AdminHomePage() {
       <div className="relative min-w-0 sm:pe-60">
         <h2 id="admin-home-title" className="max-w-[30ch] text-[1.65rem] leading-tight text-pretty wrap-anywhere sm:text-3xl lg:text-4xl">{title}</h2>
         <p className="mt-2 max-w-[48ch] text-body-sm text-brand-muted sm:text-body">Gerencie sua loja, seus produtos e serviços em um só lugar.</p>
-        <Link to="/" className={buttonVariants({ className: 'mt-4 focus-visible:outline-accent' })}>
-          Abrir vitrine <ArrowUpRight aria-hidden="true" />
-        </Link>
+        <QuickActions />
       </div>
     </m.section>
   )

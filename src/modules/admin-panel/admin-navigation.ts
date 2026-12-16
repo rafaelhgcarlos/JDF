@@ -3,6 +3,7 @@ import { matchPath } from 'react-router'
 import { BriefcaseBusiness, House, LayoutList, Megaphone, Package, Settings, Tags, Wrench } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { AdminHomePage } from './AdminHomePage'
+import { CompanySettingsPage } from '@/modules/company-settings/CompanySettingsPage'
 
 type AdminModule = {
   segment: string
@@ -10,17 +11,18 @@ type AdminModule = {
   icon: LucideIcon
   primary?: boolean
   page?: ComponentType
+  quickCreate?: { label: string; path?: string }
 }
 
 const modules: readonly AdminModule[] = [
   { segment: '', label: 'Início', icon: House, primary: true, page: AdminHomePage },
-  { segment: 'servicos', label: 'Serviços', icon: Wrench, primary: true },
-  { segment: 'produtos', label: 'Produtos', icon: Package, primary: true },
+  { segment: 'servicos', label: 'Serviços', icon: Wrench, primary: true, quickCreate: { label: 'Novo serviço' } },
+  { segment: 'produtos', label: 'Produtos', icon: Package, primary: true, quickCreate: { label: 'Novo produto' } },
   { segment: 'categorias', label: 'Categorias', icon: LayoutList },
-  { segment: 'portfolio', label: 'Portfólio', icon: BriefcaseBusiness, primary: true },
-  { segment: 'banners', label: 'Banners', icon: Megaphone },
-  { segment: 'promocoes', label: 'Promoções', icon: Tags },
-  { segment: 'configuracoes', label: 'Configurações', icon: Settings },
+  { segment: 'portfolio', label: 'Portfólio', icon: BriefcaseBusiness, primary: true, quickCreate: { label: 'Novo trabalho realizado' } },
+  { segment: 'banners', label: 'Banners', icon: Megaphone, quickCreate: { label: 'Novo banner' } },
+  { segment: 'promocoes', label: 'Promoções', icon: Tags, quickCreate: { label: 'Nova promoção' } },
+  { segment: 'configuracoes', label: 'Configurações', icon: Settings, page: CompanySettingsPage },
 ]
 
 export const availableAdminModules = modules
@@ -28,6 +30,12 @@ export const availableAdminModules = modules
   .map((entry) => ({ ...entry, href: entry.segment ? '/admin/' + entry.segment : '/admin' }))
 
 export type AvailableAdminModule = typeof availableAdminModules[number]
+
+export function adminQuickActions() {
+  return availableAdminModules.flatMap(({ href, icon, quickCreate }) =>
+    quickCreate?.path ? [{ href: href + '/' + quickCreate.path, label: quickCreate.label, icon }] : [],
+  )
+}
 
 export function findAdminModule(pathname: string) {
   return availableAdminModules.find(({ href, segment }) => matchPath(segment ? href + '/*' : href, pathname))
