@@ -12,6 +12,7 @@ import { ButtonsDemo, CardsDemo, FormsDemo } from './Controls'
 import { IconsDemo, PaletteDemo, TypographyDemo } from './Foundations'
 import { FeedbackDemo, InteractionsDemo } from './Interactions'
 import { BrandIdentity } from './BrandIdentity'
+import { ImageUploaderDemo } from './ImageUploaderDemo'
 
 const groups = [
   {
@@ -31,6 +32,7 @@ const groups = [
       { id: 'cartoes', name: 'Cartões e status', icon: Layers },
       { id: 'interacoes', name: 'Interações', icon: Zap },
       { id: 'feedback', name: 'Feedback', icon: BellRing },
+      { id: 'imagens', name: 'Envio de imagens', icon: Layers },
     ],
   },
 ]
@@ -137,6 +139,7 @@ export default function DesignSystemPage() {
           <CardsDemo />
           <InteractionsDemo />
           <FeedbackDemo />
+          <ImageUploaderDemo />
         </main>
       </Container>
       <Toast />

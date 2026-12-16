@@ -5,6 +5,20 @@ import { adminRecord, adminUid, contents, newContent, regularUid, rulesSuite } f
 
 const suite = rulesSuite()
 
+it('autoriza somente metadados de imagens da demonstração do próprio administrador ativo', async () => {
+  await suite.seedAdmin()
+  const path = `imageDemos/${adminUid}/images/banners`
+  const metadata = { url: 'https://ik.example/foto.webp', fileId: 'ficticio', width: 800, height: 450, alt: 'Foto fictícia' }
+  const own = doc(suite.admin(), path)
+  await assertSucceeds(setDoc(own, metadata))
+  await assertFails(setDoc(own, { ...metadata, bytes: 'ficticio' }))
+  await assertFails(setDoc(doc(suite.admin(), 'imageDemos/outro/images/banners'), metadata))
+  await assertFails(getDocFromServer(doc(suite.visitor(), path)))
+  await assertFails(setDoc(doc(suite.user(), path), metadata))
+  await suite.seed({ [`admins/${adminUid}`]: { ...adminRecord, active: false } })
+  await assertFails(deleteDoc(own))
+})
+
 it('permite buscar apenas o próprio registro, inclusive quando estiver ausente ou desativado', async () => {
   await suite.seed({ [`admins/${adminUid}`]: adminRecord, 'admins/desativado': { ...adminRecord, active: false } })
 

@@ -6,6 +6,7 @@ Site da loja com gestão pelo celular, catálogo opcional e orçamentos pelo Wha
 - [Protótipo navegável](docs/JDF-Prototipo.html) — baixe e abra no navegador. Dados de demonstração, sem persistência.
 - [Instruções para o Codex](AGENTS.md)
 - [CI e publicação no Cloudflare Pages](docs/deployment.md)
+- [ImageKit e envio administrativo de imagens](docs/imagekit-setup.md)
 - [Segurança e contratos do Firestore](docs/firestore-security.md)
 - [Acesso administrativo e contas de teste](docs/admin-authentication.md)
 

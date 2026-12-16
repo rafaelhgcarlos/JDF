@@ -1,0 +1,23 @@
+# ImageKit e Cloudflare Pages
+
+A demonstração em `/dev/design-system#imagens` usa a sessão de `/admin/login` e mantém uma imagem por administrador e pasta. A Pages Function consulta o Firebase Authentication e o registro `admins/{uid}` a cada operação. O Firestore guarda somente URL, `fileId`, largura, altura e texto alternativo em `imageDemos/{uid}/images/{pasta}`. As mídias ficam em `/jdf/design-system/{pasta}/{uid}` no ImageKit e têm URL pública. Use somente fotos de teste autorizadas na demonstração.
+
+## Desenvolvimento
+
+1. Use um projeto Firebase de teste separado e uma conta ImageKit de teste. Configure o Firebase Web em `.env.local`, com `VITE_USE_FIREBASE_EMULATORS=false`. Publique as regras **nesse projeto de teste** e provisione uma conta administrativa seguindo o [guia do Firebase](firebase-setup.md). O endpoint real valida tokens emitidos pelo Firebase Authentication. Para testes automatizados sem credenciais, use os emuladores e os serviços simulados.
+2. Crie `.dev.vars` na raiz a partir das três variáveis de servidor em `.env.example`. Preencha `FIREBASE_PROJECT_ID` e `FIREBASE_WEB_API_KEY` com o mesmo projeto Web. Use uma chave privada do ImageKit com leitura e escrita de mídia em `IMAGEKIT_PRIVATE_KEY`. O arquivo local é ignorado pelo Git. [Chaves do ImageKit](https://imagekit.io/docs/api-keys)
+3. Em terminais separados, inicie o Vite e o runtime da Pages Function. O Vite encaminha a API local para a porta 8788. [Desenvolvimento local do Pages](https://developers.cloudflare.com/pages/functions/local-development/)
+
+   ```sh
+   npm run build
+   npx wrangler pages dev dist --port 8788
+   npm run dev -- --host 127.0.0.1
+   ```
+
+4. No endereço exibido pelo Vite, entre em `/admin/login` e abra `/dev/design-system#imagens`. Envie uma foto, recarregue a página, substitua a foto e remova-a. Em janela anônima, confira que o formulário de envio está indisponível. Para simular falha de substituição, bloqueie `/api/images` nas ferramentas de rede após carregar a imagem atual. Confira a foto anterior e, após desbloquear a rota, use **Tentar novamente**.
+
+## Produção
+
+No projeto Cloudflare Pages, em **Settings → Variables and Secrets → Production**, configure `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY` e o segredo `IMAGEKIT_PRIVATE_KEY`. Mantenha a chave privada fora de qualquer variável `VITE_*` e use a configuração Web do mesmo projeto Firebase. Publique as regras de Firestore da versão no projeto correspondente. O Pages compila `functions/` na raiz do repositório e serve `dist/` como saída do build. Mantenha Preview sem os bindings reais. A rota visual da demonstração é exclusiva do Vite em desenvolvimento. [Bindings do Cloudflare Pages](https://developers.cloudflare.com/pages/functions/bindings/) · [Autenticação REST do Firestore](https://firebase.google.com/docs/firestore/use-rest-api)
+
+O navegador limita o arquivo original a 20 MiB e prepara o recorte com até 2400 px por lado. A função limita o envio a 5 MiB e verifica MIME e assinatura do arquivo. A substituição grava os metadados antes de tentar excluir a foto anterior. Em caso de resposta incerta do Firestore ou falha de limpeza, compare a pasta da demonstração com os `fileId` gravados antes de limpar arquivos pela biblioteca do ImageKit.

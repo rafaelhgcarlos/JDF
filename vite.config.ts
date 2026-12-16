@@ -14,6 +14,7 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
+    proxy: { '/api/images': 'http://127.0.0.1:8788' },
     watch: {
       ignored: ['**/.firebase{,/**}', '**/firebase-export-*{,/**}', '**/*-debug.log'],
     },
@@ -26,6 +27,6 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.test.{ts,tsx}', 'tests/deployment.test.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'tests/deployment.test.ts', 'tests/image-upload.test.ts'],
   },
 })

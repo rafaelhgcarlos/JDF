@@ -207,6 +207,22 @@ service cloud.firestore {
       allow get: if request.auth != null && request.auth.uid == uid;
     }
 
+    match /imageDemos/{uid}/images/{folder} {
+      function ownsDemo() {
+        return isAdmin() && request.auth.uid == uid
+          && folder in ['produtos', 'servicos', 'banners', 'portfolio'];
+      }
+      allow get, delete: if ownsDemo();
+      allow create, update: if ownsDemo()
+        && request.resource.data.keys().hasOnly(['url', 'fileId', 'alt', 'width', 'height'])
+        && validImage({
+          'url': request.resource.data.url, 'id': request.resource.data.fileId,
+          'alt': request.resource.data.alt, 'width': request.resource.data.width,
+          'height': request.resource.data.height
+        })
+        && request.resource.data.width <= 2400 && request.resource.data.height <= 2400;
+    }
+
     match /settings/public {
       allow get: if true;
       allow create, update: if isAdmin() && validSettings(request.resource.data);
