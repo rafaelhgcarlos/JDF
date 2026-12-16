@@ -7,6 +7,7 @@ import { HomePage } from '../modules/institutional/HomePage'
 import { NotFoundPage } from './NotFoundPage'
 
 const DesignSystemPage = import.meta.env.DEV ? lazy(() => import('../modules/design-system/DesignSystemPage')) : null
+const AdminRoutes = lazy(() => import('../modules/admin-auth/AdminRoutes'))
 
 function PublicLayout() {
   return (
@@ -27,6 +28,11 @@ export function App() {
   return (
     <ThemeProvider>
       <Routes>
+        <Route path="/admin/*" element={(
+          <Suspense fallback={<main className="grid min-h-dvh place-items-center p-6"><p role="status">Preparando o acesso administrativo…</p></main>}>
+            <AdminRoutes />
+          </Suspense>
+        )} />
         <Route element={<PublicLayout />}>
           <Route index element={<HomePage />} />
           <Route path="*" element={<NotFoundPage />} />

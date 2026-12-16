@@ -14,7 +14,7 @@ type FirebaseClient = {
   firestore: Firestore
 }
 
-let client = import.meta.hot?.data.firebaseClient as FirebaseClient | undefined
+let client = import.meta.hot?.data?.firebaseClient as FirebaseClient | undefined
 
 export function getFirebaseClient(): FirebaseClient {
   const configuration = getFirebaseConfig()
@@ -40,6 +40,6 @@ export function getFirebaseClient(): FirebaseClient {
   }
 
   client = { configKey, auth, firestore }
-  if (import.meta.hot) import.meta.hot.data.firebaseClient = client
+  if (import.meta.hot?.data) import.meta.hot.data.firebaseClient = client
   return client
 }

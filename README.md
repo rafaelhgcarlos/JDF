@@ -7,6 +7,7 @@ Site da loja com gestão pelo celular, catálogo opcional e orçamentos pelo Wha
 - [Instruções para o Codex](AGENTS.md)
 - [CI e publicação no Cloudflare Pages](docs/deployment.md)
 - [Segurança e contratos do Firestore](docs/firestore-security.md)
+- [Acesso administrativo e contas de teste](docs/admin-authentication.md)
 
 A primeira história cria a aplicação. O protótipo é uma referência visual. Comece por US-001 e siga as dependências. As histórias P0 compõem a versão institucional, P1 amplia o catálogo e P2 depende do uso da loja.
 
@@ -41,6 +42,8 @@ A inicialização está em `src/main.tsx`, as rotas e os estilos globais em `src
 Em desenvolvimento, abra `/dev/design-system` para experimentar os componentes. A [documentação do Design System](docs/design-system.md) reúne os tokens, as convenções e o roteiro de validação.
 
 O site e o Design System abrem sem configuração do Firebase. Para trabalhar com Auth e Firestore localmente, use o projeto fictício `demo-jdf` e Java 21 ou superior. Consulte o [guia de configuração do Firebase](docs/firebase-setup.md) para preparar o ambiente e executar os testes de emulação.
+
+Abra `/admin` para entrar no painel. No ambiente local, crie uma conta fictícia e o registro `admins/{uid}` no emulador com o [roteiro de autenticação administrativa](docs/admin-authentication.md#testar-com-um-administrador-fictício).
 
 ## Integração contínua e publicação
 
