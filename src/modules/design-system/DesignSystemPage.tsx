@@ -92,7 +92,7 @@ export default function DesignSystemPage() {
             JDF
           </Link>
           <Link to="/" className={cn(buttonVariants({ variant: 'ghost', size: 'sm' }), 'ms-auto')}><ArrowLeft aria-hidden="true" /> Início</Link>
-          <ThemeSelector className="basis-full sm:basis-auto" />
+          <ThemeSelector />
         </Container>
       </header>
       <Container className="grid min-w-0 gap-6 py-5 sm:py-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">

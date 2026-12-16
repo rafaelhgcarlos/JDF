@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ThemeSelector } from '@/shared/ui/theme-selector'
@@ -10,10 +10,14 @@ function emulateSystemTheme(initialDark: boolean) {
   const listeners = new Set<() => void>()
   const add = vi.fn((_: string, listener: () => void) => listeners.add(listener))
   const remove = vi.fn((_: string, listener: () => void) => listeners.delete(listener))
-  const matchMedia = vi.fn(() => ({
+  const matchMedia = vi.fn((query: string) => query === systemThemeQuery ? ({
     get matches() { return dark },
     addEventListener: add,
     removeEventListener: remove,
+  }) : ({
+    matches: true,
+    addEventListener() {},
+    addListener() {},
   }))
   vi.stubGlobal('matchMedia', matchMedia)
 
@@ -32,17 +36,32 @@ function emulateSystemTheme(initialDark: boolean) {
 }
 
 function renderSelector() {
-  return render(<ThemeProvider><ThemeSelector /></ThemeProvider>)
+  return render(<ThemeProvider><ThemeSelector /><button type="button">Fora do menu</button></ThemeProvider>)
 }
 
-function expectTheme(preference: string, effective: 'light' | 'dark', status: string) {
-  expect(screen.getByRole('radio', { name: preference, checked: true })).toBeTruthy()
-  expect(screen.getByRole('status').textContent).toBe(status)
+function trigger() {
+  return screen.getByRole('button', { name: 'Alterar tema' })
+}
+
+async function selectTheme(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(trigger())
+  await user.click(await screen.findByRole('menuitemradio', { name }))
+}
+
+function expectTheme(effective: 'light' | 'dark', description: string) {
+  expect(trigger().getAttribute('aria-description')).toBe(`Tema selecionado: ${description}`)
   expect(document.documentElement.dataset.theme).toBe(effective)
   expect(document.documentElement.style.colorScheme).toBe(effective)
 }
 
-beforeEach(() => window.localStorage.clear())
+beforeEach(() => {
+  window.localStorage.clear()
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  })
+})
 
 afterEach(() => {
   cleanup()
@@ -59,11 +78,11 @@ describe('Aparência da JDF', () => {
     renderSelector()
 
     expect(media.matchMedia).toHaveBeenCalledWith(systemThemeQuery)
-    expectTheme('Sistema', 'dark', 'Sistema (escuro)')
+    expectTheme('dark', 'Sistema (escuro)')
     expect(window.localStorage.getItem(themeStorageKey)).toBeNull()
 
     media.change(false)
-    expectTheme('Sistema', 'light', 'Sistema (claro)')
+    expectTheme('light', 'Sistema (claro)')
   })
 
   it.each([
@@ -74,7 +93,7 @@ describe('Aparência da JDF', () => {
     window.localStorage.setItem(themeStorageKey, mode)
     renderSelector()
 
-    expectTheme(label, mode, label)
+    expectTheme(mode, label)
     expect(media.add).not.toHaveBeenCalled()
   })
 
@@ -84,24 +103,27 @@ describe('Aparência da JDF', () => {
     const initial = renderSelector()
 
     await user.tab()
-    expect(document.activeElement).toBe(screen.getByRole('radio', { name: 'Sistema' }))
-    await user.keyboard('{ArrowLeft}')
-    expectTheme('Escuro', 'dark', 'Escuro')
+    expect(document.activeElement).toBe(trigger())
+    await user.keyboard('{ArrowDown}')
+    expect(await screen.findByRole('menuitemradio', { name: 'Sistema', checked: true })).toBeTruthy()
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('menuitemradio', { name: 'Claro' })))
+    await user.keyboard('{ArrowDown}{Enter}')
+    expectTheme('dark', 'Escuro')
     expect(window.localStorage.getItem(themeStorageKey)).toBe('dark')
     expect(media.listeners.size).toBe(0)
 
     media.change(true)
     media.change(false)
-    expectTheme('Escuro', 'dark', 'Escuro')
+    expectTheme('dark', 'Escuro')
     initial.unmount()
 
     renderSelector()
-    expectTheme('Escuro', 'dark', 'Escuro')
-    await user.click(screen.getByRole('radio', { name: 'Sistema' }))
+    expectTheme('dark', 'Escuro')
+    await selectTheme(user, 'Sistema')
     expect(window.localStorage.getItem(themeStorageKey)).toBe('system')
-    expectTheme('Sistema', 'light', 'Sistema (claro)')
+    expectTheme('light', 'Sistema (claro)')
     media.change(true)
-    expectTheme('Sistema', 'dark', 'Sistema (escuro)')
+    expectTheme('dark', 'Sistema (escuro)')
     expect(window.localStorage.getItem(themeStorageKey)).toBe('system')
   })
 
@@ -111,10 +133,10 @@ describe('Aparência da JDF', () => {
     const { unmount } = renderSelector()
 
     expect(media.listeners.size).toBe(1)
-    await user.click(screen.getByRole('radio', { name: 'Claro' }))
+    await selectTheme(user, 'Claro')
     expect(media.remove).toHaveBeenCalledWith('change', media.add.mock.calls[0]?.[1])
     expect(media.listeners.size).toBe(0)
-    await user.click(screen.getByRole('radio', { name: 'Sistema' }))
+    await selectTheme(user, 'Sistema')
     expect(media.listeners.size).toBe(1)
 
     unmount()
@@ -129,7 +151,7 @@ describe('Aparência da JDF', () => {
 
     renderSelector()
 
-    expectTheme('Sistema', 'dark', 'Sistema (escuro)')
+    expectTheme('dark', 'Sistema (escuro)')
   })
 
   it('permite escolher em memória quando localStorage e matchMedia estão indisponíveis', async () => {
@@ -140,12 +162,12 @@ describe('Aparência da JDF', () => {
     })
 
     renderSelector()
-    expectTheme('Sistema', 'light', 'Sistema (claro)')
+    expectTheme('light', 'Sistema (claro)')
 
-    await user.click(screen.getByRole('radio', { name: 'Escuro' }))
-    expectTheme('Escuro', 'dark', 'Escuro')
-    await user.click(screen.getByRole('radio', { name: 'Sistema' }))
-    expectTheme('Sistema', 'light', 'Sistema (claro)')
+    await selectTheme(user, 'Escuro')
+    expectTheme('dark', 'Escuro')
+    await selectTheme(user, 'Sistema')
+    expectTheme('light', 'Sistema (claro)')
   })
 
   it('mantém a troca em memória quando o navegador impede somente a gravação', async () => {
@@ -156,9 +178,29 @@ describe('Aparência da JDF', () => {
     })
 
     renderSelector()
-    await user.click(screen.getByRole('radio', { name: 'Escuro' }))
+    await selectTheme(user, 'Escuro')
 
-    expectTheme('Escuro', 'dark', 'Escuro')
+    expectTheme('dark', 'Escuro')
     expect(window.localStorage.getItem(themeStorageKey)).toBeNull()
+  })
+
+  it('fecha com Escape e clique externo sem mudar a preferência', async () => {
+    const user = userEvent.setup()
+    emulateSystemTheme(false)
+    renderSelector()
+
+    expect(screen.queryByRole('menu')).toBeNull()
+    await user.tab()
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('menu')).toBeTruthy()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(document.activeElement).toBe(trigger()))
+    expect(screen.queryByRole('menu')).toBeNull()
+
+    await user.click(trigger())
+    expect(await screen.findByRole('menu')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Fora do menu' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expectTheme('light', 'Sistema (claro)')
   })
 })

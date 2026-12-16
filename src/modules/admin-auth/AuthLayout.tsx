@@ -36,7 +36,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <Link to="/" className="hidden min-h-11 items-center gap-2 rounded-control text-body-sm font-semibold text-interactive hover:text-interactive-hover lg:flex">
             <ArrowLeft aria-hidden="true" className="size-4" /> Voltar ao site
           </Link>
-          <ThemeSelector className="ms-auto max-sm:[&_label]:gap-1 max-sm:[&_label]:px-1.5" />
+          <ThemeSelector className="ms-auto" />
         </header>
         <main className="mx-auto flex w-full max-w-105 flex-1 flex-col justify-center py-9 sm:py-12">
           {children}
