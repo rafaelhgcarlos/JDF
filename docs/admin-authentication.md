@@ -46,3 +46,8 @@ Para validar automaticamente, encerre a sessão de emuladores iniciada manualmen
 | Nenhum e-mail recebido | No emulador, abra o link mostrado no terminal. No serviço real, confira spam, o template e o destino autorizado. A confirmação da interface evita informar se a conta existe. |
 
 A imagem institucional é o WebP de ferramentas incorporado ao protótipo, reutilizado como ilustração no desktop. O layout móvel mantém a marca e o seletor de aparência com prioridade para o formulário.
+
+
+## Login local com o Firebase real
+
+Para validar a conta administrativa real em http://localhost:5173/admin/login, configure VITE_USE_FIREBASE_EMULATORS=false e os cinco valores do SDK Web do projeto JDF no .env.local. Reinicie o Vite. Esse modo usa o Auth e o Firestore reais; os testes automatizados continuam obrigatoriamente nos emuladores. Confira também se localhost está em Authentication → Authorized domains.

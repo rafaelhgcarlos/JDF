@@ -7,11 +7,12 @@ A US-003 prepara o SDK Web de Authentication e Firestore e os emuladores. A US-0
 | Ambiente | Configuração e efeito |
 |---|---|
 | Desenvolvimento visual | Execute `npm run dev` e abra `/dev/design-system`. O Vite serve a interface sem credenciais e sem iniciar o SDK. |
-| Desenvolvimento com Firebase | Use `VITE_USE_FIREBASE_EMULATORS=true`. O SDK fixa o projeto em `demo-jdf` e usa apenas endpoints de loopback. |
+| Desenvolvimento com emuladores | Use `VITE_USE_FIREBASE_EMULATORS=true`. O SDK fixa o projeto em `demo-jdf` e usa apenas endpoints de loopback. |
+| Login local com Firebase real | Use `VITE_USE_FIREBASE_EMULATORS=false` e os cinco campos do SDK Web. Authentication e Firestore usam o projeto configurado. |
 | Testes de integração | `npm run test:firebase` inicia, usa e encerra os emuladores de `demo-jdf`. As fixtures usam os mesmos endpoints locais. |
 | Build de produção com Firebase | Defina `VITE_USE_FIREBASE_EMULATORS=false` e forneça os cinco campos do SDK Web. A configuração é validada quando uma funcionalidade solicita o Firebase. |
 
-O seletor aceita apenas `true` ou `false`, com espaços e maiúsculas normalizados. Desenvolvimento e testes exigem `true` para usar o Firebase. A inicialização com configuração ausente, inválida ou incompatível lança `FirebaseConfigurationError`. Um emulador fora do ar continua sendo o destino das operações. Authentication retorna um erro de rede e leituras explícitas com `getDocFromServer` retornam um erro de indisponibilidade. O SDK do Firestore pode manter escritas pendentes em memória até recuperar a conexão.
+O seletor aceita apenas `true` ou `false`, com espaços e maiúsculas normalizados. Desenvolvimento aceita `true` para emuladores ou `false` explícito para o Firebase real; testes automatizados exigem `true` e ficam isolados no projeto fictício. A inicialização com configuração ausente, inválida ou incompatível lança `FirebaseConfigurationError`. Um emulador fora do ar continua sendo o destino das operações e retorna erro de conexão.
 
 ## Preparar o Windows e o WebStorm
 
@@ -19,7 +20,7 @@ O seletor aceita apenas `true` ou `false`, com espaços e maiúsculas normalizad
 2. Instale um JDK 25 ou superior. Confirme `java -version` no terminal que iniciará a CLI. Se um Java antigo aparecer primeiro no PATH, configure a sessão do PowerShell com o diretório real do JDK.
 
    ```powershell
-   $env:JAVA_HOME = 'C:\caminho\para\jdk-21'
+   $env:JAVA_HOME = 'C:\caminho\para\jdk-25'
    $env:Path = "$env:JAVA_HOME\bin;$env:Path"
    java -version
    ```
@@ -32,8 +33,7 @@ O seletor aceita apenas `true` ou `false`, com espaços e maiúsculas normalizad
      Copy-Item -LiteralPath .env.example -Destination .env.local
    }
    ```
-
-   Mantenha `VITE_USE_FIREBASE_EMULATORS=true` e deixe os campos do SDK Web em branco para usar a configuração fictícia. Reinicie o Vite depois de alterar o ambiente. Se o PowerShell bloquear `npm.ps1`, use `npm.cmd` com os mesmos argumentos.
+   Mantenha `VITE_USE_FIREBASE_EMULATORS=true` e deixe os campos do SDK Web em branco para usar a configuração fictícia. Para validar a conta administrativa real pelo localhost, use `VITE_USE_FIREBASE_EMULATORS=false` e configure os cinco campos do SDK Web do projeto JDF. Esse modo envia autenticação e operações Firestore ao projeto real; não use essa opção nos testes automatizados. Reinicie o Vite depois de alterar o ambiente. Se o PowerShell bloquear `npm.ps1`, use `npm.cmd` com os mesmos argumentos.
 
 ## Comandos e verificação local
 

@@ -89,9 +89,13 @@ function validate<S extends z.ZodType>(schema: S, source: unknown): z.output<S> 
 export function readFirebaseConfig(source: unknown, runtime: Runtime): FirebaseEmulatorConfig | FirebaseCloudConfig {
   const { VITE_USE_FIREBASE_EMULATORS: useEmulators } = validate(modeSchema, source)
 
-  if (runtime !== 'production') {
+  if (runtime === 'test' && useEmulators !== true) {
+    throw new FirebaseConfigurationError('Defina VITE_USE_FIREBASE_EMULATORS=true para manter os testes isolados nos emuladores.')
+  }
+
+  if (runtime === 'test' || (runtime === 'development' && useEmulators !== false)) {
     if (useEmulators !== true) {
-      throw new FirebaseConfigurationError('Defina VITE_USE_FIREBASE_EMULATORS=true para usar o Firebase em desenvolvimento ou testes.')
+      throw new FirebaseConfigurationError('Defina VITE_USE_FIREBASE_EMULATORS=true para emuladores ou false para o Firebase real em desenvolvimento.')
     }
 
     const env = validate(emulatorSchema, source)

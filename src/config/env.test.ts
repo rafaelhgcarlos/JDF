@@ -23,13 +23,18 @@ describe('Configuração do Firebase', () => {
     })
   })
 
-  it('interpreta false como configuração de nuvem exclusiva de builds de produção', () => {
+  it('allows explicit real Firebase config in development and production', () => {
+    expect(readFirebaseConfig(cloud, 'development')).toMatchObject({
+      mode: 'cloud',
+      options: { projectId: 'jdf-config-qa', appId: '1:1234567890:web:abcd1234' },
+    })
     expect(readFirebaseConfig({ ...cloud, VITE_USE_FIREBASE_EMULATORS: ' FALSE ' }, 'production')).toMatchObject({
       mode: 'cloud',
       options: { projectId: 'jdf-config-qa', appId: '1:1234567890:web:abcd1234' },
     })
-    expect(() => readFirebaseConfig(cloud, 'development')).toThrow('VITE_USE_FIREBASE_EMULATORS=true')
-    expect(() => readFirebaseConfig(cloud, 'test')).toThrow('VITE_USE_FIREBASE_EMULATORS=true')
+    expect(() => readFirebaseConfig({ ...cloud, VITE_USE_FIREBASE_EMULATORS: undefined }, 'development'))
+      .toThrow('true para emuladores ou false para o Firebase real em desenvolvimento')
+    expect(() => readFirebaseConfig(cloud, 'test')).toThrow('true para manter os testes isolados nos emuladores')
   })
 
   it('identifica configurações ausentes sem mostrar os valores recebidos', () => {
