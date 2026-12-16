@@ -108,11 +108,11 @@ export function FormsDemo() {
               <legend className="text-label font-semibold">Preferências de demonstração</legend>
               <div className="flex items-center gap-1">
                 <Checkbox id="demo-revisao" name="revisao" defaultChecked />
-                <Label className="cursor-pointer" htmlFor="demo-revisao">Marcar para revisão</Label>
+                <Label data-interactive="" htmlFor="demo-revisao">Marcar para revisão</Label>
               </div>
               <div className="flex items-center gap-1">
                 <Switch id="demo-pre-visualizacao" name="preview" />
-                <Label className="cursor-pointer" htmlFor="demo-pre-visualizacao">Ativar prévia</Label>
+                <Label data-interactive="" htmlFor="demo-pre-visualizacao">Ativar prévia</Label>
               </div>
             </fieldset>
             <div><Button type="submit">Validar formulário</Button></div>

@@ -9,7 +9,7 @@ export function TabsList({ className, ...props }: ComponentProps<typeof TabsPrim
 }
 
 export function TabsTrigger({ className, ...props }: ComponentProps<typeof TabsPrimitive.Trigger>) {
-  return <TabsPrimitive.Trigger {...props} className={cn('min-h-11 min-w-11 rounded-lg border border-transparent px-3 text-label font-semibold text-muted-foreground transition-colors duration-standard enabled:cursor-pointer enabled:hover:text-foreground disabled:opacity-55 data-[state=active]:border-input data-[state=active]:bg-surface data-[state=active]:text-foreground', className)} />
+  return <TabsPrimitive.Trigger {...props} className={cn('min-h-11 min-w-11 rounded-lg border border-transparent px-3 text-label font-semibold text-muted-foreground transition-colors duration-standard enabled:hover:text-foreground disabled:opacity-55 data-[state=active]:border-input data-[state=active]:bg-surface data-[state=active]:text-foreground', className)} />
 }
 
 export function TabsContent({ className, ...props }: ComponentProps<typeof TabsPrimitive.Content>) {

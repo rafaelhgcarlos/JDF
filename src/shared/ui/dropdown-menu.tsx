@@ -7,7 +7,7 @@ export const DropdownMenu = MenuPrimitive.Root
 export const DropdownMenuTrigger = MenuPrimitive.Trigger
 export const DropdownMenuRadioGroup = MenuPrimitive.RadioGroup
 
-const itemStyles = 'flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-body-sm font-medium outline-none data-highlighted:bg-muted data-highlighted:ring-2 data-highlighted:ring-focus data-highlighted:ring-inset data-disabled:cursor-not-allowed data-disabled:opacity-55 [&_svg]:size-4 [&_svg]:shrink-0'
+const itemStyles = 'flex min-h-11 items-center gap-2 rounded-md px-3 text-body-sm font-medium outline-none active:bg-border data-highlighted:bg-muted data-highlighted:ring-2 data-highlighted:ring-focus data-highlighted:ring-inset data-disabled:opacity-55 [&_svg]:size-4 [&_svg]:shrink-0'
 
 export function DropdownMenuContent({ className, sideOffset = 8, ...props }: ComponentProps<typeof MenuPrimitive.Content>) {
   return (

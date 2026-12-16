@@ -31,10 +31,39 @@
     outline-offset: 3px;
   }
 
+  :where(a[href], button, summary, select, input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), label:has(input:is([type="checkbox"], [type="radio"])), [role]:is([role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="checkbox"], [role="radio"], [role="switch"], [role="option"], [role="combobox"], [role="slider"]), [data-interactive]) {
+    cursor: pointer;
+    @apply transition-colors duration-standard;
+  }
+
+  :where(input:not([type]), input:is([type="email"], [type="number"], [type="password"], [type="search"], [type="tel"], [type="text"], [type="url"]), textarea, [contenteditable]:not([contenteditable="false"])) {
+    cursor: text;
+  }
+
+  :where([draggable="true"], [data-drag-handle]) {
+    cursor: grab;
+  }
+
+  :where([draggable="true"]:active, [data-drag-handle]:active, [data-drag-handle][aria-pressed="true"]) {
+    cursor: grabbing;
+  }
+
+  :where(:disabled, [aria-disabled="true"], [data-disabled], label:has(input:disabled)) {
+    cursor: not-allowed;
+  }
+
   ::selection {
     color: var(--accent-foreground);
     background: var(--accent);
   }
+}
+
+.reactEasyCrop_Container.jdf-crop-handle {
+  cursor: grab;
+}
+
+.reactEasyCrop_Container.jdf-crop-handle:active {
+  cursor: grabbing;
 }
 
 @media (prefers-reduced-motion: reduce) {

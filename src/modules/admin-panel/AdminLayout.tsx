@@ -127,7 +127,7 @@ function MobileNavigation({ heading }: { heading: RefObject<HTMLHeadingElement |
           ))}
           <li className="min-w-0">
             <SheetTrigger asChild>
-              <button type="button" className={cn(mobileItem, 'w-full min-w-11 cursor-pointer')}>
+              <button type="button" className={cn(mobileItem, 'w-full min-w-11')}>
                 <Ellipsis aria-hidden="true" />
                 Mais
               </button>

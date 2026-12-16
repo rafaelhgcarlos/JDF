@@ -39,6 +39,7 @@
     "radix-ui": "^1.8.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-dropzone": "^20.2.3",
     "react-easy-crop": "^6.2.5",
     "react-hook-form": "^7.93.0",
     "react-router": "^7.18.7",

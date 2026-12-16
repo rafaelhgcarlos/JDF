@@ -2,9 +2,10 @@ import { useEffect, useId } from 'react'
 import { Markdown } from '@tiptap/markdown'
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
-import { Bold, Heading2, Italic, List, ListOrdered } from 'lucide-react'
+import { Bold, Heading2, Italic, List, ListOrdered, Redo2, Undo2 } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
 import { IconButton } from '@/shared/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import { serviceLimits } from './service-store'
 
 const extensions = [
@@ -50,12 +51,16 @@ export function ServiceDescription({ value, onChange, disabled }: {
       bullet: editor?.isActive('bulletList'),
       ordered: editor?.isActive('orderedList'),
       empty: editor?.isEmpty,
+      undo: editor?.can().undo(),
+      redo: editor?.can().redo(),
     }),
   })
 
   useEffect(() => { editor?.setEditable(!disabled, false) }, [disabled, editor])
 
   const tools = [
+    { label: 'Desfazer', icon: Undo2, unavailable: !active?.undo, run: () => editor?.chain().focus().undo().run() },
+    { label: 'Refazer', icon: Redo2, unavailable: !active?.redo, run: () => editor?.chain().focus().redo().run() },
     { label: 'Negrito', icon: Bold, selected: active?.bold, run: () => editor?.chain().focus().toggleBold().run() },
     { label: 'Itálico', icon: Italic, selected: active?.italic, run: () => editor?.chain().focus().toggleItalic().run() },
     { label: 'Subtítulo', icon: Heading2, selected: active?.heading, run: () => editor?.chain().focus().toggleHeading({ level: 2 }).run() },
@@ -71,13 +76,18 @@ export function ServiceDescription({ value, onChange, disabled }: {
       </span>
     </div>
     <div className={cn('min-w-0 rounded-control border border-input bg-input-surface', overLimit && 'border-destructive-text')}>
-      <div role="group" aria-label="Formatação da descrição" className="flex flex-wrap items-center gap-0.5 rounded-t-control border-b border-border bg-muted px-1 py-0.5">
-        {tools.map(({ label, icon: Icon, selected, run }) =>
-          <IconButton key={label} label={label} title={label} onMouseDown={(event) => event.preventDefault()}
-            disabled={disabled || !editor} onClick={run} aria-pressed={Boolean(selected)}
-            className="aria-pressed:bg-control-selected aria-pressed:text-control-selected-foreground">
-            <Icon aria-hidden="true" />
-          </IconButton>,
+      <div role="group" aria-label="Formatação da descrição" className="flex flex-wrap items-center rounded-t-control border-b border-border bg-muted/65 px-1 py-0.5 sm:gap-0.5">
+        {tools.map(({ label, icon: Icon, selected, unavailable, run }) =>
+          <Tooltip key={label}>
+            <TooltipTrigger asChild>
+              <IconButton label={label} onMouseDown={(event) => event.preventDefault()}
+                disabled={disabled || !editor || unavailable} onClick={run} aria-pressed={unavailable === undefined ? Boolean(selected) : undefined}
+                className="size-10 min-w-10 aria-pressed:bg-control-selected aria-pressed:text-control-selected-foreground sm:size-11 sm:min-w-11">
+                <Icon aria-hidden="true" />
+              </IconButton>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
+          </Tooltip>,
         )}
       </div>
       <div className="relative">

@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ArrowLeft, Eye, Globe, RotateCcw, Star } from 'lucide-react'
+import { Check, ChevronRight, Eye, Globe, Link2, Pencil, RotateCcw, Star } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
 import { useUnsavedChanges } from '@/modules/admin-panel/unsaved-changes'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle, AlertDialogTrigger } from '@/shared/ui/alert-dialog'
 import { Badge } from '@/shared/ui/badge'
-import { Button } from '@/shared/ui/button'
+import { Button, IconButton } from '@/shared/ui/button'
 import { buttonVariants } from '@/shared/ui/button-variants'
 import { ErrorState, LoadingState } from '@/shared/ui/feedback'
 import { Input } from '@/shared/ui/input'
@@ -55,16 +55,23 @@ function Editor({ service, preview }: { service?: Service; preview: boolean }) {
   const [fields, setFields] = useState(() => serviceFields(service))
   const [baseline, setBaseline] = useState(fields)
   const [manualSlug, setManualSlug] = useState(Boolean(service))
+  const [editingLink, setEditingLink] = useState(false)
   const [error, setError] = useState('')
   const [invalid, setInvalid] = useState<'name' | 'slug' | null>(null)
   const [reverting, setReverting] = useState(false)
   const [saving, setSaving] = useState<ContentStatus | null>(null)
   const form = useRef<HTMLFormElement>(null)
+  const linkEditor = useRef<HTMLInputElement>(null)
+  const linkEditButton = useRef<HTMLButtonElement>(null)
   const pending = useRef(false)
   const dirty = JSON.stringify(fields) !== JSON.stringify(baseline)
   const archived = service?.status === 'ARCHIVED'
   const published = service?.status === 'PUBLISHED' && service.active
   const status = service?.status === 'PUBLISHED' ? 'Publicado' : archived ? 'Arquivado' : 'Rascunho'
+
+  useEffect(() => {
+    if (editingLink) linkEditor.current?.focus()
+  }, [editingLink])
 
   function change<K extends keyof ServiceFields>(key: K, value: ServiceFields[K]) {
     setFields((current) => ({ ...current, [key]: value }))
@@ -76,6 +83,7 @@ function Editor({ service, preview }: { service?: Service; preview: boolean }) {
     const field = !fields.name.trim() ? 'name' : !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(fields.slug) ? 'slug' : null
     if (field) {
       setInvalid(field)
+      if (field === 'slug') setEditingLink(true)
       form.current?.querySelector<HTMLInputElement>('input[name="' + field + '"]')?.focus()
       throw new Error('Revise os campos destacados.')
     }
@@ -108,8 +116,12 @@ function Editor({ service, preview }: { service?: Service; preview: boolean }) {
 
   return (
     <form ref={form} noValidate onSubmit={(event) => event.preventDefault()} className="space-y-5">
-      <div>
-        <Link to={base} className={buttonVariants({ variant: 'ghost', className: '-ms-2 mb-1 text-muted-foreground' })}><ArrowLeft aria-hidden="true" /> Serviços</Link>
+      <div className="space-y-1">
+        <nav aria-label="Localização no painel" className="flex min-h-9 min-w-0 items-center gap-2 text-caption text-muted-foreground">
+          <Link to={base} className="inline-flex min-h-9 shrink-0 items-center rounded-control px-1 font-semibold hover:text-interactive hover:underline">Serviços</Link>
+          <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
+          <span aria-current="page" className="truncate">{service?.name ?? 'Novo serviço'}</span>
+        </nav>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h2 className="text-h2">{service ? 'Editar serviço' : 'Novo serviço'}</h2>
           <Badge variant={service?.status === 'PUBLISHED' && service.active ? 'success' : 'neutral'}>
@@ -117,9 +129,9 @@ function Editor({ service, preview }: { service?: Service; preview: boolean }) {
           </Badge>
         </div>
       </div>
-      <fieldset disabled={saving !== null} className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]">
-        <section aria-labelledby="service-details" className="min-w-0 space-y-4 rounded-panel border border-border bg-surface p-4 sm:p-6">
-          <h3 id="service-details" className="text-h4">Informações do serviço</h3>
+      <fieldset disabled={saving !== null} className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+        <section aria-labelledby="service-details" className="min-w-0 space-y-5 rounded-panel bg-surface p-4 sm:p-6">
+          <h3 id="service-details" className="text-h4">Conteúdo</h3>
           <Input label="Nome do serviço" name="name" required value={fields.name} maxLength={serviceLimits.name}
             error={invalid === 'name' ? 'Informe o nome do serviço.' : undefined} placeholder="Ex. Manutenção elétrica"
             onChange={(event) => {
@@ -127,32 +139,60 @@ function Editor({ service, preview }: { service?: Service; preview: boolean }) {
               setFields((current) => ({ ...current, name, slug: manualSlug ? current.slug : serviceSlug(name) }))
               setInvalid(null)
             }} />
-          <Input label="Slug" name="slug" required value={fields.slug} maxLength={serviceLimits.slug}
-            autoCapitalize="none" spellCheck={false} placeholder="manutencao-eletrica" hint="Endereço na vitrine. Use letras minúsculas, números e hífens."
-            error={invalid === 'slug' ? 'Informe um endereço válido.' : undefined}
-            onChange={(event) => { setManualSlug(true); change('slug', event.target.value) }} />
+          {editingLink ? <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+            <Input ref={linkEditor} label="Link do serviço" name="slug" required value={fields.slug} maxLength={serviceLimits.slug}
+              autoCapitalize="none" spellCheck={false} placeholder="manutencao-eletrica" hint="Use letras minúsculas, números e hífens."
+              error={invalid === 'slug' ? 'Informe um endereço válido.' : undefined}
+              onChange={(event) => { setManualSlug(true); change('slug', event.target.value) }} />
+            <IconButton label="Concluir edição do link" variant="outline" className="mt-7" onClick={() => {
+              if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(fields.slug)) {
+                setInvalid('slug')
+                linkEditor.current?.focus()
+                return
+              }
+              setEditingLink(false)
+              requestAnimationFrame(() => linkEditButton.current?.focus())
+            }}><Check aria-hidden="true" /></IconButton>
+          </div> : <div className="flex min-w-0 items-center gap-2 rounded-control bg-background px-3 py-1">
+            <Link2 aria-hidden="true" className="size-4 shrink-0 text-interactive" />
+            <div className="min-w-0 flex-1">
+              <p className="text-caption font-semibold">Link do serviço</p>
+              <p className="truncate text-body-sm text-muted-foreground" title={fields.slug ? '/servicos/' + fields.slug : undefined}>
+                {fields.slug ? '/servicos/' + fields.slug : 'Gerado ao informar o nome'}
+              </p>
+            </div>
+            <IconButton ref={linkEditButton} label="Editar link do serviço" onClick={() => setEditingLink(true)}><Pencil aria-hidden="true" /></IconButton>
+          </div>}
           <Textarea label="Resumo" rows={2} value={fields.summary} maxLength={serviceLimits.summary}
             placeholder="Uma frase para apresentar o serviço na vitrine." onChange={(event) => change('summary', event.target.value)} />
           <Suspense fallback={<div role="status" aria-label="Carregando editor de descrição"><Skeleton className="h-48" /></div>}>
             <ServiceDescription value={fields.description} disabled={saving !== null} onChange={(value) => change('description', value)} />
           </Suspense>
         </section>
-        <aside className="min-w-0 self-start rounded-panel border border-border bg-surface p-4 sm:p-6">
-          <ServiceGallery images={fields.images} onChange={(value) => change('images', value)} disabled={saving !== null} />
-          <div className="mt-5 flex items-center justify-between gap-3 border-t border-border pt-4">
-            <div>
-              <label htmlFor="service-featured" className="text-body-sm font-semibold">Destaque na vitrine</label>
-              <p id="service-featured-hint" className="mt-0.5 text-caption text-muted-foreground">Marca o serviço publicado como destaque.</p>
-            </div>
-            <Switch id="service-featured" aria-describedby="service-featured-hint" checked={fields.featured}
-              onCheckedChange={(value) => change('featured', value)} />
+        <aside className="min-w-0 space-y-4 self-start">
+          <div className="rounded-panel bg-surface p-4 sm:p-5">
+            <ServiceGallery images={fields.images} onChange={(value) => change('images', value)} disabled={saving !== null} />
           </div>
+          <section aria-labelledby="service-publication" className="rounded-panel bg-surface p-4 sm:p-5">
+            <h3 id="service-publication" className="text-h4">Publicação</h3>
+            <div className="mt-2 flex items-center justify-between gap-3">
+              <div>
+                <label htmlFor="service-featured" data-interactive="" className="text-body-sm font-semibold">Destaque na vitrine</label>
+                <p id="service-featured-hint" className="mt-0.5 text-caption text-muted-foreground">Marca o serviço publicado como destaque.</p>
+              </div>
+              <Switch id="service-featured" aria-describedby="service-featured-hint" checked={fields.featured}
+                onCheckedChange={(value) => change('featured', value)} />
+            </div>
+          </section>
         </aside>
       </fieldset>
-      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 space-y-2 rounded-panel border border-border bg-surface p-2.5 shadow-sm sm:p-3 lg:bottom-4">
+      <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 space-y-1.5 rounded-panel border border-border bg-surface px-2 py-1.5 shadow-raised sm:px-3 lg:bottom-4">
         {error && <p role="alert" className="px-1 text-body-sm text-destructive-text">{error}</p>}
         <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 sm:flex sm:flex-wrap">
-          <span role="status" className="text-caption text-muted-foreground">{saving ? 'Salvando…' : dirty ? 'Alterações não salvas' : 'Sem alterações pendentes'}</span>
+          <span role="status" className="flex items-center gap-1.5 text-caption text-muted-foreground">
+            {dirty && <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-warning" />}
+            {saving ? 'Salvando…' : dirty ? 'Alterações pendentes' : 'Sem alterações'}
+          </span>
           <Link to={base} className={buttonVariants({ variant: 'ghost', className: 'sm:ms-auto' })}
             aria-disabled={saving !== null} onClick={(event) => { if (pending.current) event.preventDefault() }}>Cancelar</Link>
           <ServicePreview fields={fields} initialOpen={preview} disabled={saving !== null} />

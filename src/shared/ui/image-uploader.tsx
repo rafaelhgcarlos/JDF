@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useEffectEvent, useId, useRef, useState } from 'react'
 import type { ChangeEvent } from 'react'
 import Cropper from 'react-easy-crop'
 import type { Area } from 'react-easy-crop'
@@ -12,12 +12,13 @@ import { prepareImage } from '../images/prepare-image'
 type ImageUploaderProps = {
   value: ImageMetadata | null
   onUpload: (file: File, alt: string, progress: (percent: number) => void) => Promise<void>
-  onRemove: () => Promise<void>
+  onRemove?: () => Promise<void>
   onBusyChange?: (busy: boolean) => void
+  initialFile?: File
   aspect?: number
 }
 
-export function ImageUploader({ value, onUpload, onRemove, onBusyChange, aspect = 4 / 3 }: ImageUploaderProps) {
+export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initialFile, aspect = 4 / 3 }: ImageUploaderProps) {
   const id = useId()
   const gallery = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
@@ -59,6 +60,13 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, aspect 
     setDraft({ url: URL.createObjectURL(file), type: file.type })
   }
 
+  const chooseInitialFile = useEffectEvent((file: File) => choose(file))
+  useEffect(() => {
+    if (!initialFile) return
+    const frame = requestAnimationFrame(() => chooseInitialFile(initialFile))
+    return () => cancelAnimationFrame(frame)
+  }, [initialFile])
+
   function fromInput(event: ChangeEvent<HTMLInputElement>) {
     choose(event.target.files?.[0])
     event.target.value = ''
@@ -93,7 +101,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, aspect 
   }
 
   async function remove() {
-    if (busy) return
+    if (busy || !onRemove) return
     setError('')
     setRetry(null)
     setStatus('')
@@ -135,7 +143,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, aspect 
             <ImagePlus aria-hidden="true" /> {value ? 'Selecionar substituta' : 'Escolher na galeria'}
           </Button>
           <Button disabled={busy} variant="outline" onClick={() => camera.current?.click()}><Camera aria-hidden="true" /> Usar câmera</Button>
-          {value && !draft && !confirmRemove && (
+          {value && onRemove && !draft && !confirmRemove && (
             <Button disabled={busy} variant="ghost" onClick={() => {
               setError('')
               setRetry(null)
@@ -151,7 +159,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, aspect 
           <p id={id + '-instructions'} className="text-body-sm text-muted-foreground">Arraste ou use as setas na prévia para posicionar a foto.</p>
           <div className="relative h-52 overflow-hidden rounded-control bg-muted sm:h-72" aria-describedby={id + '-instructions'}>
             <Cropper image={draft.url} crop={crop} zoom={zoom} aspect={aspect}
-              classes={{ cropAreaClassName: 'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white' }}
+              classes={{ containerClassName: 'jdf-crop-handle', cropAreaClassName: 'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white' }}
               cropperProps={{ role: 'group', 'aria-label': 'Posição do recorte', 'aria-describedby': id + '-instructions', tabIndex: busy ? -1 : 0 }}
               onCropChange={setCrop} onZoomChange={setZoom}
               onCropAreaChange={(_, pixels) => { area.current = pixels }}
@@ -190,7 +198,10 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, aspect 
         {phase === 'removing' && 'Removendo imagem…'}
         {!busy && status}
       </div>
-      {phase === 'uploading' && <progress aria-label="Progresso do envio" value={progress} max={100} className="w-full accent-primary" />}
+      {phase === 'uploading' && <div className="flex items-center gap-3">
+        <progress aria-label="Progresso do envio" value={progress} max={100} className="min-w-0 flex-1 accent-primary" />
+        <span aria-hidden="true" className="text-caption tabular-nums">{progress}%</span>
+      </div>}
       {error && (
         <div className="grid justify-items-start gap-2">
           <p role="alert" className="text-body-sm text-destructive-text">{error}</p>

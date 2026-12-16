@@ -101,7 +101,7 @@ export default function DesignSystemPage() {
       </header>
       <Container className="grid min-w-0 gap-6 py-5 sm:py-8 lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-8">
         <details className="group rounded-control border border-border bg-surface theme-colors lg:hidden">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-control px-3 text-label font-semibold [&::-webkit-details-marker]:hidden">
+          <summary className="flex min-h-11 list-none items-center gap-2 rounded-control px-3 text-label font-semibold [&::-webkit-details-marker]:hidden">
             <List aria-hidden="true" className="size-4 text-interactive" />
             Nesta página
             <ChevronDown aria-hidden="true" className="ms-auto size-4 transition-transform duration-standard group-open:rotate-180" />

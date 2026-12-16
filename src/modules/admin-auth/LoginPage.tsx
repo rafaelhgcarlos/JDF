@@ -53,7 +53,7 @@ export function LoginPage() {
           <Controller control={control} name="remember" render={({ field }) => (
             <div className="-ms-2 flex min-h-11 items-center">
               <Checkbox id="admin-remember" ref={field.ref} checked={field.value} onBlur={field.onBlur} onCheckedChange={(value) => field.onChange(value === true)} disabled={busy} />
-              <Label htmlFor="admin-remember" className="flex min-h-11 cursor-pointer items-center">Manter conectado</Label>
+              <Label htmlFor="admin-remember" data-interactive="" className="flex min-h-11 items-center">Manter conectado</Label>
             </div>
           )} />
           <Link to="/admin/recuperar-senha" state={location.state} className="inline-flex min-h-11 items-center rounded-control text-label font-semibold text-interactive hover:underline">Esqueci minha senha</Link>
