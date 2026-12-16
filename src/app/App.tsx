@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Outlet, Route, Routes } from 'react-router'
+import { createRoutesFromElements, Outlet, Route } from 'react-router'
 import { Container } from '@/shared/ui/layout'
 import { ThemeSelector } from '@/shared/ui/theme-selector'
 import { ThemeProvider } from '@/shared/theme/theme-provider'
@@ -24,27 +24,23 @@ function PublicLayout() {
   )
 }
 
-export function App() {
-  return (
-    <ThemeProvider>
-      <Routes>
-        <Route path="/admin/*" element={(
-          <Suspense fallback={<main className="grid min-h-dvh place-items-center p-6"><p role="status">Preparando o acesso administrativo…</p></main>}>
-            <AdminRoutes />
-          </Suspense>
-        )} />
-        <Route element={<PublicLayout />}>
-          <Route index element={<HomePage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-        {DesignSystemPage && (
-          <Route path="/dev/design-system" element={
-            <Suspense fallback={<main className="p-6"><p role="status">Carregando Design System…</p></main>}>
-              <DesignSystemPage />
-            </Suspense>
-          } />
-        )}
-      </Routes>
-    </ThemeProvider>
-  )
-}
+export const appRoutes = createRoutesFromElements(
+  <Route element={<ThemeProvider><Outlet /></ThemeProvider>}>
+    <Route path="/admin/*" element={(
+      <Suspense fallback={<main className="grid min-h-dvh place-items-center p-6"><p role="status">Preparando o acesso administrativo…</p></main>}>
+        <AdminRoutes />
+      </Suspense>
+    )} />
+    <Route element={<PublicLayout />}>
+      <Route index element={<HomePage />} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Route>
+    {DesignSystemPage && (
+      <Route path="/dev/design-system" element={
+        <Suspense fallback={<main className="p-6"><p role="status">Carregando Design System…</p></main>}>
+          <DesignSystemPage />
+        </Suspense>
+      } />
+    )}
+  </Route>,
+)

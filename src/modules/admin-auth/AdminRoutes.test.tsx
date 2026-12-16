@@ -1,7 +1,7 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { FirebaseError } from 'firebase/app'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { createMemoryRouter, Outlet, RouterProvider, useLocation } from 'react-router'
 import type { InitialEntry } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ThemeProvider } from '@/shared/theme/theme-provider'
@@ -53,14 +53,14 @@ function CurrentLocation() {
 }
 
 function open(entry: InitialEntry = '/admin/login') {
-  render(
-    <MemoryRouter initialEntries={[entry]}>
-      <ThemeProvider>
-        <Routes><Route path="/admin/*" element={<AdminRoutes />} /></Routes>
-        <CurrentLocation />
-      </ThemeProvider>
-    </MemoryRouter>,
-  )
+  const router = createMemoryRouter([{
+    element: <ThemeProvider><Outlet /><CurrentLocation /></ThemeProvider>,
+    children: [
+      { path: '/admin/*', element: <AdminRoutes /> },
+      { path: '/', element: <h1>Loja JDF</h1> },
+    ],
+  }], { initialEntries: [entry] })
+  render(<RouterProvider router={router} />)
 }
 
 async function fillLogin(user: ReturnType<typeof userEvent.setup>) {
@@ -85,9 +85,46 @@ it('redireciona o acesso direto e volta ao endereço interno após verificar a a
   act(() => access('allowed'))
   await screen.findByRole('heading', { name: 'Administração da JDF' })
   expect(screen.getByLabelText('Endereço atual').textContent).toBe('/admin?origem=teste')
-  await user.click(screen.getByRole('button', { name: 'Sair' }))
+  await user.click(screen.getByRole('button', { name: /Menu do administrador/ }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Encerrar sessão' }))
   await screen.findByRole('heading', { name: 'Bem-vindo de volta' })
   expect(screen.queryByText(administrator.email)).toBeNull()
+})
+
+it('mostra apenas o módulo ativo, recolhe a sidebar e permite voltar à loja pelo menu móvel', async () => {
+  const user = userEvent.setup()
+  initialIdentity = administrator
+  open('/admin')
+  await screen.findByRole('heading', { name: 'Verificando permissões' })
+  act(() => access('allowed'))
+  await screen.findByRole('heading', { name: 'Administração da JDF' })
+
+  const sidebar = within(screen.getByRole('navigation', { name: 'Menu lateral' }))
+  const bottom = within(screen.getByRole('navigation', { name: 'Navegação inferior' }))
+  expect(sidebar.getAllByRole('link')).toHaveLength(1)
+  expect(sidebar.getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBe('page')
+  expect(bottom.getByRole('link', { name: 'Início' }).getAttribute('aria-current')).toBe('page')
+  await user.click(screen.getByRole('button', { name: 'Recolher menu lateral' }))
+  expect(screen.getByRole('button', { name: 'Expandir menu lateral' }).getAttribute('aria-expanded')).toBe('false')
+  expect(sidebar.getByRole('link', { name: 'Início' })).toBeTruthy()
+
+  const more = bottom.getByRole('button', { name: 'Mais' })
+  await user.click(more)
+  const opened = within(await screen.findByRole('dialog', { name: 'Mais opções' }))
+  await waitFor(() => expect(document.activeElement).toBe(opened.getByRole('heading', { name: 'Mais opções' })))
+  const theme = opened.getByRole('button', { name: 'Alterar tema' })
+  await user.click(theme)
+  await user.click(await screen.findByRole('menuitemradio', { name: 'Escuro' }))
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  await waitFor(() => expect(document.activeElement).toBe(theme))
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(more)
+  await user.click(more)
+  const sheet = within(await screen.findByRole('dialog', { name: 'Mais opções' }))
+  await user.click(sheet.getByRole('link', { name: 'Ver loja' }))
+  await screen.findByRole('heading', { name: 'Loja JDF' })
+  expect(service.signOut).not.toHaveBeenCalled()
 })
 
 it.each(['https://example.test/admin', '//example.test/admin', '/admin/login', '/admin/nao-cadastrada', '/admin\\@example.test'])(
