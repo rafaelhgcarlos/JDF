@@ -85,6 +85,7 @@ function DemoSlot({ uid, folder }: { uid: string; folder: ImageFolder }) {
       onRemove={async () => {
         const response = await fetch(url, {
           method: 'DELETE', headers: { Authorization: await adminToken(uid), 'X-Image-Id': image?.fileId ?? '' },
+          signal: AbortSignal.timeout(150_000),
         })
         setImage(await result(response))
       }}

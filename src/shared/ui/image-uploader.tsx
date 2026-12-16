@@ -147,7 +147,7 @@ export function ImageUploader({ value, onUpload, onRemove, aspect = 4 / 3 }: Ima
           <div className="relative h-52 overflow-hidden rounded-control bg-muted sm:h-72" aria-describedby={id + '-instructions'}>
             <Cropper image={draft.url} crop={crop} zoom={zoom} aspect={aspect}
               classes={{ cropAreaClassName: 'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white' }}
-              cropperProps={{ 'aria-label': 'Posição do recorte', 'aria-describedby': id + '-instructions', tabIndex: busy ? -1 : 0 }}
+              cropperProps={{ role: 'group', 'aria-label': 'Posição do recorte', 'aria-describedby': id + '-instructions', tabIndex: busy ? -1 : 0 }}
               onCropChange={setCrop} onZoomChange={setZoom}
               onCropAreaChange={(_, pixels) => { area.current = pixels }}
               onCropComplete={(_, pixels) => { area.current = pixels }}

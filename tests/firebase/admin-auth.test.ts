@@ -5,7 +5,8 @@ import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest'
 import { getFirebaseAuth } from '@/lib/firebase'
 import { adminAuthService } from '@/modules/admin-auth/admin-auth-service'
 import { createAdminSession } from '@/modules/admin-auth/admin-session'
-import { adminRecord, authPort, host, projectId, rulesSuite } from './rules-fixtures'
+import { onRequest } from '../../functions/api/images'
+import { adminRecord, authPort, firestorePort, host, projectId, rulesSuite } from './rules-fixtures'
 
 const suite = rulesSuite()
 const password = 'senha-apenas-emulador'
@@ -85,4 +86,59 @@ it('envia recuperação ao emulador, aceita o código e oferece a mesma resposta
   await confirmPasswordReset(auth, code, newPassword)
   await expect(signInWithEmailAndPassword(auth, email, password)).rejects.toMatchObject({ code: expect.stringMatching(/auth\/(wrong-password|invalid-credential)/) })
   await expect(signInWithEmailAndPassword(auth, email, newPassword)).resolves.toMatchObject({ user: { email } })
+})
+
+it('usa a sessão do Auth e persiste criação, troca e remoção pela API REST do Firestore', async () => {
+  const { uid } = await account()
+  const token = await getFirebaseAuth().currentUser!.getIdToken()
+  const requestFetch = globalThis.fetch
+  const deleted: string[] = []
+  const env = { FIREBASE_PROJECT_ID: projectId, FIREBASE_WEB_API_KEY: 'fake-api-key', IMAGEKIT_PRIVATE_KEY: 'fake-imagekit-key' }
+  let uploadCount = 0
+  const meta = (fileId: string) => ({ fileId, url: `https://ik.example/${fileId}.png`, alt: 'Foto de teste', width: 1, height: 1 })
+  const fakeFetch = vi.fn(async (input: string, options?: RequestInit) => {
+    const url = new URL(input)
+    const path = url.pathname + url.search
+    if (url.hostname === 'identitytoolkit.googleapis.com') return requestFetch(`http://${host}:${authPort}/${url.hostname}${path}`, options)
+    if (url.hostname === 'firestore.googleapis.com') return requestFetch(`http://${host}:${firestorePort}${path}`, options)
+    if (url.hostname === 'upload.imagekit.io') {
+      expect(options?.body).toBeInstanceOf(FormData)
+      expect((options?.body as FormData).get('folder')).toBe(`/jdf/design-system/portfolio/${uid}`)
+      return Response.json(meta('foto-' + ++uploadCount))
+    }
+    if (url.hostname === 'api.imagekit.io' && url.pathname.endsWith('/details')) {
+      return Response.json({ filePath: `/jdf/design-system/portfolio/${uid}/teste.png` })
+    }
+    if (url.hostname === 'api.imagekit.io' && options?.method === 'DELETE') {
+      deleted.push(url.pathname.split('/').at(-1)!)
+      return new Response(null, { status: 204 })
+    }
+    throw new Error('Destino inesperado no teste local.')
+  })
+  function call(method: 'GET' | 'POST' | 'DELETE', fileId = '') {
+    const form = new FormData()
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a214AAAAASUVORK5CYII=', 'base64')
+    form.set('file', new File([png], 'teste.png', { type: 'image/png' }))
+    form.set('alt', 'Foto de teste')
+    return onRequest({ env, request: new Request('https://jdf.example/api/images?folder=portfolio', {
+      method, headers: { Authorization: 'Bearer ' + token, 'X-Image-Id': fileId }, body: method === 'POST' ? form : undefined,
+    }) })
+  }
+  vi.stubGlobal('fetch', fakeFetch)
+  try {
+    expect((await call('POST')).status).toBe(403)
+    expect(uploadCount).toBe(0)
+    await suite.seed({ [`admins/${uid}`]: adminRecord })
+    expect(await (await call('GET')).json()).toBeNull()
+    expect(await (await call('POST')).json()).toEqual(meta('foto-1'))
+    expect(await (await call('POST', 'foto-1')).json()).toEqual(meta('foto-2'))
+    expect(await (await call('GET')).json()).toEqual(meta('foto-2'))
+    expect((await call('DELETE', 'foto-1')).status).toBe(409)
+    expect(deleted).toEqual(['foto-1'])
+    expect((await call('DELETE', 'foto-2')).status).toBe(200)
+    expect(await (await call('GET')).json()).toBeNull()
+    expect(deleted).toEqual(['foto-1', 'foto-2'])
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

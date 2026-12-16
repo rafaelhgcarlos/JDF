@@ -30,7 +30,7 @@ function services({ authorized = true, identityStatus = 200, uploadStatus = 200,
     if (address.includes('upload.imagekit.io')) return Response.json(next, { status: uploadStatus })
     if (address.endsWith('/details')) return Response.json({ filePath: '/jdf/design-system/banners/admin/foto.jpg' })
     if (address.includes('api.imagekit.io')) return new Response(null, { status: 204 })
-    if (init?.method === 'PATCH') return Response.json({}, { status: writeStatus })
+    if (address.endsWith('/documents:commit') && init?.method === 'POST') return Response.json({}, { status: writeStatus })
     return Response.json(document)
   })
   vi.stubGlobal('fetch', fetch)
@@ -63,16 +63,17 @@ it('salva somente metadados e limpa a imagem anterior após confirmar a substitu
   const response = await submit()
   expect(response.status).toBe(200)
   expect(await response.json()).toEqual(next)
-  const write = fake.mock.calls.findIndex(([, init]) => init?.method === 'PATCH')
-  expect(fake.mock.calls[write]?.[0]).toContain('currentDocument.updateTime=')
-  expect(Object.keys(JSON.parse(String(fake.mock.calls[write]?.[1]?.body)).fields).sort()).toEqual(Object.keys(next).sort())
+  const write = fake.mock.calls.findIndex(([address]) => address.endsWith('/documents:commit'))
+  const mutation = JSON.parse(String(fake.mock.calls[write]?.[1]?.body)).writes[0]
+  expect(mutation.currentDocument).toEqual({ updateTime: document.updateTime })
+  expect(Object.keys(mutation.update.fields).sort()).toEqual(Object.keys(next).sort())
   expect(fake.mock.calls.findIndex(([address, init]) => address.endsWith('/old') && init?.method === 'DELETE')).toBeGreaterThan(write)
 })
 
 it('preserva a imagem anterior quando o envio falha', async () => {
   const fake = services({ uploadStatus: 500 })
   expect((await submit()).status).toBe(502)
-  expect(fake.mock.calls.some(([, init]) => ['PATCH', 'DELETE'].includes(init?.method ?? ''))).toBe(false)
+  expect(fake.mock.calls.some(([address, init]) => address.endsWith('/documents:commit') || init?.method === 'DELETE')).toBe(false)
   const response = await onRequest({ env, request: new Request(url, { headers: { Authorization: 'Bearer teste' } }) })
   expect(await response.json()).toEqual(old)
 })
@@ -82,4 +83,25 @@ it('limpa somente o novo arquivo quando a gravação perde uma disputa', async (
   expect((await submit()).status).toBe(409)
   expect(fake.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([address]) => address))
     .toEqual(['https://api.imagekit.io/v1/files/new'])
+})
+
+it('confirma a troca após um erro de transporte se o Firestore já gravou a imagem', async () => {
+  const fake = services()
+  const originalFetch = fake.getMockImplementation()!
+  let persisted = false
+  fake.mockImplementation(async (address, init) => {
+    if (address.endsWith('/documents:commit')) {
+      persisted = true
+      throw new Error('Resposta da gravação perdida')
+    }
+    if (persisted && address.includes('/imageDemos/')) {
+      return Response.json({ ...document, fields: { ...document.fields, fileId: { stringValue: next.fileId } } })
+    }
+    return originalFetch(address, init)
+  })
+  const response = await submit()
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual(next)
+  expect(fake.mock.calls.filter(([, init]) => init?.method === 'DELETE').map(([address]) => address))
+    .toEqual(['https://api.imagekit.io/v1/files/old'])
 })

@@ -10,7 +10,7 @@ A demonstração em `/dev/design-system#imagens` usa a sessão de `/admin/login`
 
    ```sh
    npm run build
-   npx wrangler pages dev dist --port 8788
+   npx wrangler pages dev dist --port 8788 --compatibility-date 2025-06-01
    npm run dev -- --host 127.0.0.1
    ```
 
@@ -20,4 +20,8 @@ A demonstração em `/dev/design-system#imagens` usa a sessão de `/admin/login`
 
 No projeto Cloudflare Pages, em **Settings → Variables and Secrets → Production**, configure `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY` e o segredo `IMAGEKIT_PRIVATE_KEY`. Mantenha a chave privada fora de qualquer variável `VITE_*` e use a configuração Web do mesmo projeto Firebase. Publique as regras de Firestore da versão no projeto correspondente. O Pages compila `functions/` na raiz do repositório e serve `dist/` como saída do build. Mantenha Preview sem os bindings reais. A rota visual da demonstração é exclusiva do Vite em desenvolvimento. [Bindings do Cloudflare Pages](https://developers.cloudflare.com/pages/functions/bindings/) · [Autenticação REST do Firestore](https://firebase.google.com/docs/firestore/use-rest-api)
 
-O navegador limita o arquivo original a 20 MiB e prepara o recorte com até 2400 px por lado. A função limita o envio a 5 MiB e verifica MIME e assinatura do arquivo. A substituição grava os metadados antes de tentar excluir a foto anterior. Em caso de resposta incerta do Firestore ou falha de limpeza, compare a pasta da demonstração com os `fileId` gravados antes de limpar arquivos pela biblioteca do ImageKit.
+Em **Settings → Runtime**, use a data de compatibilidade `2025-06-01` ou posterior para que a função receba arquivos multipart como objetos `File`. A chave Web usada na função precisa permitir chamadas à API Identity Toolkit a partir do servidor. `public/_routes.json` limita a execução da função a `/api/images`, preservando a entrega estática das outras rotas. [Compatibilidade do runtime](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#formdata-parsing-supports-file) · [Rotas das Pages Functions](https://developers.cloudflare.com/pages/functions/routing/)
+
+Ao expor a API em um domínio próprio gerenciado pela Cloudflare, configure no WAF um limite por IP para `http.request.uri.path eq "/api/images"` e aplique a mesma proteção a todos os hosts por onde a API estiver disponível. Uma regra da zona do domínio próprio não cobre o endereço `*.pages.dev`. [Rate limiting no Cloudflare](https://developers.cloudflare.com/waf/rate-limiting-rules/)
+
+O navegador limita o arquivo original a 20 MiB e prepara o recorte com até 2400 px por lado. A função limita o envio a 5 MiB, verifica MIME e assinatura do arquivo e confere as dimensões retornadas pelo ImageKit. A substituição grava os metadados antes de tentar excluir a foto anterior. Em caso de resposta incerta do Firestore ou falha de limpeza, compare a pasta da demonstração com os `fileId` gravados antes de limpar arquivos pela biblioteca do ImageKit. A remoção na biblioteca pode deixar a URL publicada disponível no cache do ImageKit até expirar ou ser purgada. [API do ImageKit](https://imagekit.io/docs/api-reference/digital-asset-management-dam/managing-assets/delete-file)

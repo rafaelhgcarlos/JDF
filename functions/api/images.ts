@@ -17,8 +17,9 @@ class HttpError extends Error {
 }
 
 const upstreamError = () => new HttpError(502, 'O serviço de imagens está indisponível. Tente novamente.')
+// O modo manual impede que credenciais sejam reenviadas em redirecionamentos no runtime do Pages.
 const upstreamFetch = (url: string, options?: RequestInit) =>
-  fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(25_000) })
+  fetch(url, { ...options, redirect: 'manual', signal: AbortSignal.timeout(25_000) })
 
 async function verifyAdmin(request: Request, env: Required<Env>) {
   const token = /^Bearer ([\w.-]+)$/i.exec(request.headers.get('Authorization') ?? '')?.[1]
@@ -35,8 +36,8 @@ async function verifyAdmin(request: Request, env: Required<Env>) {
   const user = users?.[0]
   if (!user || user.disabled || !/^[\w-]{1,128}$/.test(user.localId)) throw expired
 
-  const base = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(env.FIREBASE_PROJECT_ID)
-    + '/databases/(default)/documents'
+  const documents = 'projects/' + encodeURIComponent(env.FIREBASE_PROJECT_ID) + '/databases/(default)/documents'
+  const base = 'https://firestore.googleapis.com/v1/' + documents
   const headers = { Authorization: 'Bearer ' + token }
   const read = async (path: string) => {
     const result = await upstreamFetch(base + path, { headers })
@@ -51,11 +52,12 @@ async function verifyAdmin(request: Request, env: Required<Env>) {
   if (record?.fields.role?.stringValue !== 'ADMIN' || record.fields.active?.booleanValue !== true) {
     throw new HttpError(403, 'Acesso administrativo necessário.')
   }
-  return { uid: user.localId, base, headers, read }
+  return { uid: user.localId, documents, base, headers, read }
 }
 
 async function readUpload(request: Request) {
-  if (!request.headers.get('Content-Type')?.startsWith('multipart/form-data;') || !request.body) {
+  const contentType = request.headers.get('Content-Type')
+  if (!contentType?.startsWith('multipart/form-data;') || !request.body) {
     throw new HttpError(400, 'Selecione uma imagem JPEG, PNG ou WebP.')
   }
 
@@ -78,7 +80,7 @@ async function readUpload(request: Request) {
     reader.releaseLock()
   }
 
-  const form = await new Response(new Blob(chunks), { headers: request.headers }).formData().catch(() => null)
+  const form = await new Response(new Blob(chunks), { headers: { 'Content-Type': contentType } }).formData().catch(() => null)
   const file = form?.get('file')
   const alt = form?.get('alt')
   if (typeof alt !== 'string' || alt.trim().length > maxAltLength) {
@@ -141,7 +143,7 @@ async function upload(request: Request, folder: string, headers: HeadersInit) {
   form.set('folder', folder)
   form.set('useUniqueFileName', 'true')
   form.set('overwriteFile', 'false')
-  form.set('checks', `"file.mime" IN ${JSON.stringify(imageTypes)} AND "file.size" <= ${maxUploadBytes} AND "file.width" <= 2400 AND "file.height" <= 2400`)
+  form.set('checks', `"file.mime" IN ${JSON.stringify(imageTypes)} AND "file.size" <= ${maxUploadBytes}`)
   const result = await upstreamFetch('https://upload.imagekit.io/api/v1/files/upload', { method: 'POST', headers, body: form })
   if (!result.ok) throw upstreamError()
 
@@ -185,16 +187,25 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     const imageFolder = '/jdf/design-system/' + folder + '/' + admin.uid
     const imageKitHeaders = { Authorization: 'Basic ' + btoa(IMAGEKIT_PRIVATE_KEY + ':') }
     const next = method === 'POST' ? await upload(request, imageFolder, imageKitHeaders) : null
-    const condition = current ? 'updateTime=' + encodeURIComponent(current.updateTime) : 'exists=false'
-    const write = await upstreamFetch(admin.base + path + '?currentDocument.' + condition, {
-      method: next ? 'PATCH' : 'DELETE',
+    const currentDocument = current ? { updateTime: current.updateTime } : { exists: false }
+    const name = admin.documents + path
+    const mutation = next ? { update: { name, ...writeMetadata(next) } } : { delete: name }
+    const write = await upstreamFetch(admin.base + ':commit', {
+      method: 'POST',
       headers: { ...admin.headers, 'Content-Type': 'application/json' },
-      body: next ? JSON.stringify(writeMetadata(next)) : undefined,
-    })
-    if (!write.ok) {
-      // A resposta 5xx ou um timeout pode ocorrer depois de o Firestore confirmar a escrita.
-      if (next && write.status >= 400 && write.status < 500) await cleanup(next.fileId, imageFolder, imageKitHeaders)
+      body: JSON.stringify({ writes: [{ ...mutation, currentDocument }] }),
+    }).catch(() => null)
+    if (!write || write.status >= 500 || write.status === 408) {
+      // Uma falha de transporte pode ocorrer após a escrita. Só confirme a troca se ela estiver visível.
+      const confirmed = await admin.read(path)
+      if (next ? confirmed?.fields.fileId?.stringValue !== next.fileId : confirmed !== null) throw upstreamError()
+    } else if (!write.ok) {
+      if (next && write.status >= 400) await cleanup(next.fileId, imageFolder, imageKitHeaders)
       if ([404, 409, 412].includes(write.status)) throw conflict
+      if (write.status === 400) {
+        const body = await write.json().catch(() => null) as { error?: { status?: string } } | null
+        if (body?.error?.status === 'FAILED_PRECONDITION') throw conflict
+      }
       if (write.status === 403 || write.status === 401) throw new HttpError(write.status, 'Acesso administrativo necessário.')
       throw upstreamError()
     }
