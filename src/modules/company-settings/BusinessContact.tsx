@@ -1,6 +1,6 @@
 import { Clock3, ExternalLink, MapPin, MessageCircle, Phone } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { contactDigits, safeHttps } from './settings-links'
+import { contactDigits, displayAddress, safeHttps } from './settings-links'
 import type { SettingsValues } from './settings-model'
 
 export function BusinessContact({ settings, preview = false }: { settings: SettingsValues; preview?: boolean }) {
@@ -27,7 +27,7 @@ export function BusinessContact({ settings, preview = false }: { settings: Setti
     <div className="grid min-w-0 justify-items-start gap-2 text-body-sm">
       {phone && link(phone, telephone && 'tel:+' + telephone, <Phone aria-hidden="true" />)}
       {whatsapp && link('WhatsApp · ' + whatsapp, message && 'https://wa.me/' + message, <MessageCircle aria-hidden="true" />)}
-      {address && <p className="flex gap-2 whitespace-pre-line wrap-anywhere"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{address}</p>}
+      {address && <p className="flex gap-2 whitespace-pre-line wrap-anywhere"><MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{displayAddress(address)}</p>}
       {map && link('Ver no Google Maps', map, <ExternalLink aria-hidden="true" />)}
       {hours && <p className="flex gap-2 whitespace-pre-line wrap-anywhere"><Clock3 aria-hidden="true" className="mt-0.5 size-4 shrink-0" />{hours}</p>}
       {(instagram || facebook) && (
