@@ -4,14 +4,15 @@ import { Input } from '@/shared/ui/input'
 import { Textarea } from '@/shared/ui/textarea'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 import { cn } from '@/shared/lib/utils'
-import { bannerLimits } from './banner-model'
+import { bannerBackgrounds, bannerLimits } from './banner-model'
 import type { BannerErrors, BannerFields } from './banner-model'
+import { BannerDestinationPicker } from './BannerDestinationPicker'
 
 export type PropertyTab = 'content' | 'appearance' | 'schedule'
 
 export function propertyTabFor(field: keyof BannerFields): PropertyTab {
   if (field === 'startsAt' || field === 'endsAt') return 'schedule'
-  if (field === 'alignment' || field === 'overlay' || field === 'image') return 'appearance'
+  if (field === 'alignment' || field === 'overlay' || field === 'image' || field === 'background') return 'appearance'
   return 'content'
 }
 
@@ -20,31 +21,36 @@ type Props = {
   errors: BannerErrors
   tab: PropertyTab
   onTabChange: (tab: PropertyTab) => void
-  onChange: <K extends keyof BannerFields>(field: K, value: BannerFields[K]) => void
-  onImage: (trigger: HTMLButtonElement) => void
+  onChange: <K extends keyof BannerFields>(field: K, value: BannerFields[K], grouped?: boolean) => void
+  onPatch: (patch: Partial<BannerFields>) => void
+  onFinishEdit: () => void
+  onImage: (trigger: HTMLElement) => void
+  whatsapp?: string
+  settingsLoading: boolean
+  catalogEnabled: boolean
   disabled: boolean
 }
 
-export function BannerProperties({ fields, errors, tab, onTabChange, onChange, onImage, disabled }: Props) {
+export function BannerProperties({ fields, errors, tab, onTabChange, onChange, onPatch, onFinishEdit, onImage, disabled,
+  whatsapp, settingsLoading, catalogEnabled }: Props) {
   return <Tabs value={tab} onValueChange={(value) => onTabChange(value as PropertyTab)}>
     <TabsList className="grid w-full grid-cols-3 gap-0.5" aria-label="Propriedades do banner">
       <TabsTrigger value="content" className="flex min-w-0 flex-col items-center gap-1 px-1 py-2 text-caption"><Type aria-hidden="true" className="size-4" /> Conteúdo</TabsTrigger>
       <TabsTrigger value="appearance" className="flex min-w-0 flex-col items-center gap-1 px-1 py-2 text-caption"><SlidersHorizontal aria-hidden="true" className="size-4" /> Aparência</TabsTrigger>
       <TabsTrigger value="schedule" className="flex min-w-0 flex-col items-center gap-1 px-1 py-2 text-caption"><CalendarClock aria-hidden="true" className="size-4" /> Publicação</TabsTrigger>
     </TabsList>
-    <fieldset disabled={disabled} className="min-w-0">
+    <fieldset disabled={disabled} className="min-w-0" onBlur={onFinishEdit}>
       <TabsContent value="content" className="space-y-4">
         <Input label="Título" name="banner-title" required value={fields.title} maxLength={bannerLimits.title} error={errors.title}
-          placeholder="Uma chamada para sua vitrine" onChange={(event) => onChange('title', event.target.value)} />
+          placeholder="Uma chamada para sua vitrine" onChange={(event) => onChange('title', event.target.value, true)} />
         <Textarea label="Subtítulo" name="banner-subtitle" rows={3} value={fields.subtitle} maxLength={bannerLimits.subtitle} error={errors.subtitle}
-          placeholder="Complemente a mensagem do banner" onChange={(event) => onChange('subtitle', event.target.value)} />
+          placeholder="Complemente a mensagem do banner" onChange={(event) => onChange('subtitle', event.target.value, true)} />
         <div className="space-y-3 border-t border-border pt-4">
           <h4 className="text-h6">Botão de ação</h4>
           <Input label="Texto do botão" name="banner-buttonLabel" maxLength={bannerLimits.buttonLabel} value={fields.buttonLabel}
-            error={errors.buttonLabel} onChange={(event) => onChange('buttonLabel', event.target.value)} />
-          <Input label="Destino do botão" name="banner-destination" maxLength={bannerLimits.destination} value={fields.destination}
-            placeholder="/servicos ou https://…" hint="Deixe vazio para ocultar o botão." error={errors.destination}
-            autoCapitalize="none" spellCheck={false} onChange={(event) => onChange('destination', event.target.value)} />
+            error={errors.buttonLabel} onChange={(event) => onChange('buttonLabel', event.target.value, true)} />
+          <BannerDestinationPicker destination={fields.destination} whatsapp={whatsapp} settingsLoading={settingsLoading}
+            catalogEnabled={catalogEnabled} error={errors.destination} onChange={(value, grouped) => onChange('destination', value, grouped)} />
         </div>
       </TabsContent>
       <TabsContent value="appearance" className="space-y-5">
@@ -59,6 +65,17 @@ export function BannerProperties({ fields, errors, tab, onTabChange, onChange, o
             <ImagePlus aria-hidden="true" /> {fields.image ? 'Substituir ou remover foto' : 'Adicionar foto'}
           </Button>
         </div>
+        {!fields.image && <div className="space-y-2 border-t border-border pt-4">
+          <h4 className="text-h6">Fundo do banner</h4>
+          <div role="group" aria-label="Fundo do banner" className="grid grid-cols-3 gap-1.5">
+            {bannerBackgrounds.map(({ value, label }) => <Button key={value} variant="outline" aria-pressed={fields.background === value}
+              className={cn('min-h-15 flex-col gap-1 px-1 text-caption', fields.background === value && 'border-interactive-border bg-muted text-interactive ring-1 ring-interactive-border')}
+              onClick={() => onChange('background', value)}>
+              <span aria-hidden="true" data-background={value} className="banner-swatch h-5 w-10 rounded-sm border border-border" />{label}
+            </Button>)}
+          </div>
+          {errors.background && <p role="alert" className="text-body-sm text-destructive-text">{errors.background}</p>}
+        </div>}
         <div className="space-y-2 border-t border-border pt-4">
           <h4 className="text-h6">Posição do conteúdo</h4>
           <div role="group" aria-label="Posição do conteúdo" className="grid grid-cols-3 gap-1">
@@ -72,7 +89,7 @@ export function BannerProperties({ fields, errors, tab, onTabChange, onChange, o
         <label className="grid gap-1.5 text-label font-semibold">
           <span className="flex items-center justify-between gap-2">Intensidade do gradiente <span className="tabular-nums text-interactive">{fields.overlay}%</span></span>
           <input name="banner-overlay" type="range" min={0} max={100} step={1} value={fields.overlay} className="min-h-11 w-full accent-primary"
-            onChange={(event) => onChange('overlay', Number(event.target.value))} />
+            onChange={(event) => onChange('overlay', Number(event.target.value), true)} />
         </label>
         <p className="text-caption text-muted-foreground">A área atrás do texto mantém contraste para facilitar a leitura.</p>
       </TabsContent>
@@ -82,11 +99,11 @@ export function BannerProperties({ fields, errors, tab, onTabChange, onChange, o
           <p className="text-body-sm">Horário de São Paulo (Brasília). O banner fica visível a partir do início e sai da vitrine ao terminar o período.</p>
         </div>
         <Input label="Início da publicação" name="banner-startsAt" type="datetime-local" step={60} value={fields.startsAt}
-          error={errors.startsAt} onChange={(event) => onChange('startsAt', event.target.value)} />
+          error={errors.startsAt} onChange={(event) => onChange('startsAt', event.target.value, true)} />
         <Input label="Término da publicação" name="banner-endsAt" type="datetime-local" step={60} value={fields.endsAt}
-          error={errors.endsAt} onChange={(event) => onChange('endsAt', event.target.value)} />
+          error={errors.endsAt} onChange={(event) => onChange('endsAt', event.target.value, true)} />
         <p className="text-body-sm text-muted-foreground">Preencha as duas datas para agendar ou deixe ambas vazias para exibição contínua.</p>
-        {(fields.startsAt || fields.endsAt) && <Button variant="outline" className="w-full" onClick={() => { onChange('startsAt', ''); onChange('endsAt', '') }}>Limpar agendamento</Button>}
+        {(fields.startsAt || fields.endsAt) && <Button variant="outline" className="w-full" onClick={() => onPatch({ startsAt: '', endsAt: '' })}>Limpar agendamento</Button>}
       </TabsContent>
     </fieldset>
   </Tabs>

@@ -52,10 +52,11 @@ export async function saveBanner(
   const all = previous ? [] : await listBanners(db)
   const maxOrder = all.reduce((max, item) => Math.max(max, item.order ?? 0), -1)
   const order = Math.min(Number.MAX_SAFE_INTEGER, maxOrder + 1)
-  const { image, destination, startsAt, endsAt, ...content } = fields
+  const { image, destination, startsAt, endsAt, background, ...content } = fields
   const values = {
     ...content, title: content.title.trim(), subtitle: content.subtitle.trim(),
     buttonLabel: content.buttonLabel.trim(), status, active: status === 'PUBLISHED',
+    ...(background !== 'classic' ? { background } : {}),
     ...(image ? { image } : {}),
     ...(destination.trim() ? { destination: destination.trim() } : {}),
     ...(startsAt && endsAt ? {
@@ -73,6 +74,7 @@ export async function saveBanner(
     transaction.update(ref, {
       ...values, image: values.image ?? deleteField(), destination: values.destination ?? deleteField(),
       startsAt: values.startsAt ?? deleteField(), endsAt: values.endsAt ?? deleteField(),
+      ...(previous.background && !values.background ? { background: deleteField() } : {}),
     })
   })
   return ref.id

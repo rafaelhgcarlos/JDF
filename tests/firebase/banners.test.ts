@@ -76,9 +76,22 @@ it('rejeita gravações diretas de destinos indevidos, aparência inválida e in
   }
   await assertFails(setDoc(ref, newContent({ title: 'Fictício', overlay: 101 })))
   await assertFails(setDoc(ref, newContent({ title: 'Fictício', alignment: 'top' })))
+  await assertFails(setDoc(ref, newContent({ title: 'Fictício', background: 'rgb(0,0,0)' })))
   await assertFails(setDoc(ref, newContent({ title: 'Fictício', startsAt: Timestamp.now() })))
   await assertSucceeds(setDoc(ref, newContent({ title: 'Fictício', destination: 'https://example.test/campanha', alignment: 'center', overlay: 65 })))
   await assertFails(updateDoc(ref, { destination: '/admin/login', updatedAt: serverTimestamp() }))
+})
+
+it('persiste o fundo do modelo e restaura o padrão compatível ao escolher o fundo clássico', async () => {
+  await suite.seedAdmin()
+  const db = adminDb()
+  const id = await saveBanner({ ...fields, background: 'promotion' }, 'DRAFT', undefined, db)
+  const banner = (await getBanner(id, db))!
+  expect(banner.background).toBe('promotion')
+  await saveBanner({ ...bannerFields(banner), background: 'classic' }, 'DRAFT', banner, db)
+  const restored = (await getBanner(id, db))!
+  expect(restored.background).toBeUndefined()
+  expect(bannerFields(restored).background).toBe('classic')
 })
 
 it('permite arquivar um banner legado cujo destino anterior deixou de ser aceito', async () => {

@@ -190,12 +190,13 @@ service cloud.firestore {
     }
 
     function validBanner(data) {
-      return canWriteContent(data, ['title'], ['subtitle', 'image', 'destination', 'order', 'startsAt', 'endsAt', 'buttonLabel', 'alignment', 'overlay'])
+      return canWriteContent(data, ['title'], ['subtitle', 'image', 'destination', 'order', 'startsAt', 'endsAt', 'buttonLabel', 'alignment', 'overlay', 'background'])
         && nonEmptyText(data.title, 120) && optionalText(data, 'subtitle', 500) && optionalImage(data, 'image')
         && (!('destination' in data) || validDestination(data.destination)
           || (resource != null && data.destination == resource.data.get('destination', '')))
         && optionalText(data, 'buttonLabel', 40)
         && data.get('alignment', 'left') in ['left', 'center', 'right']
+        && data.get('background', 'classic') in ['classic', 'institutional', 'promotion', 'services', 'products']
         && data.get('overlay', 75) is int && data.get('overlay', 75) >= 0 && data.get('overlay', 75) <= 100
         && validNonNegativeInt(data.get('order', 0))
         && (!data.keys().hasAny(['startsAt', 'endsAt']) || validInterval(data));

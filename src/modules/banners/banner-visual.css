@@ -18,6 +18,50 @@
   --banner-edge: calc(.76 + var(--banner-intensity) * .24);
 }
 
+.banner-artwork[data-background="institutional"],
+.banner-swatch[data-background="institutional"] {
+  background: var(--brand-gradient-blue);
+}
+
+.banner-artwork[data-background="promotion"],
+.banner-swatch[data-background="promotion"] {
+  background: linear-gradient(128deg, var(--brand-orange-end) 0%, var(--brand-orange-start) 22%, #263063 22%, #081a36 76%, var(--brand-orange-end) 76%, var(--brand-yellow-start) 100%);
+}
+
+.banner-artwork[data-background="services"],
+.banner-swatch[data-background="services"] {
+  background: repeating-linear-gradient(132deg, transparent 0 18px, rgb(166 199 231 / 9%) 18px 19px, transparent 19px 38px),
+    linear-gradient(125deg, #081a36 28%, var(--brand-blue-end) 62%, var(--brand-blue-start));
+}
+
+.banner-artwork[data-background="products"],
+.banner-swatch[data-background="products"] {
+  background: linear-gradient(115deg, var(--brand-blue-start) 0%, var(--brand-blue-start) 29%, var(--brand-yellow-start) 29%, var(--brand-orange-start) 32%, var(--brand-blue-end) 32%, #081a36 100%);
+}
+
+.banner-swatch[data-background="classic"] {
+  background: linear-gradient(130deg, #263063, #436d90);
+}
+
+.banner-mark {
+  position: absolute;
+  inset-inline-end: 9%;
+  top: 8%;
+  width: 27%;
+  height: 84%;
+  object-fit: contain;
+  z-index: -1;
+}
+
+.banner-artwork[data-alignment="right"] .banner-mark {
+  inset-inline-end: auto;
+  inset-inline-start: 9%;
+}
+
+.banner-artwork[data-alignment="center"] .banner-mark {
+  opacity: .3;
+}
+
 .banner-photo, .banner-gradient {
   position: absolute;
   inset: 0;
@@ -108,6 +152,29 @@
   flex-shrink: 0;
 }
 
+.banner-edit-target {
+  position: relative;
+  text-align: inherit;
+  overflow-wrap: anywhere;
+}
+
+button.banner-title.banner-edit-target,
+button.banner-subtitle.banner-edit-target {
+  padding: 0;
+  text-shadow: inherit;
+  border-radius: .15em;
+}
+
+.banner-edit-target:hover {
+  outline: 1px dashed rgb(255 255 255 / 85%);
+  outline-offset: 4px;
+}
+
+.banner-edit-target:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
 @container (max-width: 480px) {
   .banner-artwork[data-device="auto"] {
     aspect-ratio: 4 / 5;
@@ -118,6 +185,15 @@
   .banner-artwork[data-device="auto"] .banner-copy {
     width: 100%;
     gap: 3cqi;
+  }
+
+  .banner-artwork[data-device="auto"] .banner-mark {
+    inset-inline-start: auto;
+    inset-inline-end: 11%;
+    top: 8%;
+    width: 38%;
+    height: 43%;
+    opacity: 1;
   }
 
   .banner-artwork[data-device="auto"] .banner-gradient {
@@ -152,6 +228,11 @@
 
 .banner-workspace {
   background-color: var(--muted);
-  background-image: radial-gradient(var(--border) 0.75px, transparent 0.75px);
-  background-size: 16px 16px;
+  background-image: radial-gradient(color-mix(in srgb, var(--muted-foreground) 28%, transparent) .8px, transparent .8px);
+  background-size: 18px 18px;
+}
+
+body:has([data-banner-fullscreen][data-state="open"]) [data-sonner-toaster] {
+  visibility: hidden;
+  pointer-events: none;
 }

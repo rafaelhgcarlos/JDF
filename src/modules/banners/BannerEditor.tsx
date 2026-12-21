@@ -1,19 +1,20 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ChevronRight, Globe, SlidersHorizontal } from 'lucide-react'
+import { ChevronRight, Globe, Redo2, SlidersHorizontal, Undo2 } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useAdminAuth } from '@/modules/admin-auth/admin-auth-context'
 import { useUnsavedChanges } from '@/modules/admin-panel/unsaved-changes'
+import { readSettings } from '@/modules/company-settings/settings-store'
 import { adminToken, sendImage } from '@/shared/images/image-client'
-import { Button } from '@/shared/ui/button'
+import { Button, IconButton } from '@/shared/ui/button'
 import { buttonVariants } from '@/shared/ui/button-variants'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from '@/shared/ui/alert-dialog'
 import { ErrorState, LoadingState } from '@/shared/ui/feedback'
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
-import type { ContentStatus } from '@/types/firebase'
+import type { ContentStatus, PublicSettingsDocument } from '@/types/firebase'
 import { BannerStatus } from './BannerStatus'
-import { BannerDevicePicker, BannerPreviewCanvas } from './BannerVisual'
+import { BannerDevicePicker } from './BannerVisual'
 import type { BannerDevice } from './BannerVisual'
 import { BannerProperties, propertyTabFor } from './BannerProperties'
 import type { PropertyTab } from './BannerProperties'
@@ -21,6 +22,12 @@ import { bannerFields, bannerState, validateBanner } from './banner-model'
 import type { Banner, BannerErrors, BannerFields } from './banner-model'
 import { BannerSaveError, getBanner, saveBanner } from './banner-store'
 import { useBannerClock } from './use-banner-clock'
+import { bannerHistoryReducer, createBannerHistory } from './banner-history'
+import { applyBannerTemplate, bannerTemplates } from './banner-templates'
+import type { BannerTemplate } from './banner-templates'
+import { BannerTemplatePicker } from './BannerTemplatePicker'
+import { BannerEditingCanvas } from './BannerEditingCanvas'
+import { BannerFullscreenPreview } from './BannerFullscreenPreview'
 
 const base = '/admin/banners'
 const ImageUploader = lazy(() => import('@/shared/ui/image-uploader').then(({ ImageUploader }) => ({ default: ImageUploader })))
@@ -28,7 +35,8 @@ const ImageUploader = lazy(() => import('@/shared/ui/image-uploader').then(({ Im
 function BannerEditor({ banner }: { banner?: Banner }) {
   const { state } = useAdminAuth()
   const navigate = useNavigate()
-  const [fields, setFields] = useState(() => bannerFields(banner))
+  const [history, dispatch] = useReducer(bannerHistoryReducer, banner, (initial) => createBannerHistory(bannerFields(initial)))
+  const fields = history.current
   const [baseline, setBaseline] = useState(fields)
   const [errors, setErrors] = useState<BannerErrors>({})
   const [failure, setFailure] = useState('')
@@ -40,13 +48,27 @@ function BannerEditor({ banner }: { banner?: Banner }) {
   const [propertiesOpen, setPropertiesOpen] = useState(false)
   const [imageOpen, setImageOpen] = useState(false)
   const [imageBusy, setImageBusy] = useState(false)
-  const imageTrigger = useRef<HTMLButtonElement | null>(null)
+  const [initialFile, setInitialFile] = useState<File>()
+  const imageTrigger = useRef<HTMLElement | null>(null)
   const propertyTrigger = useRef<HTMLButtonElement>(null)
+  const [settings, setSettings] = useState<PublicSettingsDocument | null | undefined>(undefined)
+  const [modelsOpen, setModelsOpen] = useState(!banner)
+  const [pendingTemplate, setPendingTemplate] = useState<BannerTemplate | null>(null)
+  const [fullscreenOpen, setFullscreenOpen] = useState(false)
   const clockBanners = useMemo(() => banner ? [banner] : [], [banner])
   const now = useBannerClock(clockBanners)
   const dirty = JSON.stringify(fields) !== JSON.stringify(baseline)
   const published = banner?.status === 'PUBLISHED'
   const metadata = fields.image ? { ...fields.image, fileId: fields.image.id } : null
+  const disabled = saving !== null || imageBusy
+  const catalogEnabled = settings?.catalogEnabled === true
+  const templates = useMemo(() => bannerTemplates(catalogEnabled), [catalogEnabled])
+
+  useEffect(() => {
+    let active = true
+    void readSettings(true).then((value) => { if (active) setSettings(value) }, () => { if (active) setSettings(null) })
+    return () => { active = false }
+  }, [])
 
   useEffect(() => {
     const desktop = window.matchMedia?.('(min-width: 1280px)')
@@ -60,23 +82,73 @@ function BannerEditor({ banner }: { banner?: Banner }) {
 
   useUnsavedChanges(dirty || imageBusy)
 
-  function change<K extends keyof BannerFields>(field: K, value: BannerFields[K]) {
-    setFields((current) => ({ ...current, [field]: value }))
-    setErrors((current) => ({ ...current, [field]: undefined }))
+  function changePatch(patch: Partial<BannerFields>, group?: keyof BannerFields) {
+    dispatch({ type: 'change', patch, group })
+    setErrors((current) => {
+      const next = { ...current }
+      for (const field of Object.keys(patch) as (keyof BannerFields)[]) delete next[field]
+      return next
+    })
     setFailure('')
   }
 
-  function openImage(trigger: HTMLButtonElement) {
+  function change<K extends keyof BannerFields>(field: K, value: BannerFields[K], grouped = false) {
+    changePatch({ [field]: value }, grouped ? field : undefined)
+  }
+
+  const editHistory = useCallback((type: 'undo' | 'redo') => {
+    dispatch({ type })
+    setErrors({})
+    setFailure('')
+  }, [])
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (disabled || imageOpen || modelsOpen || confirmDraft || pendingTemplate || fullscreenOpen
+        || event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey)) return
+      if (event.target instanceof HTMLElement && event.target.closest('[role="alertdialog"]')) return
+      const key = event.key.toLowerCase()
+      if (key !== 'z' && key !== 'y') return
+      event.preventDefault()
+      editHistory(key === 'y' || event.shiftKey ? 'redo' : 'undo')
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [confirmDraft, disabled, editHistory, fullscreenOpen, imageOpen, modelsOpen, pendingTemplate])
+
+  function selectTemplate(template: BannerTemplate) {
+    const next = applyBannerTemplate(fields, template)
+    if (JSON.stringify(next) !== JSON.stringify(fields) && JSON.stringify(fields) !== JSON.stringify(bannerFields())) {
+      setPendingTemplate(template)
+      return
+    }
+    applyTemplate(template)
+  }
+
+  function applyTemplate(template: BannerTemplate) {
+    changePatch(applyBannerTemplate(fields, template))
+    setPendingTemplate(null)
+    setModelsOpen(false)
+    setTab('content')
+  }
+
+  function openImage(trigger: HTMLElement, file?: File) {
     imageTrigger.current = trigger
+    setInitialFile(file)
     setImageOpen(true)
   }
 
-  function focusInvalid(field: keyof BannerFields) {
+  function focusField(field: keyof BannerFields) {
     setTab(propertyTabFor(field))
     if (!window.matchMedia?.('(min-width: 1280px)').matches) setPropertiesOpen(true)
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const inputs = document.querySelectorAll<HTMLElement>('[name="banner-' + field + '"]')
-      Array.from(inputs).find((input) => input.getClientRects().length > 0)?.focus()
+      const target = Array.from(inputs).find((input) => input.getClientRects().length > 0)
+      if (target) target.focus()
+      else if (field === 'destination') {
+        const choices = document.querySelectorAll<HTMLElement>('[name="banner-destination-choice"]')
+        Array.from(choices).find((input) => input.getClientRects().length > 0)?.focus()
+      }
     }))
   }
 
@@ -87,7 +159,7 @@ function BannerEditor({ banner }: { banner?: Banner }) {
     const first = Object.keys(validation)[0] as keyof BannerFields | undefined
     if (first) {
       setFailure('Revise os campos indicados nas propriedades.')
-      focusInvalid(first)
+      focusField(first)
       return
     }
     pending.current = true
@@ -107,43 +179,57 @@ function BannerEditor({ banner }: { banner?: Banner }) {
   }
 
   const properties = <BannerProperties fields={fields} errors={errors} tab={tab} onTabChange={setTab}
-    onChange={change} onImage={openImage} disabled={saving !== null || imageBusy} />
+    onChange={change} onPatch={changePatch} onFinishEdit={() => dispatch({ type: 'finish' })}
+    onImage={openImage} disabled={disabled} whatsapp={settings?.whatsapp} settingsLoading={settings === undefined} catalogEnabled={catalogEnabled} />
+  const historyControls = <div role="group" aria-label="Histórico de edição" className="flex rounded-control border border-border bg-surface">
+    <IconButton label="Desfazer alteração" title="Desfazer (Ctrl+Z)" aria-keyshortcuts="Control+Z Meta+Z" disabled={disabled || !history.past.length}
+      onClick={() => editHistory('undo')}><Undo2 aria-hidden="true" /></IconButton>
+    <IconButton label="Refazer alteração" title="Refazer (Ctrl+Shift+Z)" aria-keyshortcuts="Control+Shift+Z Meta+Shift+Z Control+Y" disabled={disabled || !history.future.length}
+      onClick={() => editHistory('redo')}><Redo2 aria-hidden="true" /></IconButton>
+  </div>
 
   return <section aria-labelledby="banner-editor-title" className="space-y-4">
-    <div className="space-y-1">
-      <nav aria-label="Localização no painel" className="flex min-h-9 min-w-0 items-center gap-2 text-caption text-muted-foreground">
+    <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
+      <nav aria-label="Localização no painel" className="flex min-h-9 min-w-0 items-center gap-2 text-caption text-muted-foreground sm:col-span-2">
         <Link to={base} className="inline-flex min-h-9 shrink-0 items-center rounded-control px-1 font-semibold hover:text-interactive hover:underline">Banners</Link>
         <ChevronRight aria-hidden="true" className="size-3.5 shrink-0" />
         <span aria-current="page" className="truncate">{banner?.title ?? 'Novo banner'}</span>
       </nav>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 max-sm:col-span-2 max-sm:row-start-2">
         <h2 id="banner-editor-title" className="text-h2">{banner ? 'Editar banner' : 'Novo banner'}</h2>
         <BannerStatus state={banner ? bannerState(banner, now) : 'draft'} />
       </div>
+      <div className="flex flex-wrap items-center gap-2 max-sm:col-start-2 max-sm:row-start-1">
+        {historyControls}
+        <BannerTemplatePicker open={modelsOpen} onOpenChange={setModelsOpen} templates={templates} disabled={disabled} onSelect={selectTemplate} />
+      </div>
     </div>
 
-    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(300px,340px)]">
+    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,380px)]">
       <section aria-label="Prévia em tempo real" className="min-w-0 overflow-hidden rounded-panel border border-border bg-surface shadow-raised xl:sticky xl:top-26">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:px-4">
-          <div className="max-sm:w-full">
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3 py-2 sm:flex sm:flex-wrap sm:justify-between sm:px-4 sm:py-3">
+          <div className="min-w-0 max-sm:col-start-1 max-sm:row-start-1">
             <h3 className="text-h5">Prévia da vitrine</h3>
             <p className="hidden text-caption text-muted-foreground sm:block">Atualizada ao editar</p>
           </div>
+          <div className="max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end sm:order-last"><BannerFullscreenPreview banner={fields} device={device} onDeviceChange={setDevice} open={fullscreenOpen} onOpenChange={setFullscreenOpen} /></div>
           <Sheet open={propertiesOpen} onOpenChange={setPropertiesOpen}>
-            <SheetTrigger asChild><Button ref={propertyTrigger} variant="outline" size="sm" className="gap-1.5 px-2 text-caption max-sm:order-last xl:hidden"
+            <SheetTrigger asChild><Button ref={propertyTrigger} variant="outline" size="sm" className="gap-1.5 px-2 text-caption max-sm:col-start-2 max-sm:row-start-2 xl:hidden"
               aria-label="Propriedades do banner" disabled={saving !== null}><SlidersHorizontal aria-hidden="true" /> Propriedades</Button></SheetTrigger>
             <SheetContent side="bottom" className="max-h-[min(74dvh,calc(100dvh-1rem))] xl:hidden">
-              <SheetTitle>Propriedades</SheetTitle>
-              <SheetDescription className="mb-4">Edite o conteúdo, a aparência e a publicação.</SheetDescription>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 pe-9">
+                <SheetTitle className="pe-0">Propriedades</SheetTitle>
+                {historyControls}
+              </div>
+              <SheetDescription className="sr-only">Edite o conteúdo, a aparência e a publicação.</SheetDescription>
               {properties}
               {failure && <p role="alert" className="mt-3 text-body-sm text-destructive-text">{failure}</p>}
               <Button variant="outline" className="mt-5 w-full" onClick={() => setPropertiesOpen(false)}>Ver prévia</Button>
             </SheetContent>
           </Sheet>
-          <BannerDevicePicker device={device} onChange={setDevice} />
+          <div className="max-sm:col-start-1 max-sm:row-start-2"><BannerDevicePicker device={device} onChange={setDevice} /></div>
         </div>
-        <BannerPreviewCanvas banner={fields} device={device} />
-        <div className="border-t border-border px-3 py-2 text-caption text-muted-foreground sm:px-4">A fotografia se adapta ao formato de cada tela.</div>
+        <BannerEditingCanvas banner={fields} device={device} onEditText={focusField} onImage={openImage} disabled={disabled} />
       </section>
 
       <aside aria-label="Propriedades" className="hidden min-w-0 rounded-panel border border-border bg-surface p-4 shadow-raised xl:block">
@@ -178,7 +264,18 @@ function BannerEditor({ banner }: { banner?: Banner }) {
       </AlertDialogContent>
     </AlertDialog>
 
-    <Sheet open={imageOpen} onOpenChange={(open) => { if (!open && !imageBusy) setImageOpen(false) }}>
+    <AlertDialog open={pendingTemplate !== null} onOpenChange={(open) => { if (!open) setPendingTemplate(null) }}>
+      <AlertDialogContent>
+        <AlertDialogTitle>Aplicar modelo {pendingTemplate?.label}?</AlertDialogTitle>
+        <AlertDialogDescription>Os textos, o destino e a aparência serão substituídos. A foto e o agendamento atuais serão preservados.</AlertDialogDescription>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <Button onClick={() => { if (pendingTemplate) applyTemplate(pendingTemplate) }}>Aplicar modelo</Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+
+    <Sheet open={imageOpen} onOpenChange={(open) => { if (!open && !imageBusy) { setImageOpen(false); setInitialFile(undefined) } }}>
       <SheetContent className="sm:max-w-xl" onCloseAutoFocus={(event) => {
         event.preventDefault()
         const target = imageTrigger.current?.isConnected ? imageTrigger.current : propertyTrigger.current
@@ -187,7 +284,7 @@ function BannerEditor({ banner }: { banner?: Banner }) {
         <SheetTitle>{fields.image ? 'Editar fotografia' : 'Adicionar fotografia'}</SheetTitle>
         <SheetDescription className="mb-4">Recorte a fotografia panorâmica e informe o texto alternativo.</SheetDescription>
         <Suspense fallback={<LoadingState title="Preparando envio de imagens…" />}>
-          <ImageUploader value={metadata} aspect={5 / 2} onBusyChange={setImageBusy}
+          <ImageUploader value={metadata} initialFile={initialFile} aspect={5 / 2} onBusyChange={setImageBusy}
             onRemove={async () => change('image', null)}
             onUpload={async (file, alt, progress) => {
               if (state.kind !== 'authorized') throw new Error('Entre novamente com sua conta administrativa.')
@@ -199,6 +296,7 @@ function BannerEditor({ banner }: { banner?: Banner }) {
               const { fileId, ...image } = result
               change('image', { ...image, id: fileId })
               setImageOpen(false)
+              setInitialFile(undefined)
             }} />
         </Suspense>
       </SheetContent>

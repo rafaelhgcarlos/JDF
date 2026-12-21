@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react'
 import { ArrowUpRight, ChevronLeft, ChevronRight, Monitor, Smartphone } from 'lucide-react'
+import lightning from '@/assets/brand/jdf-lightning-isolated.webp'
 import { Button, IconButton } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 import { safeBannerDestination } from './banner-model'
-import type { BannerContent } from './banner-model'
+import type { BannerContent, BannerTextField } from './banner-model'
 import './banner-visual.css'
 
 export type BannerDevice = 'desktop' | 'mobile'
@@ -13,23 +14,34 @@ type BannerVisualProps = {
   preview?: boolean
   device?: 'desktop' | 'auto'
   thumbnail?: boolean
+  onEditText?: (field: BannerTextField) => void
 }
 
-export function BannerVisual({ banner, preview = false, device = 'auto', thumbnail = false }: BannerVisualProps) {
+export function BannerVisual({ banner, preview = false, device = 'auto', thumbnail = false, onEditText }: BannerVisualProps) {
   const destination = safeBannerDestination(banner.destination.trim())
   const label = banner.buttonLabel.trim() || 'Saiba mais'
   const buttonClass = 'banner-cta bg-primary text-primary-foreground'
+  const title = banner.title.trim() || 'Título do banner'
   return <div className="banner-container">
     <div className="banner-artwork" data-device={device} data-alignment={banner.alignment} data-thumbnail={thumbnail || undefined}
+      data-background={banner.background}
       style={{ '--banner-intensity': Math.max(0, Math.min(100, banner.overlay)) / 100 } as CSSProperties}>
       {banner.image && <img className="banner-photo" src={banner.image.url} alt={thumbnail ? '' : banner.image.alt}
         width={banner.image.width} height={banner.image.height} />}
       <div className="banner-gradient" aria-hidden="true" />
+      {!banner.image && banner.background === 'institutional' && <img className="banner-mark" src={lightning} alt="" width={188} height={443} />}
       <div className="banner-copy">
-        {preview ? <p className="banner-title">{banner.title.trim() || 'Título do banner'}</p> : <h2 className="banner-title">{banner.title.trim()}</h2>}
-        {(banner.subtitle.trim() || (preview && !banner.title.trim())) && <p className="banner-subtitle">{banner.subtitle.trim() || 'Adicione uma mensagem para sua vitrine.'}</p>}
+        {preview ? onEditText
+          ? <button type="button" className="banner-title banner-edit-target" aria-label="Editar título na prévia" onClick={() => onEditText('title')}>{title}</button>
+          : <p className="banner-title">{title}</p>
+          : <h2 className="banner-title">{banner.title.trim()}</h2>}
+        {onEditText && preview
+          ? <button type="button" className="banner-subtitle banner-edit-target" aria-label="Editar subtítulo na prévia" onClick={() => onEditText('subtitle')}>{banner.subtitle.trim() || 'Adicionar subtítulo'}</button>
+          : (banner.subtitle.trim() || (preview && !banner.title.trim())) && <p className="banner-subtitle">{banner.subtitle.trim() || 'Adicione uma mensagem para sua vitrine.'}</p>}
         {destination && (preview
-          ? <span className={buttonClass}>{label} <ArrowUpRight aria-hidden="true" /></span>
+          ? onEditText
+            ? <button type="button" className={cn(buttonClass, 'banner-edit-target')} aria-label="Editar texto do botão na prévia" onClick={() => onEditText('buttonLabel')}>{label} <ArrowUpRight aria-hidden="true" /></button>
+            : <span className={buttonClass}>{label} <ArrowUpRight aria-hidden="true" /></span>
           : <a href={destination} className={cn(buttonClass, 'hover:bg-primary-hover focus-visible:outline-accent')}>{label} <ArrowUpRight aria-hidden="true" /></a>)}
       </div>
     </div>
@@ -45,14 +57,18 @@ export function BannerDevicePicker({ device, onChange }: { device: BannerDevice;
   </div>
 }
 
-export function BannerPreviewCanvas({ banner, device }: { banner: BannerContent; device: BannerDevice }) {
-  return <div className="banner-workspace grid min-w-0 place-items-center rounded-b-panel px-3 py-4 sm:px-5 sm:py-10 xl:min-h-105">
-    <div className={cn('w-full min-w-0 overflow-hidden rounded-control border border-border bg-surface shadow-overlay', device === 'mobile' ? 'max-w-[270px] sm:max-w-[360px]' : 'max-w-5xl')}>
+export function BannerPreviewCanvas({ banner, device, expanded = false, onEditText }: {
+  banner: BannerContent; device: BannerDevice; expanded?: boolean; onEditText?: (field: BannerTextField) => void
+}) {
+  return <div className={cn('banner-workspace grid min-w-0 place-items-center px-3 py-3 sm:px-5 sm:py-10 xl:min-h-105',
+    expanded ? 'flex-1 rounded-panel' : 'rounded-b-panel')}>
+    <div className={cn('w-full min-w-0 overflow-hidden rounded-control border border-border bg-surface shadow-overlay',
+      device === 'mobile' ? (expanded ? 'max-w-[390px]' : 'max-w-[250px] sm:max-w-[360px]') : (expanded ? 'max-w-7xl' : 'max-w-5xl'))}>
       <div className="flex min-h-8 items-center justify-between gap-2 border-b border-border px-3 text-caption text-muted-foreground">
         <span>Página inicial</span>
         <span>{device === 'desktop' ? 'Panorâmico' : 'Vertical'}</span>
       </div>
-      <BannerVisual banner={banner} preview device={device === 'desktop' ? 'desktop' : 'auto'} />
+      <BannerVisual banner={banner} preview device={device === 'desktop' ? 'desktop' : 'auto'} onEditText={onEditText} />
     </div>
   </div>
 }

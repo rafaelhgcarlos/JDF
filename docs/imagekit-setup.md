@@ -31,6 +31,8 @@ As URLs do ImageKit são públicas para quem já as conhece. Envie apenas fotos 
 
 Em `/admin/banners`, o editor usa `POST /api/images?folder=banners&target=banner` com as mesmas verificações administrativas. A fotografia é recortada em 5:2 e enviada à pasta `/jdf/banners`. O componente compartilhado usa a mesma foto na prévia panorâmica e na vertical. A substituição e a remoção alteram a referência ao salvar o banner. Antes de excluir arquivos na biblioteca, verifique as referências existentes, inclusive de banners duplicados.
 
+Também é possível soltar uma fotografia diretamente sobre a prévia e abrir o recorte. O histórico local do editor permite recuperar a referência anterior após substituir ou remover a imagem. Os arquivos permanecem disponíveis no ImageKit até uma limpeza de referências autorizada.
+
 ## Produção
 
 No projeto Cloudflare Pages, em **Settings → Variables and Secrets → Production**, configure `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY` e o segredo `IMAGEKIT_PRIVATE_KEY`. Mantenha a chave privada fora de qualquer variável `VITE_*` e use a configuração Web do mesmo projeto Firebase. Publique as regras de Firestore da versão no projeto correspondente. O Pages compila `functions/` na raiz do repositório e serve `dist/` como saída do build. Mantenha Preview sem os bindings reais. A rota visual da demonstração é exclusiva do Vite em desenvolvimento. [Bindings do Cloudflare Pages](https://developers.cloudflare.com/pages/functions/bindings/) · [Autenticação REST do Firestore](https://firebase.google.com/docs/firestore/use-rest-api)

@@ -1,5 +1,5 @@
 import type { Timestamp } from 'firebase/firestore'
-import type { BannerAlignment, BannerDocument, PublicImage } from '@/types/firebase'
+import type { BannerAlignment, BannerBackground, BannerDocument, PublicImage } from '@/types/firebase'
 import { safeHttps } from '@/modules/company-settings/settings-links'
 
 export type Banner = BannerDocument & { id: string }
@@ -11,14 +11,23 @@ export type BannerFields = {
   image: PublicImage | null
   alignment: BannerAlignment
   overlay: number
+  background: BannerBackground
   startsAt: string
   endsAt: string
 }
-export type BannerContent = Pick<BannerFields, 'title' | 'subtitle' | 'destination' | 'buttonLabel' | 'image' | 'alignment' | 'overlay'>
+export type BannerContent = Pick<BannerFields, 'title' | 'subtitle' | 'destination' | 'buttonLabel' | 'image' | 'alignment' | 'overlay' | 'background'>
+export type BannerTextField = 'title' | 'subtitle' | 'buttonLabel'
 export type BannerState = 'published' | 'scheduled' | 'expired' | 'draft' | 'archived'
 export const defaultButtonLabel = 'Saiba mais'
 export const defaultOverlay = 75
 export const bannerLimits = { title: 120, subtitle: 500, buttonLabel: 40, destination: 2048 }
+export const bannerBackgrounds = [
+  { value: 'classic', label: 'Azul clássico' },
+  { value: 'institutional', label: 'Institucional' },
+  { value: 'promotion', label: 'Laranja' },
+  { value: 'services', label: 'Azul profundo' },
+  { value: 'products', label: 'Azul com amarelo' },
+] as const satisfies readonly { value: BannerBackground; label: string }[]
 
 const internalDestination = /^(?:\/|\/(?:sobre|contato|portfolio|servicos|produtos|orcamento)|\/(?:servicos|produtos|categorias)\/[a-z0-9]+(?:-[a-z0-9]+)*)(?:[?#][^\s\\]*)?$/
 const externalDestination = /^https:\/\/(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z\d](?:[a-z\d-]*[a-z\d])?(?::\d{1,5})?(?:[/?#][^\s\\]*)?$/i
@@ -66,6 +75,7 @@ export function bannerContent(banner?: Partial<BannerDocument>): BannerContent {
     title: banner?.title ?? '', subtitle: banner?.subtitle ?? '', image: banner?.image ?? null,
     destination: banner?.destination ?? '', buttonLabel: banner?.buttonLabel ?? defaultButtonLabel,
     alignment: banner?.alignment ?? 'left', overlay: banner?.overlay ?? defaultOverlay,
+    background: banner?.background ?? 'classic',
   }
 }
 
@@ -103,6 +113,7 @@ export function validateBanner(fields: BannerFields): BannerErrors {
   }
   if (fields.destination.trim() && !fields.buttonLabel.trim()) errors.buttonLabel = 'Informe o texto do botão.'
   if (!['left', 'center', 'right'].includes(fields.alignment)) errors.alignment = 'Escolha a posição do conteúdo.'
+  if (!bannerBackgrounds.some(({ value }) => value === fields.background)) errors.background = 'Escolha um fundo válido.'
   if (!Number.isInteger(fields.overlay) || fields.overlay < 0 || fields.overlay > 100) errors.overlay = 'Escolha um valor entre 0 e 100.'
   if (fields.startsAt || fields.endsAt) {
     const start = parseBannerDate(fields.startsAt)
