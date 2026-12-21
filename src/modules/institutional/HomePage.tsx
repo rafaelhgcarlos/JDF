@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigationType } from 'react-router'
 import { BrandLogo } from '@/shared/ui/brand-logo'
 import { BusinessContact } from '@/modules/company-settings/BusinessContact'
 import type { SettingsValues } from '@/modules/company-settings/settings-model'
 
+const PublicBanners = lazy(() => import('@/modules/banners/PublicBanners').then(({ PublicBanners }) => ({ default: PublicBanners })))
+
 export function HomePage() {
   const heading = useRef<HTMLHeadingElement>(null)
   const navigationType = useNavigationType()
-  const [settings, setSettings] = useState<SettingsValues | null>(null)
+  const [settings, setSettings] = useState<SettingsValues | null | undefined>(undefined)
   const name = settings?.name?.trim()
 
   useEffect(() => {
@@ -15,7 +17,7 @@ export function HomePage() {
     void import('@/modules/company-settings/settings-store')
       .then(({ readSettings }) => readSettings())
       .then((data) => { if (active) setSettings(data) })
-      .catch(() => {})
+      .catch(() => { if (active) setSettings(null) })
     return () => { active = false }
   }, [])
 
@@ -38,6 +40,9 @@ export function HomePage() {
       </h1>
       <p className="mt-6 text-body-lg text-brand-muted">Crescendo junto com você!</p>
       {settings?.description && <p className="mt-4 max-w-prose whitespace-pre-line text-brand-muted wrap-anywhere">{settings.description}</p>}
+      {settings !== undefined && settings?.sections?.banners !== false && <div className="mt-6">
+        <Suspense fallback={null}><PublicBanners /></Suspense>
+      </div>}
       {settings?.catalogEnabled === true && (
         <section aria-labelledby="public-catalog" className="mt-7 grid gap-2 border-t border-brand-line pt-5">
           <h2 id="public-catalog" className="text-h4">Catálogo</h2>

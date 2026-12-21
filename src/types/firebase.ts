@@ -79,12 +79,17 @@ export type PortfolioDocument = ContentDocument & {
 
 type PublicationInterval = { startsAt: Timestamp; endsAt: Timestamp }
 
+export type BannerAlignment = 'left' | 'center' | 'right'
+
 export type BannerDocument = ContentDocument & {
   title: string
   subtitle?: string
   image?: PublicImage
   order?: number
   destination?: string
+  buttonLabel?: string
+  alignment?: BannerAlignment
+  overlay?: number
 } & (PublicationInterval | { startsAt?: never; endsAt?: never })
 
 export type PromotionDocument = ContentDocument & PublicationInterval & { productId: string; priceCents: number }

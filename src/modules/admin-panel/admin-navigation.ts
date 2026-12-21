@@ -5,6 +5,7 @@ import type { LucideIcon } from 'lucide-react'
 import { AdminHomePage } from './AdminHomePage'
 import { CompanySettingsPage } from '@/modules/company-settings/CompanySettingsPage'
 import { ServicesPage } from '@/modules/services/ServicesPage'
+import { BannersPage } from '@/modules/banners/BannersPage'
 
 type AdminModule = {
   segment: string
@@ -21,7 +22,7 @@ const modules: readonly AdminModule[] = [
   { segment: 'produtos', label: 'Produtos', icon: Package, primary: true, quickCreate: { label: 'Novo produto' } },
   { segment: 'categorias', label: 'Categorias', icon: LayoutList },
   { segment: 'portfolio', label: 'Portfólio', icon: BriefcaseBusiness, primary: true, quickCreate: { label: 'Novo trabalho realizado' } },
-  { segment: 'banners', label: 'Banners', icon: Megaphone, quickCreate: { label: 'Novo banner' } },
+  { segment: 'banners', label: 'Banners', icon: Megaphone, page: BannersPage, quickCreate: { label: 'Novo banner', path: 'novo' } },
   { segment: 'promocoes', label: 'Promoções', icon: Tags, quickCreate: { label: 'Nova promoção' } },
   { segment: 'configuracoes', label: 'Configurações', icon: Settings, page: CompanySettingsPage },
 ]

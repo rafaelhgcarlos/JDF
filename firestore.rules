@@ -98,7 +98,11 @@ service cloud.firestore {
     }
 
     function validDestination(value) {
-      return httpsUrl(value) || (text(value, 2048) && value.matches('(/|/[a-zA-Z0-9][^\\s\\\\]*)'));
+      // A porta explícita, quando presente, deve estar entre 0 e 65535.
+      return text(value, 2048) && !value.matches('.*[\\p{Cc}].*') && (
+        value.matches('https://([a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?\\.)+[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?(:([0-9]{1,4}|[0-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5]))?([/?#][^\\s\\\\]*)?')
+        || value.matches('(/|/(sobre|contato|portfolio|servicos|produtos|orcamento)|/(servicos|produtos|categorias)/[a-z0-9]+(-[a-z0-9]+)*)([?#][^\\s\\\\]*)?')
+      );
     }
 
     function validImage(image) {
@@ -186,9 +190,13 @@ service cloud.firestore {
     }
 
     function validBanner(data) {
-      return canWriteContent(data, ['title'], ['subtitle', 'image', 'destination', 'order', 'startsAt', 'endsAt'])
+      return canWriteContent(data, ['title'], ['subtitle', 'image', 'destination', 'order', 'startsAt', 'endsAt', 'buttonLabel', 'alignment', 'overlay'])
         && nonEmptyText(data.title, 120) && optionalText(data, 'subtitle', 500) && optionalImage(data, 'image')
-        && (!('destination' in data) || validDestination(data.destination))
+        && (!('destination' in data) || validDestination(data.destination)
+          || (resource != null && data.destination == resource.data.get('destination', '')))
+        && optionalText(data, 'buttonLabel', 40)
+        && data.get('alignment', 'left') in ['left', 'center', 'right']
+        && data.get('overlay', 75) is int && data.get('overlay', 75) >= 0 && data.get('overlay', 75) <= 100
         && validNonNegativeInt(data.get('order', 0))
         && (!data.keys().hasAny(['startsAt', 'endsAt']) || validInterval(data));
     }

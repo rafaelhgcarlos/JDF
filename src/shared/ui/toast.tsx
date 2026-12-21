@@ -24,19 +24,19 @@ const toastStyle: CSSProperties & Record<`--${string}`, string> = {
   fontFamily: 'var(--font-sans)',
 }
 
-export function Toast() {
+export function Toast({ position = 'bottom-right' }: { position?: 'bottom-right' | 'top-right' }) {
   const { resolvedTheme } = useTheme()
 
   return (
     <Toaster
       theme={resolvedTheme}
-      position="bottom-right"
+      position={position}
       richColors
       closeButton
       containerAriaLabel="Notificações"
       hotkey={['altKey', 'KeyN']}
-      mobileOffset={{ bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
-      offset={{ bottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
+      mobileOffset={position === 'top-right' ? { top: 'calc(4.5rem + env(safe-area-inset-top))' } : { bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+      offset={position === 'top-right' ? { top: 'calc(5.5rem + env(safe-area-inset-top))' } : { bottom: 'max(1.5rem, env(safe-area-inset-bottom))' }}
       toastOptions={{
         closeButtonAriaLabel: 'Fechar notificação',
         style: toastStyle,

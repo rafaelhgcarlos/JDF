@@ -35,7 +35,7 @@ As regras verificam o documento completo resultante da escrita e usam listas exp
 | `categories/{id}`, `brands/{id}` | `status`, `active`, `name`, `slug` | `image`, `order` |
 | `services/{id}` | `status`, `active`, `name`, `slug` | `summary`, `description`, `images`, `featured` |
 | `portfolio/{id}` | `status`, `active`, `title`, `authorized` | `serviceId`, `description`, `image`, `beforeImage`, `afterImage` |
-| `banners/{id}` | `status`, `active`, `title` | `subtitle`, `image`, `destination`, `order`, `startsAt` e `endsAt` em par |
+| `banners/{id}` | `status`, `active`, `title` | `subtitle`, `image`, `destination`, `buttonLabel`, `alignment`, `overlay`, `order`, `startsAt` e `endsAt` em par |
 | `promotions/{id}` | `status`, `active`, `productId`, `priceCents`, `startsAt`, `endsAt` | — |
 | `testimonials/{id}` | `status`, `active`, `displayName`, `text`, `authorized` | — |
 | `auditLogs/{id}` | Contrato de gravação reservado à US-032 | As regras atuais protegem a coleção contra escrita por qualquer cliente |
@@ -43,7 +43,8 @@ As regras verificam o documento completo resultante da escrita e usam listas exp
 - `status` aceita `DRAFT`, `PUBLISHED` ou `ARCHIVED`. `active`, `authorized`, `available` e `featured` são booleanos. Disponibilidade de venda é independente da visibilidade. Um produto indisponível pode continuar publicado.
 - `name`, `title` e `displayName`, quando obrigatórios, aceitam de 1 a 120 caracteres. `reference` tem até 120, `phone`, `whatsapp` e `unit` até 40, `summary`, `subtitle`, `address` e `hours` até 500, `text` do depoimento de 1 a 2.000, `description` e `specifications` até 8.000. `slug` tem até 120 caracteres, com letras minúsculas ASCII, números e hífens entre segmentos. IDs de referência são segmentos de documento, sem barras.
 - `priceCents` e `order` são inteiros não negativos dentro da faixa segura do JavaScript. Omita `priceCents` para indicar preço sob consulta. `startsAt` e `endsAt` são timestamps e início deve anteceder fim.
-- Uma imagem é um mapa com `url` HTTPS, `id` de 1 a 300 caracteres, `alt` de até 300 e `width` e `height` inteiros positivos. Os campos de URL e destino têm até 2.048 caracteres. `destination` aceita URL HTTPS ou rota local começando por `/`. `images` aceita até quatro itens, todos validados, para manter a avaliação das regras dentro do limite de expressões.
+- Uma imagem é um mapa com `url` HTTPS, `id` de 1 a 300 caracteres, `alt` de até 300 e `width` e `height` inteiros positivos. Os campos de URL e destino têm até 2.048 caracteres. Nos banners, `destination` aceita HTTPS com domínio e sem credenciais ou caminhos públicos da JDF previstos no mapa de rotas. A renderização revalida o destino. Registros legados conservam o destino na atualização até que ele seja editado. `images` aceita até quatro itens, todos validados, para manter a avaliação das regras dentro do limite de expressões.
+- Banners antigos recebem os padrões de apresentação `buttonLabel: "Saiba mais"`, `alignment: "left"` e `overlay: 75`. O texto do botão tem até 40 caracteres, o alinhamento aceita `left`, `center` ou `right` e a intensidade é um inteiro de 0 a 100. Ausência de destino oculta o botão.
 - `socialLinks` aceita somente `instagram` e `facebook` com URL HTTPS ou string vazia. `mapUrl` segue a mesma restrição. `sections` aceita `banners`, `services`, `portfolio`, `testimonials` e `contact` como chaves booleanas. Campos ainda não confirmados de `settings/public` podem ficar ausentes ou vazios quando textuais.
 - O painel mantém `hours` e `address` como strings. A edição semanal grava uma linha por dia informado, como `Segunda-feira: 08:00 às 18:00 (intervalo de 12:00 às 13:00)` ou `Domingo: Fechado`. A edição estruturada de endereço grava cada componente informado em uma linha rotulada, como `Cidade: Cidade fictícia`. Registros em texto livre continuam editáveis até que o administrador opte pela edição estruturada.
 - `authorized` é o indicador público de consentimento. Guarde comprovantes, contatos pessoais e anotações internas em ambiente confiável. Para retirar o acesso ao portfólio ou depoimento, atualize `authorized` para `false`, arquive ou desative o item.
@@ -55,6 +56,10 @@ Ao gravar um serviço, o painel reserva o slug em `serviceSlugs/{slug}` na mesma
 O painel consulta também os serviços anteriores sem reserva e registra o vínculo na primeira edição. Em bases com registros legados, verifique duplicidades e reserve os slugs existentes antes de habilitar outros gravadores administrativos.
 
 O editor salva a formatação como Markdown no campo `description`. A listagem administrativa carrega os serviços para aplicar a busca por nome e slug, os filtros e a paginação no navegador.
+
+O painel de banners utiliza transações para editar e reordenar registros, verificando `updatedAt` para detectar alterações concorrentes. A duplicação cria um rascunho independente, reutilizando a referência de imagem e limpando o agendamento. A ordem ausente em documentos legados equivale a zero e os empates são resolvidos pela data de criação e pelo ID.
+
+O editor converte datas civis no fuso `America/Sao_Paulo` em timestamps. A programação inclui o instante inicial e exclui o final. A vitrine consulta banners publicados e ativos em páginas de até 50 e aplica o período de exibição, mantendo o banner institucional padrão quando não há itens elegíveis e a seção está ativa. Os banners programados são conteúdo público desde a publicação no Firestore.
 
 ## Consultas e índices
 
@@ -112,4 +117,4 @@ npm exec -- firebase deploy --only firestore:rules,firestore:indexes --project I
 ## Limites de responsabilidade
 
 - O SDK de servidor e o Console acessam o Firestore por IAM e podem ignorar as Security Rules. Aplique os mesmos contratos em importações e gravações administrativas confiáveis. Um documento fora do contrato inserido por IAM com marcadores públicos válidos pode aparecer em consultas públicas. Revise esses dados antes de ligar o catálogo ou publicar seções. [Acesso por regra e por IAM](https://firebase.google.com/docs/firestore/security/rules-fields)
-- As datas de banners e promoções têm validação estrutural. Ativação por horário, sobreposição, integridade de referências e unicidade de slug pertencem às histórias que operam esses dados. Publique apenas os registros cujo conteúdo pode ser lido diretamente. A US-032 definirá a gravação e o formato do histórico protegido.
+- As datas de banners e promoções têm validação estrutural. A US-011 aplica a janela dos banners na apresentação pública, e o Firestore protege os rascunhos e arquivados. Publique apenas os registros cujo conteúdo pode ser lido diretamente. A ativação por horário das promoções e o histórico protegido pertencem às histórias correspondentes.

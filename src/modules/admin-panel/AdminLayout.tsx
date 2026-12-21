@@ -10,6 +10,7 @@ import { BrandLogo } from '@/shared/ui/brand-logo'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 import { ThemeSelector } from '@/shared/ui/theme-selector'
+import { Toast } from '@/shared/ui/toast'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/shared/ui/tooltip'
 import { useAdminAuth } from '@/modules/admin-auth/admin-auth-context'
 import { availableAdminModules, findAdminModule } from './admin-navigation'
@@ -226,6 +227,7 @@ export function AdminLayout() {
   return (
     <UnsavedChangesProvider>
       <AdminShell email={state.identity.email} logOut={() => void session.logOut()} />
+      <Toast position="top-right" />
     </UnsavedChangesProvider>
   )
 }

@@ -177,10 +177,13 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     const folder = params.get('folder') as ImageFolder
     if (!imageFolders.includes(folder)) throw new HttpError(400, 'Selecione um destino válido.')
     const imageKitHeaders = { Authorization: 'Basic ' + btoa(IMAGEKIT_PRIVATE_KEY + ':') }
-    if (params.get('target') === 'service') {
-      if (folder !== 'servicos' || method !== 'POST') throw new HttpError(405, 'Método indisponível.')
-      return json(await upload(request, '/jdf/servicos', imageKitHeaders))
+    const target = params.get('target')
+    if (target === 'service' || target === 'banner') {
+      const targetFolder = target === 'service' ? 'servicos' : 'banners'
+      if (folder !== targetFolder || method !== 'POST') throw new HttpError(405, 'Método indisponível.')
+      return json(await upload(request, '/jdf/' + targetFolder, imageKitHeaders))
     }
+    if (target !== null) throw new HttpError(400, 'Selecione um destino válido.')
     const path = '/imageDemos/' + admin.uid + '/images/' + folder
     const current = await admin.read(path)
     const previous = current && readMetadata(current)
