@@ -5,16 +5,21 @@ A demonstração em `/dev/design-system#imagens` usa a sessão de `/admin/login`
 ## Desenvolvimento
 
 1. Use um projeto Firebase de teste separado e uma conta ImageKit de teste. Configure o Firebase Web em `.env.local`, com `VITE_USE_FIREBASE_EMULATORS=false`. Publique as regras **nesse projeto de teste** e provisione uma conta administrativa seguindo o [guia do Firebase](firebase-setup.md). O endpoint real valida tokens emitidos pelo Firebase Authentication. Para testes automatizados sem credenciais, use os emuladores e os serviços simulados.
-2. Crie `.dev.vars` na raiz a partir das três variáveis de servidor em `.env.example`. Preencha `FIREBASE_PROJECT_ID` e `FIREBASE_WEB_API_KEY` com o mesmo projeto Web. Use uma chave privada do ImageKit com leitura e escrita de mídia em `IMAGEKIT_PRIVATE_KEY`. O arquivo local é ignorado pelo Git. [Chaves do ImageKit](https://imagekit.io/docs/api-keys)
-3. Em terminais separados, inicie o Vite e o runtime da Pages Function. O Vite encaminha a API local para a porta 8788. [Desenvolvimento local do Pages](https://developers.cloudflare.com/pages/functions/local-development/)
+2. Preencha as três variáveis de servidor de `.env.example` em `.env.local` ou `.dev.vars` na raiz. Preencha `FIREBASE_PROJECT_ID` e `FIREBASE_WEB_API_KEY` com o mesmo projeto Web. Use uma chave privada do ImageKit com leitura e escrita de mídia em `IMAGEKIT_PRIVATE_KEY`. O Vite lê essas variáveis somente no servidor e dá preferência às presentes em `.dev.vars`. Os arquivos locais são ignorados pelo Git. [Chaves do ImageKit](https://imagekit.io/docs/api-keys)
+3. Inicie o Vite. A rota `/api/images` executa a mesma função de upload usada no Pages.
 
    ```sh
-   npm run build
-   npx wrangler pages dev dist --port 8788 --compatibility-date 2025-06-01
-   npm run dev -- --host 127.0.0.1
+   npm run dev
    ```
 
 4. No endereço exibido pelo Vite, entre em `/admin/login` e abra `/dev/design-system#imagens`. Envie uma foto, recarregue a página, substitua a foto e remova-a. Em janela anônima, confira que o formulário de envio está indisponível. Para simular falha de substituição, bloqueie `/api/images` nas ferramentas de rede após carregar a imagem atual. Confira a foto anterior e, após desbloquear a rota, use **Tentar novamente**.
+
+Para verificar a aplicação compilada no runtime do Cloudflare, configure os bindings em `.dev.vars`, execute os comandos abaixo e abra diretamente o endereço da porta 8788. [Desenvolvimento local do Pages](https://developers.cloudflare.com/pages/functions/local-development/)
+
+```sh
+npm run build
+npx wrangler pages dev dist --port 8788 --compatibility-date 2025-06-01
+```
 
 ## Fotos de serviços
 

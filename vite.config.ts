@@ -3,18 +3,18 @@ import { env } from 'node:process'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
+import { devImageApi } from './scripts/dev-image-api'
 
 const isPagesPreview = env.CF_PAGES === '1' && env.CF_PAGES_BRANCH !== 'main'
 
 export default defineConfig({
   // Previews recebem apenas os valores internos do Vite, mesmo com VITE_* cadastradas no painel.
   envPrefix: isPagesPreview ? [] : 'VITE_',
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), devImageApi()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
-    proxy: { '/api/images': 'http://127.0.0.1:8788' },
     watch: {
       ignored: ['**/.firebase{,/**}', '**/firebase-export-*{,/**}', '**/*-debug.log'],
     },

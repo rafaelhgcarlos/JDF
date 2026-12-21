@@ -1,7 +1,15 @@
 // @vitest-environment node
 
 import { afterEach, expect, it, vi } from 'vitest'
+import { once } from 'node:events'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createServer as createHttpServer } from 'node:http'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { AddressInfo } from 'node:net'
+import { createServer as createViteServer } from 'vite'
 import { onRequest } from '../functions/api/images'
+import { devImageApi } from '../scripts/dev-image-api'
 import { maxUploadBytes } from '../src/shared/images/image'
 
 const env = { FIREBASE_PROJECT_ID: 'jdf-teste', FIREBASE_WEB_API_KEY: 'teste', IMAGEKIT_PRIVATE_KEY: 'teste' }
@@ -51,6 +59,42 @@ it('envia fotos de serviços à pasta própria somente para administradores ativ
   const upload = active.mock.calls.find(([address]) => address.includes('upload.imagekit.io'))
   expect((upload?.[1]?.body as FormData).get('folder')).toBe('/jdf/servicos')
   expect(active.mock.calls.some(([address]) => address.includes('/imageDemos/') || address.endsWith(':commit'))).toBe(false)
+})
+
+it('envia fotos pela rota HTTP do Vite sem depender do servidor na porta 8788', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'jdf-image-api-test-'))
+  writeFileSync(join(root, '.env'), Object.entries(env).map(([key, value]) => key + '=' + value).join('\n'))
+  const vite = await createViteServer({
+    root, configFile: false, plugins: [devImageApi()], appType: 'custom',
+    server: { middlewareMode: true, ws: false, watch: null },
+  })
+  const server = createHttpServer(vite.middlewares)
+  try {
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const endpoint = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/api/images?folder=servicos&target=service'
+    const clientFetch = globalThis.fetch
+    const upstream = services()
+    const denied = await clientFetch(endpoint, { method: 'POST' })
+    expect(denied.status).toBe(401)
+    expect(upstream).not.toHaveBeenCalled()
+    expect(vite.config.env).not.toHaveProperty('IMAGEKIT_PRIVATE_KEY')
+
+    const form = new FormData()
+    form.set('file', new File([Uint8Array.of(255, 216, 255, 224)], 'teste.jpg', { type: 'image/jpeg' }))
+    form.set('alt', 'Nova')
+    const uploaded = await clientFetch(endpoint, {
+      method: 'POST', headers: { Authorization: 'Bearer teste' }, body: form,
+    })
+    expect(uploaded.status).toBe(200)
+    expect(await uploaded.json()).toEqual(next)
+    const upload = upstream.mock.calls.find(([address]) => address.includes('upload.imagekit.io'))
+    expect((upload?.[1]?.body as FormData).get('folder')).toBe('/jdf/servicos')
+  } finally {
+    await new Promise<void>((resolve) => server.close(() => resolve()))
+    await vite.close()
+    rmSync(root, { recursive: true, force: true })
+  }
 })
 
 it('bloqueia token ausente, token inválido e administrador revogado', async () => {
