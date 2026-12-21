@@ -1,0 +1,94 @@
+.public-header .public-header-inner {
+  min-height: 4.25rem;
+}
+
+.public-header .public-header-logo {
+  width: 7.75rem;
+}
+
+.public-header[data-compact='true'] {
+  box-shadow: 0 6px 18px rgb(8 26 54 / 16%);
+}
+
+.public-footer.on-brand {
+  background-color: var(--brand-deep);
+}
+
+.public-content,
+.public-content h1,
+.public-content [id] {
+  scroll-margin-top: 7rem;
+}
+
+.public-nav-link::after {
+  position: absolute;
+  inset-inline: 0.5rem;
+  bottom: 0.125rem;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--accent);
+  content: '';
+  transform: scaleX(0);
+  transition: transform 160ms ease;
+}
+
+.public-nav-link:hover::after {
+  transform: scaleX(0.4);
+}
+
+.public-nav-link[aria-current='page']::after {
+  transform: scaleX(1);
+}
+
+.public-navigation-drawer {
+  width: min(calc(100% - 1rem), 24rem);
+  max-width: none;
+}
+
+.public-drawer-active {
+  visibility: hidden;
+}
+
+[aria-current='page'] > .public-drawer-active {
+  visibility: visible;
+}
+
+@keyframes public-drawer-enter {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes public-drawer-exit {
+  from { transform: translateX(0); }
+  to { transform: translateX(100%); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .public-header {
+    transition: box-shadow 180ms ease;
+  }
+
+  .public-navigation-drawer[data-state='open'] {
+    animation: public-drawer-enter 220ms ease-out;
+  }
+
+  .public-navigation-drawer[data-state='closed'] {
+    animation: public-drawer-exit 180ms ease-in;
+  }
+}
+
+@media (min-width: 40rem) {
+  .public-header .public-header-logo { width: 9rem; }
+}
+
+@media (min-width: 64rem) {
+  .public-header .public-header-inner { min-height: 5.5rem; }
+  .public-header .public-header-logo { width: 10rem; }
+  .public-header[data-compact='true'] .public-header-inner { min-height: 4.25rem; }
+  .public-header[data-compact='true'] .public-header-logo { width: 8.5rem; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .public-header-inner { transition: min-height 200ms ease; }
+    .public-header-logo { transition: width 200ms ease; }
+  }
+}

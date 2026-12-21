@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react'
 import { createRoutesFromElements, Outlet, Route } from 'react-router'
-import { Container } from '@/shared/ui/layout'
-import { ThemeSelector } from '@/shared/ui/theme-selector'
 import { ThemeProvider } from '@/shared/theme/theme-provider'
 import { HomePage } from '../modules/institutional/HomePage'
+import { PublicLayout } from '../modules/institutional/PublicLayout'
+import { PublicSectionPage } from '../modules/institutional/PublicSectionPage'
+import { publicRoutes } from '../modules/institutional/public-navigation'
 import { NotFoundPage } from './NotFoundPage'
 import { RouteErrorPage, RouteModuleLoadError } from './RouteErrorPage'
 
@@ -11,21 +12,6 @@ const DesignSystemPage = import.meta.env.DEV ? lazy(() => import('../modules/des
 const AdminRoutes = lazy(() => import('../modules/admin-auth/AdminRoutes').catch((error: unknown) => {
   throw new RouteModuleLoadError(error)
 }))
-
-function PublicLayout() {
-  return (
-    <div className="on-brand flex min-h-dvh flex-col theme-colors">
-      <header className="pt-[env(safe-area-inset-top)]">
-        <Container className="flex justify-end py-3">
-          <ThemeSelector />
-        </Container>
-      </header>
-      <main className="flex flex-1 items-center py-12">
-        <Container><Outlet /></Container>
-      </main>
-    </div>
-  )
-}
 
 export const appRoutes = createRoutesFromElements(
   <Route element={<ThemeProvider><Outlet /></ThemeProvider>} errorElement={<RouteErrorPage />}>
@@ -36,6 +22,7 @@ export const appRoutes = createRoutesFromElements(
     )} />
     <Route element={<PublicLayout />}>
       <Route index element={<HomePage />} />
+      {publicRoutes.filter(({ id }) => id !== 'home').map((route) => <Route key={route.id} path={route.path} element={<PublicSectionPage route={route} />} />)}
       <Route path="*" element={<NotFoundPage />} />
     </Route>
     {DesignSystemPage && (

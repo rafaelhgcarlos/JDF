@@ -1,0 +1,82 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
+import { afterEach, expect, it, vi } from 'vitest'
+import { appRoutes } from '@/app/App'
+
+const readSettings = vi.hoisted(() => vi.fn())
+vi.mock('@/modules/company-settings/settings-store', () => ({ readSettings }))
+vi.mock('@/modules/banners/PublicBanners', () => ({ PublicBanners: () => null }))
+
+const settings = {
+  catalogEnabled: true, sections: { services: true, portfolio: false, contact: true },
+  phone: '(11) 3456-7890', whatsapp: '(11) 91234-5678', address: 'Rua fictícia, 10', hours: 'Segunda-feira: 08:00 às 18:00',
+  socialLinks: { instagram: 'https://example.test/perfil' }, description: 'Descrição fictícia da empresa.',
+}
+
+function renderAt(path: string) {
+  const router = createMemoryRouter(appRoutes, { initialEntries: [path] })
+  render(<RouterProvider router={router} />)
+  return router
+}
+
+afterEach(() => { cleanup(); readSettings.mockReset(); vi.restoreAllMocks() })
+
+it('sincroniza a navegação, o rodapé e o menu móvel, incluindo foco e página atual', async () => {
+  readSettings.mockResolvedValue(settings)
+  const user = userEvent.setup()
+  renderAt('/servicos')
+  await screen.findByText('Conteúdo em preparação.')
+  const header = within(screen.getByRole('navigation', { name: 'Navegação principal' }))
+  const footer = within(screen.getByRole('navigation', { name: 'Navegação do rodapé' }))
+  expect(header.getByRole('link', { name: 'Serviços' }).getAttribute('aria-current')).toBe('page')
+  expect(footer.getByRole('link', { name: 'Produtos' }).getAttribute('href')).toBe('/produtos')
+  expect(header.queryByRole('link', { name: 'Portfólio' })).toBeNull()
+  expect(footer.queryByRole('link', { name: 'Portfólio' })).toBeNull()
+  expect(screen.getByRole('link', { name: 'Pedir orçamento pelo WhatsApp' }).getAttribute('href')).toContain('https://wa.me/5511912345678?text=')
+  const menu = screen.getByRole('button', { name: 'Abrir menu' })
+  await user.click(menu)
+  const drawer = screen.getByRole('dialog', { name: 'Menu de navegação' })
+  const mobile = within(within(drawer).getByRole('navigation', { name: 'Navegação móvel' }))
+  expect(mobile.getByRole('link', { name: 'Serviços' }).getAttribute('aria-current')).toBe('page')
+  expect(mobile.queryByRole('link', { name: 'Portfólio' })).toBeNull()
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(document.activeElement).toBe(menu)
+  await user.click(menu)
+  await user.click(within(screen.getByRole('navigation', { name: 'Navegação móvel' })).getByRole('link', { name: 'Sobre a JDF' }))
+  const title = await screen.findByRole('heading', { name: 'Sobre a JDF', level: 1 })
+  await waitFor(() => expect(document.activeElement).toBe(title))
+})
+
+it('atualiza os links e o contato após nova leitura e protege a URL de uma seção desativada', async () => {
+  readSettings.mockResolvedValue(settings)
+  const user = userEvent.setup()
+  renderAt('/contato')
+  await screen.findByRole('heading', { name: 'Contato', level: 1 })
+  await screen.findByRole('link', { name: 'Pedir orçamento pelo WhatsApp' })
+  readSettings.mockResolvedValue({ ...settings, catalogEnabled: false, sections: { services: false, portfolio: true, contact: false } })
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  document.dispatchEvent(new Event('visibilitychange'))
+  await screen.findByRole('heading', { name: 'Página não encontrada', level: 1 })
+  const nav = within(screen.getByRole('navigation', { name: 'Navegação principal' }))
+  expect(nav.getByRole('link', { name: 'Portfólio' })).toBeTruthy()
+  expect(nav.queryByRole('link', { name: 'Contato' })).toBeNull()
+  expect(nav.queryByRole('link', { name: 'Produtos' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Pedir orçamento pelo WhatsApp' })).toBeNull()
+  expect(screen.queryByText('Rua fictícia, 10')).toBeNull()
+  await user.click(nav.getByRole('link', { name: 'Portfólio' }))
+  expect(await screen.findByRole('heading', { name: 'Portfólio', level: 1 })).toBeTruthy()
+})
+
+it('mantém links essenciais quando a leitura falha e permite recuperar a navegação', async () => {
+  readSettings.mockRejectedValueOnce(new Error('Falha fictícia')).mockResolvedValueOnce({ ...settings, sections: { portfolio: true } })
+  const user = userEvent.setup()
+  renderAt('/portfolio')
+  await screen.findByRole('heading', { name: 'Seção temporariamente indisponível' })
+  const nav = within(screen.getByRole('navigation', { name: 'Navegação principal' }))
+  expect(nav.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(['/', '/sobre'])
+  await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Tentar novamente' }))
+  expect(await screen.findByRole('heading', { name: 'Portfólio', level: 1 })).toBeTruthy()
+  expect(nav.getByRole('link', { name: 'Portfólio' })).toBeTruthy()
+})

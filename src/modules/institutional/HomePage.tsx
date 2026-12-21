@@ -1,25 +1,17 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import { useNavigationType } from 'react-router'
+import { lazy, Suspense, useEffect, useRef } from 'react'
+import { useNavigationType, useOutletContext } from 'react-router'
 import { BrandLogo } from '@/shared/ui/brand-logo'
 import { BusinessContact } from '@/modules/company-settings/BusinessContact'
-import type { SettingsValues } from '@/modules/company-settings/settings-model'
+import type { PublicLayoutContext } from './public-navigation'
 
 const PublicBanners = lazy(() => import('@/modules/banners/PublicBanners').then(({ PublicBanners }) => ({ default: PublicBanners })))
 
 export function HomePage() {
   const heading = useRef<HTMLHeadingElement>(null)
   const navigationType = useNavigationType()
-  const [settings, setSettings] = useState<SettingsValues | null | undefined>(undefined)
+  const { state } = useOutletContext<PublicLayoutContext>()
+  const settings = state.kind === 'ready' ? state.settings : state.kind === 'loading' ? undefined : null
   const name = settings?.name?.trim()
-
-  useEffect(() => {
-    let active = true
-    void import('@/modules/company-settings/settings-store')
-      .then(({ readSettings }) => readSettings())
-      .then((data) => { if (active) setSettings(data) })
-      .catch(() => { if (active) setSettings(null) })
-    return () => { active = false }
-  }, [])
 
   useEffect(() => {
     if (navigationType !== 'POP') {
