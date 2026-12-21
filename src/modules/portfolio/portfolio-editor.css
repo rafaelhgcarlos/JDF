@@ -25,3 +25,54 @@
     max-width: clamp(20rem, calc((100dvh - 33.5rem) * 1.3333), 40rem);
   }
 }
+
+.portfolio-mobile-editor {
+  position: fixed;
+  inset-inline: 0;
+  top: var(--portfolio-viewport-top, 0px);
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: var(--portfolio-viewport-height, 100dvh);
+  overflow: hidden;
+  background: var(--background);
+}
+
+.portfolio-mobile-header {
+  padding: max(0.375rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right)) 0.375rem max(0.75rem, env(safe-area-inset-left));
+}
+
+.portfolio-mobile-content {
+  min-height: 0;
+  min-width: 0;
+  overflow: auto;
+  overflow-x: hidden;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 1rem;
+  padding: 1rem max(1rem, env(safe-area-inset-right)) 1rem max(1rem, env(safe-area-inset-left));
+}
+
+.portfolio-mobile-footer {
+  padding: 0.75rem max(1rem, env(safe-area-inset-right)) max(0.75rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+}
+
+.portfolio-mobile-content[data-step='photos'] {
+  padding: 0;
+}
+
+.portfolio-mobile-picker {
+  padding: 0.75rem max(1rem, env(safe-area-inset-right)) 0.75rem max(1rem, env(safe-area-inset-left));
+}
+
+.portfolio-mobile-workspace {
+  padding: 0.75rem max(0.5rem, env(safe-area-inset-right)) 1rem max(0.5rem, env(safe-area-inset-left));
+}
+
+.portfolio-mobile-workspace-empty {
+  padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+}
+
+.portfolio-mobile-photo-empty {
+  flex: 1;
+  aspect-ratio: auto;
+  min-height: 15rem;
+}

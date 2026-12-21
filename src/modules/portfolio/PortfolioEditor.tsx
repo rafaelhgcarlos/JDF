@@ -17,6 +17,8 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/shared/ui/s
 import { cn } from '@/shared/lib/utils'
 import type { ContentStatus } from '@/types/firebase'
 import { PortfolioPublication } from './PortfolioMedia'
+import { PortfolioMobileEditor } from './PortfolioMobileEditor'
+import type { PortfolioStep } from './PortfolioMobileEditor'
 import { PortfolioPhotoStage } from './PortfolioPhotoStage'
 import { PortfolioProperties } from './PortfolioProperties'
 import type { PortfolioPropertyTab, RelatedServices } from './PortfolioProperties'
@@ -32,11 +34,11 @@ const PortfolioLightbox = lazy(() => import('./PortfolioLightbox').then(({ Portf
 
 type PhotoPanel = { slot: PortfolioSlot; initialFile?: File; recrop?: boolean }
 
-function focusField(id: string) {
+function focusField(id: string, compact = false) {
   requestAnimationFrame(() => requestAnimationFrame(() => {
     const field = document.getElementById(id)
     field?.focus({ preventScroll: true })
-    field?.scrollIntoView({ block: 'nearest' })
+    field?.scrollIntoView({ block: compact ? 'center' : 'nearest' })
   }))
 }
 
@@ -52,6 +54,8 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
   const [tab, setTab] = useState<PortfolioPropertyTab>('details')
   const [selectedSlot, setSelectedSlot] = useState<PortfolioSlot>(() => slotsForLayout(fields.layout)[0])
   const [desktop, setDesktop] = useState(() => window.matchMedia?.('(min-width: 1280px)').matches ?? false)
+  const [mobile, setMobile] = useState(() => window.matchMedia?.('(max-width: 767.98px)').matches ?? false)
+  const [mobileStep, setMobileStep] = useState<PortfolioStep>(() => publishIntent && slotsForLayout(fields.layout).every((slot) => fields[slot]) ? 2 : 1)
   const [propertiesOpen, setPropertiesOpen] = useState(false)
   const propertyOrigin = useRef<HTMLElement | null>(null)
   const propertyTrigger = useRef<HTMLButtonElement>(null)
@@ -85,13 +89,21 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
 
   useEffect(() => {
     const media = window.matchMedia?.('(min-width: 1280px)')
-    if (!media) return
+    const compact = window.matchMedia?.('(max-width: 767.98px)')
     function resize(event: MediaQueryListEvent) {
       setDesktop(event.matches)
       if (event.matches) setPropertiesOpen(false)
     }
-    media.addEventListener('change', resize)
-    return () => media.removeEventListener('change', resize)
+    function resizeMobile(event: MediaQueryListEvent) {
+      setMobile(event.matches)
+      if (event.matches) setPropertiesOpen(false)
+    }
+    media?.addEventListener('change', resize)
+    compact?.addEventListener('change', resizeMobile)
+    return () => {
+      media?.removeEventListener('change', resize)
+      compact?.removeEventListener('change', resizeMobile)
+    }
   }, [])
 
   useEffect(() => {
@@ -179,6 +191,11 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
   function showProperties(nextTab: PortfolioPropertyTab, trigger?: HTMLElement, slot?: PortfolioSlot, id?: string) {
     setTab(nextTab)
     if (slot) setSelectedSlot(slot)
+    if (mobile) {
+      setMobileStep(2)
+      if (id) focusField(id, true)
+      return
+    }
     if (desktop) {
       if (id) focusField(id)
       return
@@ -198,7 +215,10 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
       const slot = field as PortfolioSlot
       if (fields[slot]) {
         showProperties('captions', undefined, slot, 'portfolio-' + slot + '-alt')
-      } else focusField('portfolio-photo-' + slot)
+      } else {
+        if (mobile) setMobileStep(1)
+        focusField('portfolio-photo-' + slot, mobile)
+      }
       return
     }
     const captionSlot = slots.find((slot) => photoSlots[slot].caption === field)
@@ -233,11 +253,28 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
   }
 
   const unusedPhotos = fields.layout === 'single' ? fields.beforeImage || fields.afterImage : fields.image
+  function saveDraft() {
+    if (status === 'PUBLISHED') setConfirmDraft(true)
+    else void persist('DRAFT')
+  }
   const properties = <PortfolioProperties fields={fields} errors={errors} services={services} onChange={change}
     onRetryServices={() => { setServices(null); setAttempt((value) => value + 1) }}
-    onAltChange={changeAlt} tab={tab} onTabChange={setTab} disabled={disabled}
+    onAltChange={changeAlt} tab={tab} onTabChange={setTab} disabled={disabled} mobile={mobile}
     selectedSlot={selectedSlot} onSelectSlot={setSelectedSlot} />
-  return <section aria-labelledby="portfolio-editor-title" className="space-y-3 sm:space-y-4">
+  const layoutPicker = <div role="group" aria-label="Formato das fotografias" className={mobile ? 'grid w-full grid-cols-2 gap-1 rounded-control bg-muted p-1' : 'inline-flex rounded-control border border-border bg-muted p-0.5'}>
+    {([{ value: 'single', label: 'Foto única', icon: Image }, { value: 'comparison', label: 'Antes e depois', icon: Images }] as const).map(({ value, label, icon: Icon }) =>
+      <Button key={value} variant="ghost" size="sm" disabled={disabled} aria-pressed={fields.layout === value}
+        className={cn(mobile ? 'min-w-0 gap-1 px-1 text-label whitespace-nowrap' : 'gap-1.5 px-2 text-caption sm:px-3 sm:text-label', fields.layout === value && 'bg-surface text-interactive shadow-raised')}
+        onClick={() => changeLayout(value)}><Icon aria-hidden="true" className={mobile ? 'hidden min-[360px]:block' : 'max-sm:hidden'} /> {label}</Button>)}
+  </div>
+  const photoStage = <PortfolioPhotoStage key={fields.layout} fields={fields} errors={errors} disabled={disabled} mobile={mobile} onOpen={openPhoto}
+    onCrop={cropPhoto} onZoom={zoomPhoto} onRemove={(slot, trigger) => { rememberPhoto(slot, trigger); setRemoveSlot(slot) }}
+    onCaptions={(slot, trigger) => showProperties('captions', trigger, slot, 'portfolio-' + photoSlots[slot].caption)} />
+  return <section aria-labelledby={mobile ? 'portfolio-mobile-heading' : 'portfolio-editor-title'} className={mobile ? undefined : 'space-y-3 sm:space-y-4'}>
+    {mobile ? <PortfolioMobileEditor step={mobileStep} fields={fields} status={status} layoutPicker={layoutPicker} photoStage={photoStage} properties={properties}
+      unusedPhotos={Boolean(unusedPhotos)} disabled={disabled} dirty={dirty} saving={saving} failure={failure}
+      onBack={() => { if (mobileStep === 2) setMobileStep(1); else void navigate(base) }}
+      onContinue={() => setMobileStep(2)} onEditPhotos={() => setMobileStep(1)} onDraft={saveDraft} onPublish={() => void persist('PUBLISHED')} /> : <>
     <div className="flex flex-col gap-1 sm:flex-row-reverse sm:items-center sm:justify-between sm:gap-4">
       <nav aria-label="Localização no painel" className="flex min-h-7 min-w-0 items-center gap-2 text-caption text-muted-foreground sm:max-w-[45%]">
         <Link to={base} className="inline-flex min-h-7 shrink-0 items-center rounded-control px-1 font-semibold hover:text-interactive hover:underline">Portfólio</Link>
@@ -253,19 +290,12 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
       <section aria-label="Fotografias e prévia em tempo real" className="min-w-0 overflow-hidden rounded-panel border border-border bg-surface shadow-raised">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:px-4">
           <h3 className="sr-only text-label font-bold sm:not-sr-only sm:text-h5">Prévia da publicação</h3>
-          <div role="group" aria-label="Formato das fotografias" className="inline-flex rounded-control border border-border bg-muted p-0.5">
-            {([{ value: 'single', label: 'Foto única', icon: Image }, { value: 'comparison', label: 'Antes e depois', icon: Images }] as const).map(({ value, label, icon: Icon }) =>
-              <Button key={value} variant="ghost" size="sm" disabled={disabled} aria-pressed={fields.layout === value}
-                className={cn('gap-1.5 px-2 text-caption sm:px-3 sm:text-label', fields.layout === value && 'bg-surface text-interactive shadow-raised')}
-                onClick={() => changeLayout(value)}><Icon aria-hidden="true" className="max-sm:hidden" /> {label}</Button>)}
-          </div>
+          {layoutPicker}
           {!desktop && <Button ref={propertyTrigger} variant="outline" size="sm" className="gap-1 px-2 text-caption sm:text-label" disabled={disabled} onClick={(event) => showProperties('details', event.currentTarget)}><SlidersHorizontal aria-hidden="true" /> Detalhes</Button>}
         </div>
         <div className="portfolio-editor-canvas p-2.5 sm:p-4">
           <PortfolioPublication fields={fields} serviceName={serviceName} compact className={cn('portfolio-editor-publication mx-auto shadow-raised', fields.layout === 'comparison' && 'portfolio-editor-comparison')}
-            media={<PortfolioPhotoStage key={fields.layout} fields={fields} errors={errors} disabled={disabled} onOpen={openPhoto}
-              onCrop={cropPhoto} onZoom={zoomPhoto} onRemove={(slot, trigger) => { rememberPhoto(slot, trigger); setRemoveSlot(slot) }}
-              onCaptions={(slot, trigger) => showProperties('captions', trigger, slot, 'portfolio-' + photoSlots[slot].caption)} />} />
+            media={photoStage} />
           {unusedPhotos && <p className="mt-2 text-center text-caption text-muted-foreground">Ao salvar, somente as fotos do formato escolhido serão mantidas.</p>}
         </div>
       </section>
@@ -281,12 +311,13 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
         <Link to={base} aria-label="Cancelar" title="Cancelar" aria-disabled={disabled} onClick={(event) => { if (pending.current || imageBusy) event.preventDefault() }}
           className={buttonVariants({ variant: 'ghost', className: 'justify-self-end max-sm:size-11 max-sm:px-0' })}><X aria-hidden="true" className="sm:hidden" /><span className="max-sm:sr-only">Cancelar</span></Link>
         <Button variant="outline" className="max-sm:gap-1 max-sm:px-1 max-sm:text-caption" disabled={disabled} loading={saving === 'DRAFT'}
-          onClick={() => { if (status === 'PUBLISHED') setConfirmDraft(true); else void persist('DRAFT') }}>Salvar rascunho</Button>
+          onClick={saveDraft}>Salvar rascunho</Button>
         <Button className="max-sm:gap-1 max-sm:px-1 max-sm:text-caption" disabled={disabled} loading={saving === 'PUBLISHED'} onClick={() => void persist('PUBLISHED')}>
           <Globe aria-hidden="true" /> {status === 'PUBLISHED' ? 'Salvar publicação' : 'Publicar'}</Button>
       </div>
     </div>
-    {!desktop && <Sheet open={propertiesOpen} onOpenChange={setPropertiesOpen}>
+    </>}
+    {!desktop && !mobile && <Sheet open={propertiesOpen} onOpenChange={setPropertiesOpen}>
       <SheetContent side="bottom" className="max-h-[min(85dvh,calc(100dvh-1rem))] sm:mx-auto sm:max-w-xl" onOpenAutoFocus={(event) => {
         if (propertyFocus.current) { event.preventDefault(); focusField(propertyFocus.current); propertyFocus.current = null }
       }} onCloseAutoFocus={(event) => {

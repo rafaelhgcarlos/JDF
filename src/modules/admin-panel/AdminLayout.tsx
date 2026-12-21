@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import { ArrowUpRight, ChevronDown, Ellipsis, LogOut, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, matchPath, NavLink, Outlet, useLocation } from 'react-router'
 import { cn } from '@/shared/lib/utils'
 import { Avatar } from '@/shared/ui/avatar'
 import { Button } from '@/shared/ui/button'
@@ -97,7 +97,7 @@ function AccountMenu({ email, logOut }: { email: string | null; logOut: () => vo
   )
 }
 
-function MobileNavigation({ heading }: { heading: RefObject<HTMLHeadingElement | null> }) {
+function MobileNavigation({ heading, compactEditor }: { heading: RefObject<HTMLHeadingElement | null>; compactEditor: boolean }) {
   const [open, setOpen] = useState(false)
   const sheetTitle = useRef<HTMLHeadingElement>(null)
 
@@ -113,7 +113,7 @@ function MobileNavigation({ heading }: { heading: RefObject<HTMLHeadingElement |
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <nav aria-label="Navegação inferior" className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] [padding-inline:max(0.5rem,env(safe-area-inset-left))_max(0.5rem,env(safe-area-inset-right))] lg:hidden">
+      <nav aria-label="Navegação inferior" className={cn('fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] [padding-inline:max(0.5rem,env(safe-area-inset-left))_max(0.5rem,env(safe-area-inset-right))] lg:hidden', compactEditor && 'max-md:hidden')}>
         <ul className="grid auto-cols-fr grid-flow-col">
           {availableAdminModules.filter(({ primary }) => primary).map(({ href, label, icon: Icon, segment }) => (
             <li key={href} className="min-w-0">
@@ -178,6 +178,7 @@ function MobileNavigation({ heading }: { heading: RefObject<HTMLHeadingElement |
 
 function AdminShell({ email, logOut }: { email: string | null; logOut: () => void }) {
   const { pathname } = useLocation()
+  const compactEditor = Boolean(matchPath({ path: '/admin/portfolio/:id', end: true }, pathname))
   const title = findAdminModule(pathname)?.label ?? 'Painel administrativo'
   const heading = useRef<HTMLHeadingElement>(null)
   const previousPath = useRef(pathname)
@@ -193,7 +194,7 @@ function AdminShell({ email, logOut }: { email: string | null; logOut: () => voi
         <a href="#admin-conteudo" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-70 focus:rounded-control focus:bg-surface focus:p-3">Ir para o conteúdo</a>
         <Sidebar />
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-20 border-b border-border bg-header-surface pt-[env(safe-area-inset-top)] theme-colors [padding-inline:max(1rem,env(safe-area-inset-left))_max(1rem,env(safe-area-inset-right))] sm:[padding-inline:max(1.5rem,env(safe-area-inset-left))_max(1.5rem,env(safe-area-inset-right))] lg:[padding-inline:2rem_max(2rem,env(safe-area-inset-right))]">
+          <header className={cn('sticky top-0 z-20 border-b border-border bg-header-surface pt-[env(safe-area-inset-top)] theme-colors [padding-inline:max(1rem,env(safe-area-inset-left))_max(1rem,env(safe-area-inset-right))] sm:[padding-inline:max(1.5rem,env(safe-area-inset-left))_max(1.5rem,env(safe-area-inset-right))] lg:[padding-inline:2rem_max(2rem,env(safe-area-inset-right))]', compactEditor && 'max-md:hidden')}>
             <div className="mx-auto flex min-h-16 max-w-7xl min-w-0 items-center justify-between gap-3 lg:min-h-20">
               <Link to="/admin" aria-label="JDF · Início do painel" className="grid min-h-11 place-items-center rounded-control lg:hidden">
                 <BrandLogo surface="theme" size="sm" decorative className="w-24" />
@@ -211,11 +212,11 @@ function AdminShell({ email, logOut }: { email: string | null; logOut: () => voi
               </div>
             </div>
           </header>
-          <main id="admin-conteudo" tabIndex={-1} className="scroll-mt-24 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 [padding-inline:max(1rem,env(safe-area-inset-left))_max(1rem,env(safe-area-inset-right))] sm:pt-7 sm:[padding-inline:max(1.5rem,env(safe-area-inset-left))_max(1.5rem,env(safe-area-inset-right))] lg:pb-12 lg:pt-8 lg:[padding-inline:2rem_max(2rem,env(safe-area-inset-right))]">
+          <main id="admin-conteudo" tabIndex={-1} className={cn('scroll-mt-24 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-5 [padding-inline:max(1rem,env(safe-area-inset-left))_max(1rem,env(safe-area-inset-right))] sm:pt-7 sm:[padding-inline:max(1.5rem,env(safe-area-inset-left))_max(1.5rem,env(safe-area-inset-right))] lg:pb-12 lg:pt-8 lg:[padding-inline:2rem_max(2rem,env(safe-area-inset-right))]', compactEditor && 'max-md:!p-0')}>
             <div className="mx-auto max-w-7xl min-w-0"><Outlet /></div>
           </main>
         </div>
-        <MobileNavigation heading={heading} />
+        <MobileNavigation heading={heading} compactEditor={compactEditor} />
       </div>
     </TooltipProvider>
   )

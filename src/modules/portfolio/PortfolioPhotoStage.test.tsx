@@ -34,6 +34,16 @@ it('mantém o comparador interativo e direciona um arquivo arrastado ao lado cor
   await waitFor(() => expect(handlers.onOpen).toHaveBeenCalledWith('afterImage', screen.getByRole('button', { name: 'Ações da foto: Depois' }), file))
 })
 
+it('identifica as ações de galeria e câmera de cada fotografia na etapa mobile', () => {
+  const handlers = actions()
+  const view = render(<PortfolioPhotoStage fields={{ ...portfolioFields(), layout: 'comparison' }} errors={{}} disabled={false} mobile {...handlers} />)
+  expect(screen.getByRole('button', { name: 'Galeria: Antes' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: 'Galeria: Depois' })).toBeTruthy()
+  const camera = view.container.querySelector('input[capture][aria-label="Câmera: Depois"]')!
+  fireEvent.change(camera, { target: { files: [file] } })
+  expect(handlers.onOpen).toHaveBeenCalledWith('afterImage', screen.getByRole('button', { name: 'Câmera: Depois' }), file)
+})
+
 it('expõe as ações da imagem preenchida e informa arquivos inválidos sem alterar a foto', async () => {
   const handlers = actions()
   const view = render(<PortfolioPhotoStage fields={{ ...portfolioFields(), image: photo }} errors={{}} disabled={false} {...handlers} />)
