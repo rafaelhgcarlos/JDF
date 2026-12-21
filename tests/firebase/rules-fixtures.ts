@@ -80,7 +80,10 @@ export const contents = {
   brands: { ...namedFixture, order: 1 },
   promotions: { productId: 'produto-ficticio', priceCents: 1200, startsAt: fixtureDate, endsAt: Timestamp.fromMillis(fixtureDate.toMillis() + 60_000) },
   services: namedFixture,
-  portfolio: { title: 'Trabalho fictício', authorized: true },
+  portfolio: {
+    title: 'Trabalho fictício', authorized: true, serviceId: 'servico-ficticio',
+    image: { url: 'https://example.test/portfolio.webp', id: 'foto-ficticia', width: 800, height: 600, alt: 'Trabalho fictício ilustrado' },
+  },
   banners: { title: 'Banner fictício', destination: '/servicos', order: 1 },
   testimonials: { displayName: 'Cliente fictício', text: 'Depoimento de teste.', authorized: true },
 } satisfies {

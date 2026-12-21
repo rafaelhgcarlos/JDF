@@ -9,6 +9,7 @@ const image = { url: 'https://example.test/imagem.webp', id: 'imagem-ficticia', 
 
 it.each([...catalogCollections, ...institutionalCollections])('valida criação, edição e exclusão em %s', async (path) => {
   await suite.seedAdmin()
+  if (path === 'portfolio') await suite.seed({ 'services/servico-ficticio': storedContent(contents.services) })
   const ref = doc(suite.admin(), path, 'ficticio')
   const batch = writeBatch(ref.firestore)
   batch.set(ref, newContent(contents[path]))

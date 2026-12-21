@@ -33,6 +33,12 @@ Em `/admin/banners`, o editor usa `POST /api/images?folder=banners&target=banner
 
 Também é possível soltar uma fotografia diretamente sobre a prévia e abrir o recorte. O histórico local do editor permite recuperar a referência anterior após substituir ou remover a imagem. Os arquivos permanecem disponíveis no ImageKit até uma limpeza de referências autorizada.
 
+## Fotografias de portfólio
+
+O editor em `/admin/portfolio` utiliza `POST /api/images?folder=portfolio&target=portfolio`. Cada foto é recortada em 4:3 e enviada à pasta `/jdf/portfolio` com as mesmas verificações administrativas. O Firestore conserva a foto anterior até que o administrador confirme a atualização do trabalho.
+
+O documento do portfólio fica protegido enquanto estiver em rascunho, arquivado ou sem autorização. As URLs de mídia do ImageKit permanecem públicas para quem as conhece, inclusive antes da publicação ou após arquivamento. Utilize somente fotos autorizadas para divulgação e mantenha comprovantes e dados internos fora da biblioteca pública. Verifique referências antes de excluir arquivos sem uso.
+
 ## Produção
 
 No projeto Cloudflare Pages, em **Settings → Variables and Secrets → Production**, configure `FIREBASE_PROJECT_ID`, `FIREBASE_WEB_API_KEY` e o segredo `IMAGEKIT_PRIVATE_KEY`. Mantenha a chave privada fora de qualquer variável `VITE_*` e use a configuração Web do mesmo projeto Firebase. Publique as regras de Firestore da versão no projeto correspondente. O Pages compila `functions/` na raiz do repositório e serve `dist/` como saída do build. Mantenha Preview sem os bindings reais. A rota visual da demonstração é exclusiva do Vite em desenvolvimento. [Bindings do Cloudflare Pages](https://developers.cloudflare.com/pages/functions/bindings/) · [Autenticação REST do Firestore](https://firebase.google.com/docs/firestore/use-rest-api)

@@ -6,6 +6,7 @@ import { AdminHomePage } from './AdminHomePage'
 import { CompanySettingsPage } from '@/modules/company-settings/CompanySettingsPage'
 import { ServicesPage } from '@/modules/services/ServicesPage'
 import { BannersPage } from '@/modules/banners/BannersPage'
+import { PortfolioPage } from '@/modules/portfolio/PortfolioPage'
 
 type AdminModule = {
   segment: string
@@ -21,7 +22,7 @@ const modules: readonly AdminModule[] = [
   { segment: 'servicos', label: 'Serviços', icon: Wrench, primary: true, page: ServicesPage, quickCreate: { label: 'Novo serviço', path: 'novo' } },
   { segment: 'produtos', label: 'Produtos', icon: Package, primary: true, quickCreate: { label: 'Novo produto' } },
   { segment: 'categorias', label: 'Categorias', icon: LayoutList },
-  { segment: 'portfolio', label: 'Portfólio', icon: BriefcaseBusiness, primary: true, quickCreate: { label: 'Novo trabalho realizado' } },
+  { segment: 'portfolio', label: 'Portfólio', icon: BriefcaseBusiness, primary: true, page: PortfolioPage, quickCreate: { label: 'Novo trabalho realizado', path: 'novo' } },
   { segment: 'banners', label: 'Banners', icon: Megaphone, page: BannersPage, quickCreate: { label: 'Novo banner', path: 'novo' } },
   { segment: 'promocoes', label: 'Promoções', icon: Tags, quickCreate: { label: 'Nova promoção' } },
   { segment: 'configuracoes', label: 'Configurações', icon: Settings, page: CompanySettingsPage },

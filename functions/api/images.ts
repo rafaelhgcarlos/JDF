@@ -178,8 +178,8 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     if (!imageFolders.includes(folder)) throw new HttpError(400, 'Selecione um destino válido.')
     const imageKitHeaders = { Authorization: 'Basic ' + btoa(IMAGEKIT_PRIVATE_KEY + ':') }
     const target = params.get('target')
-    if (target === 'service' || target === 'banner') {
-      const targetFolder = target === 'service' ? 'servicos' : 'banners'
+    if (target === 'service' || target === 'banner' || target === 'portfolio') {
+      const targetFolder = { service: 'servicos', banner: 'banners', portfolio: 'portfolio' }[target]
       if (folder !== targetFolder || method !== 'POST') throw new HttpError(405, 'Método indisponível.')
       return json(await upload(request, '/jdf/' + targetFolder, imageKitHeaders))
     }

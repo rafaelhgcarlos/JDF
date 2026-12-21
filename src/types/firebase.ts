@@ -70,11 +70,15 @@ export type ServiceDocument = NamedContent & {
 export type PortfolioDocument = ContentDocument & {
   title: string
   authorized: boolean
+  layout?: 'single' | 'comparison'
   serviceId?: string
   description?: string
   image?: PublicImage
+  imageCaption?: string
   beforeImage?: PublicImage
+  beforeCaption?: string
   afterImage?: PublicImage
+  afterCaption?: string
 }
 
 type PublicationInterval = { startsAt: Timestamp; endsAt: Timestamp }

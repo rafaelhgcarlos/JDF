@@ -34,7 +34,7 @@ As regras verificam o documento completo resultante da escrita e usam listas exp
 | `products/{id}` | `status`, `active`, `name`, `slug` | `reference`, `categoryId`, `brandId`, `description`, `specifications`, `unit`, `images`, `priceCents`, `available`, `featured` |
 | `categories/{id}`, `brands/{id}` | `status`, `active`, `name`, `slug` | `image`, `order` |
 | `services/{id}` | `status`, `active`, `name`, `slug` | `summary`, `description`, `images`, `featured` |
-| `portfolio/{id}` | `status`, `active`, `title`, `authorized` | `serviceId`, `description`, `image`, `beforeImage`, `afterImage` |
+| `portfolio/{id}` | `status`, `active`, `title`, `authorized` | `serviceId`, `description`, `layout`, `image`, `beforeImage`, `afterImage`, `imageCaption`, `beforeCaption`, `afterCaption` |
 | `banners/{id}` | `status`, `active`, `title` | `subtitle`, `image`, `destination`, `buttonLabel`, `alignment`, `overlay`, `background`, `order`, `startsAt` e `endsAt` em par |
 | `promotions/{id}` | `status`, `active`, `productId`, `priceCents`, `startsAt`, `endsAt` | — |
 | `testimonials/{id}` | `status`, `active`, `displayName`, `text`, `authorized` | — |
@@ -48,6 +48,7 @@ As regras verificam o documento completo resultante da escrita e usam listas exp
 - `socialLinks` aceita somente `instagram` e `facebook` com URL HTTPS ou string vazia. `mapUrl` segue a mesma restrição. `sections` aceita `banners`, `services`, `portfolio`, `testimonials` e `contact` como chaves booleanas. Campos ainda não confirmados de `settings/public` podem ficar ausentes ou vazios quando textuais.
 - O painel mantém `hours` e `address` como strings. A edição semanal grava uma linha por dia informado, como `Segunda-feira: 08:00 às 18:00 (intervalo de 12:00 às 13:00)` ou `Domingo: Fechado`. A edição estruturada de endereço grava cada componente informado em uma linha rotulada, como `Cidade: Cidade fictícia`. Registros em texto livre continuam editáveis até que o administrador opte pela edição estruturada.
 - `authorized` é o indicador público de consentimento. Guarde comprovantes, contatos pessoais e anotações internas em ambiente confiável. Para retirar o acesso ao portfólio ou depoimento, atualize `authorized` para `false`, arquive ou desative o item.
+- No portfólio, `layout` indica `single` ou `comparison`. A publicação ativa exige serviço existente, autorização explícita e uma imagem única ou ambas as fotografias do comparativo, cada uma com texto alternativo descritivo. As legendas públicas opcionais têm até 500 caracteres. Rascunhos podem ficar incompletos e registros anteriores ainda podem ser arquivados ou ter a autorização revogada. O editor deduz o formato a partir das imagens quando o campo `layout` está ausente.
 
 Os tipos em [`src/types/firebase.ts`](../src/types/firebase.ts) representam documentos persistidos. A configuração Web do Firebase é pública. Credenciais, chaves privadas, comprovantes e informações de gestão devem ficar fora de qualquer documento legível pelos visitantes. A proteção tem granularidade de documento e o Firestore retorna todos os seus campos. A lista de campos e os tipos controlam a gravação. Textos de apresentação continuam sujeitos à revisão de quem publica. [Controle de acesso a campos](https://firebase.google.com/docs/firestore/security/rules-fields)
 
@@ -62,6 +63,8 @@ O painel de banners utiliza transações para editar e reordenar registros, veri
 Os modelos aplicam sugestões de texto, destino e aparência como uma operação de edição local, mantendo a fotografia e o agendamento. Desfazer e refazer operam sobre a edição ainda não salva. O seletor de WhatsApp usa o telefone validado de `settings/public.whatsapp` para gravar a URL HTTPS correspondente em `destination`, da mesma forma que outros destinos. Ao trocar o número comercial, revise os banners que usam o endereço anterior.
 
 O editor converte datas civis no fuso `America/Sao_Paulo` em timestamps. A programação inclui o instante inicial e exclui o final. A vitrine consulta banners publicados e ativos em páginas de até 50 e aplica o período de exibição, mantendo o banner institucional padrão quando não há itens elegíveis e a seção está ativa. Os banners programados são conteúdo público desde a publicação no Firestore.
+
+O painel de portfólio grava os metadados das fotos selecionadas e as legendas em uma transação, preservando a versão anterior em falhas de envio ou edição concorrente. Alterar uma fotografia ou o formato reinicia a confirmação de autorização. As consultas dos visitantes continuam exigindo `status == 'PUBLISHED'`, `active == true` e `authorized == true`, além da seção habilitada.
 
 ## Consultas e índices
 

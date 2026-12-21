@@ -76,6 +76,21 @@ it('reserva a pasta de banners ao envio autorizado, sem substituir imagens de ou
   expect(active.mock.calls.some(([address, init]) => address.includes('/imageDemos/') || init?.method === 'DELETE')).toBe(false)
 })
 
+it('protege o envio de portfólio e mantém o arquivo anterior em caso de falha', async () => {
+  const endpoint = 'https://jdf.example/api/images?folder=portfolio&target=portfolio'
+  const denied = services({ authorized: false })
+  expect((await submit(undefined, 'teste', endpoint)).status).toBe(403)
+  expect(denied.mock.calls.some(([address]) => address.includes('imagekit.io'))).toBe(false)
+  const failure = services({ uploadStatus: 500 })
+  expect((await submit(undefined, 'teste', endpoint)).status).toBe(502)
+  expect(failure.mock.calls.some(([address, init]) => address.includes('/imageDemos/') || address.endsWith(':commit') || init?.method === 'DELETE')).toBe(false)
+  const active = services()
+  expect((await submit(undefined, 'teste', endpoint.replace('folder=portfolio', 'folder=banners'))).status).toBe(405)
+  expect((await submit(undefined, 'teste', endpoint)).status).toBe(200)
+  const upload = active.mock.calls.find(([address]) => address.includes('upload.imagekit.io'))
+  expect((upload?.[1]?.body as FormData).get('folder')).toBe('/jdf/portfolio')
+})
+
 it('envia fotos pela rota HTTP do Vite sem depender do servidor na porta 8788', async () => {
   const root = mkdtempSync(join(tmpdir(), 'jdf-image-api-test-'))
   writeFileSync(join(root, '.env'), Object.entries(env).map(([key, value]) => key + '=' + value).join('\n'))

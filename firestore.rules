@@ -182,11 +182,39 @@ service cloud.firestore {
         && data.get('featured', false) is bool && validImages(data);
     }
 
+    function describedPortfolioImage(image) {
+      return nonEmptyText(image.alt, 300) && image.alt.matches('(?s).*[^\\s].*');
+    }
+
+    function validPortfolioPublication(data) {
+      let layout = data.get('layout', 'image' in data ? 'single' : 'comparison');
+      return data.authorized == true && 'serviceId' in data
+        && exists(/databases/$(database)/documents/services/$(data.serviceId))
+        && (layout == 'single'
+          ? 'image' in data && describedPortfolioImage(data.image)
+            && !data.keys().hasAny(['beforeImage', 'afterImage', 'beforeCaption', 'afterCaption'])
+          : data.keys().hasAll(['beforeImage', 'afterImage'])
+            && describedPortfolioImage(data.beforeImage) && describedPortfolioImage(data.afterImage)
+            && !data.keys().hasAny(['image', 'imageCaption']));
+    }
+
+    function revokesPortfolioAuthorization(data) {
+      return resource != null && resource.data.authorized == true && data.authorized == false
+        && data.diff(resource.data).affectedKeys().hasOnly(['authorized', 'updatedAt']);
+    }
+
     function validPortfolio(data) {
-      return canWriteContent(data, ['title', 'authorized'], ['serviceId', 'description', 'image', 'beforeImage', 'afterImage'])
+      return canWriteContent(data, ['title', 'authorized'], [
+          'serviceId', 'description', 'layout', 'image', 'beforeImage', 'afterImage',
+          'imageCaption', 'beforeCaption', 'afterCaption'
+        ])
         && nonEmptyText(data.title, 120) && data.authorized is bool
+        && data.get('layout', 'single') in ['single', 'comparison']
         && (!('serviceId' in data) || validId(data.serviceId)) && optionalText(data, 'description', 8000)
-        && optionalImage(data, 'image') && optionalImage(data, 'beforeImage') && optionalImage(data, 'afterImage');
+        && optionalImage(data, 'image') && optionalImage(data, 'beforeImage') && optionalImage(data, 'afterImage')
+        && optionalText(data, 'imageCaption', 500) && optionalText(data, 'beforeCaption', 500) && optionalText(data, 'afterCaption', 500)
+        && (data.status != 'PUBLISHED' || data.active == false
+          || validPortfolioPublication(data) || revokesPortfolioAuthorization(data));
     }
 
     function validBanner(data) {
