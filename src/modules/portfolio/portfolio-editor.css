@@ -1,0 +1,27 @@
+.portfolio-editor-canvas {
+  background-color: var(--muted);
+  background-image: radial-gradient(color-mix(in srgb, var(--muted-foreground) 17%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+.portfolio-editor-publication {
+  width: 100%;
+  max-width: 36rem;
+}
+
+@media (min-width: 640px) {
+  .portfolio-editor-publication {
+    max-width: clamp(20rem, calc((100dvh - 33rem) * 1.3333), 36rem);
+  }
+
+  .portfolio-editor-comparison {
+    max-width: clamp(20rem, calc((100dvh - 34.5rem) * 1.3333), 36rem);
+  }
+}
+
+@media (min-width: 1280px) {
+  .portfolio-editor-publication,
+  .portfolio-editor-comparison {
+    max-width: clamp(20rem, calc((100dvh - 33.5rem) * 1.3333), 40rem);
+  }
+}

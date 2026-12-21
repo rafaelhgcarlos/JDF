@@ -1,4 +1,5 @@
 import { ImagePlus, Images } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { BeforeAfter } from '@/shared/ui/before-after'
 import { cn } from '@/shared/lib/utils'
 import { photoSlots } from './portfolio-model'
@@ -31,12 +32,13 @@ export function PortfolioMedia({ fields, interactive = true, className }: {
   </div>
 }
 
-export function PortfolioCaptions({ fields }: { fields: PortfolioFields }) {
+export function PortfolioCaptions({ fields, compact = false }: { fields: PortfolioFields; compact?: boolean }) {
   const slots: readonly PortfolioSlot[] = fields.layout === 'comparison' ? ['beforeImage', 'afterImage'] : ['image']
   const captions = slots.filter((slot) => fields[slot] && fields[photoSlots[slot].caption].trim())
   if (!captions.length) return null
   return <figcaption className={cn('grid gap-2 border-b border-border bg-background/40 px-3 py-3 text-body-sm text-muted-foreground sm:px-4',
-    fields.layout === 'comparison' && 'sm:grid-cols-2')}>
+    fields.layout === 'comparison' && 'sm:grid-cols-2',
+    compact && 'px-3 py-2 text-caption', compact && fields.layout === 'comparison' && 'grid-cols-2')}>
     {captions.map((slot) => <p key={slot} className="whitespace-pre-line wrap-anywhere">
       {fields.layout === 'comparison' && <strong className="me-1 text-foreground">{photoSlots[slot].label}.</strong>}
       {fields[photoSlots[slot].caption]}
@@ -44,18 +46,20 @@ export function PortfolioCaptions({ fields }: { fields: PortfolioFields }) {
   </figcaption>
 }
 
-export function PortfolioPublication({ fields, serviceName }: { fields: PortfolioFields; serviceName?: string }) {
-  return <article className="min-w-0 overflow-hidden rounded-panel border border-border bg-surface">
+export function PortfolioPublication({ fields, serviceName, media, className, compact = false }: {
+  fields: PortfolioFields; serviceName?: string; media?: ReactNode; className?: string; compact?: boolean
+}) {
+  return <article className={cn('min-w-0 overflow-hidden rounded-panel border border-border bg-surface', className)}>
     <figure>
-      <PortfolioMedia fields={fields} />
-      <PortfolioCaptions fields={fields} />
+      {media ?? <PortfolioMedia fields={fields} />}
+      <PortfolioCaptions fields={fields} compact={compact} />
     </figure>
-    <div className="space-y-2 px-4 py-4 sm:px-6 sm:py-5">
+    <div className={cn('space-y-2 px-4 py-4 sm:px-6 sm:py-5', compact && 'space-y-1 px-3 py-2 sm:px-4 sm:py-2')}>
       <div className="flex flex-wrap items-center gap-2 text-caption text-muted-foreground">
         {serviceName && <span className="font-semibold text-interactive wrap-anywhere">{serviceName}</span>}
         {fields.layout === 'comparison' && <span className="inline-flex items-center gap-1"><Images aria-hidden="true" className="size-4" /> Antes e depois</span>}
       </div>
-      <h3 className="text-h3 wrap-anywhere">{fields.title.trim() || 'Título do trabalho'}</h3>
+      <h3 className={cn('text-h3 wrap-anywhere', compact && 'text-h5')}>{fields.title.trim() || 'Título do trabalho'}</h3>
       {fields.description.trim() && <p className="whitespace-pre-line text-body-sm text-muted-foreground wrap-anywhere">{fields.description.trim()}</p>}
     </div>
   </article>

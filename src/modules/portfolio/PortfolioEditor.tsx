@@ -1,12 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { ChevronRight, Globe, Image, Images, ShieldCheck } from 'lucide-react'
+import { ChevronRight, Globe, Image, Images, ShieldCheck, SlidersHorizontal, X } from 'lucide-react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { toast } from 'sonner'
+import type { SlideImage } from 'yet-another-react-lightbox'
 import { useAdminAuth } from '@/modules/admin-auth/admin-auth-context'
 import { useUnsavedChanges } from '@/modules/admin-panel/unsaved-changes'
 import { listServices } from '@/modules/services/service-store'
 import { adminToken, sendImage } from '@/shared/images/image-client'
+import { imageTypes } from '@/shared/images/image'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from '@/shared/ui/alert-dialog'
 import { Button } from '@/shared/ui/button'
 import { buttonVariants } from '@/shared/ui/button-variants'
@@ -15,16 +17,28 @@ import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/shared/ui/s
 import { cn } from '@/shared/lib/utils'
 import type { ContentStatus } from '@/types/firebase'
 import { PortfolioPublication } from './PortfolioMedia'
-import { PortfolioPhotoControl } from './PortfolioPhotoControl'
+import { PortfolioPhotoStage } from './PortfolioPhotoStage'
 import { PortfolioProperties } from './PortfolioProperties'
 import type { PortfolioPropertyTab, RelatedServices } from './PortfolioProperties'
 import { PortfolioStatus } from './PortfolioStatus'
-import { photoSlots, portfolioFields, portfolioStatus, replacePortfolioPhoto, slotsForLayout, validatePortfolio } from './portfolio-model'
+import { photoSlots, portfolioFields, portfolioPhotos, portfolioStatus, replacePortfolioPhoto, slotsForLayout, validatePortfolio } from './portfolio-model'
 import type { PortfolioErrors, PortfolioFields, PortfolioLayout, PortfolioSlot, PortfolioWork } from './portfolio-model'
 import { getPortfolioWork, PortfolioSaveError, savePortfolioWork } from './portfolio-store'
+import './portfolio-editor.css'
 
 const base = '/admin/portfolio'
 const ImageUploader = lazy(() => import('@/shared/ui/image-uploader').then(({ ImageUploader }) => ({ default: ImageUploader })))
+const PortfolioLightbox = lazy(() => import('./PortfolioLightbox').then(({ PortfolioLightbox }) => ({ default: PortfolioLightbox })))
+
+type PhotoPanel = { slot: PortfolioSlot; initialFile?: File; recrop?: boolean }
+
+function focusField(id: string) {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    const field = document.getElementById(id)
+    field?.focus({ preventScroll: true })
+    field?.scrollIntoView({ block: 'nearest' })
+  }))
+}
 
 function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publishIntent: boolean }) {
   const navigate = useNavigate()
@@ -36,17 +50,29 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
   const [services, setServices] = useState<RelatedServices>(null)
   const [attempt, setAttempt] = useState(0)
   const [tab, setTab] = useState<PortfolioPropertyTab>('details')
-  const [panel, setPanel] = useState<{ slot: PortfolioSlot; initialFile?: File } | null>(null)
+  const [selectedSlot, setSelectedSlot] = useState<PortfolioSlot>(() => slotsForLayout(fields.layout)[0])
+  const [desktop, setDesktop] = useState(() => window.matchMedia?.('(min-width: 1280px)').matches ?? false)
+  const [propertiesOpen, setPropertiesOpen] = useState(false)
+  const propertyOrigin = useRef<HTMLElement | null>(null)
+  const propertyTrigger = useRef<HTMLButtonElement>(null)
+  const propertyFocus = useRef<string | null>(null)
+  const [panel, setPanel] = useState<PhotoPanel | null>(null)
+  const [cropFile, setCropFile] = useState<File | 'error' | null>(null)
+  const [cropAttempt, setCropAttempt] = useState(0)
+  const [lightbox, setLightbox] = useState<{ slides: SlideImage[]; index: number } | null>(null)
+  const [removeSlot, setRemoveSlot] = useState<PortfolioSlot | null>(null)
   const [imageBusy, setImageBusy] = useState(false)
   const [saving, setSaving] = useState<ContentStatus | null>(null)
   const [confirmDraft, setConfirmDraft] = useState(false)
   const pending = useRef(false)
   const returnFocus = useRef<HTMLElement | null>(null)
+  const photoFocus = useRef<PortfolioSlot | null>(null)
   const dirty = JSON.stringify(fields) !== JSON.stringify(baseline)
   const disabled = saving !== null || imageBusy
   const status = work ? portfolioStatus(work) : 'DRAFT'
   const serviceName = Array.isArray(services) ? services.find(({ id }) => id === fields.serviceId)?.name : undefined
   const panelImage = panel ? fields[panel.slot] : null
+  const cropSource = panel?.recrop ? panelImage?.url : undefined
 
   useUnsavedChanges(dirty || imageBusy)
   useEffect(() => {
@@ -57,6 +83,34 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
     return () => { active = false }
   }, [attempt])
 
+  useEffect(() => {
+    const media = window.matchMedia?.('(min-width: 1280px)')
+    if (!media) return
+    function resize(event: MediaQueryListEvent) {
+      setDesktop(event.matches)
+      if (event.matches) setPropertiesOpen(false)
+    }
+    media.addEventListener('change', resize)
+    return () => media.removeEventListener('change', resize)
+  }, [])
+
+  useEffect(() => {
+    if (!cropSource) return
+    const controller = new AbortController()
+    void (async () => {
+      try {
+        const response = await fetch(cropSource, { signal: controller.signal, headers: { Accept: imageTypes.join(',') } })
+        if (!response.ok) throw new Error('Imagem indisponível.')
+        const blob = await response.blob()
+        if (!imageTypes.includes(blob.type) || blob.size === 0 || blob.size > 20 * 1024 * 1024) throw new Error('Formato indisponível.')
+        if (!controller.signal.aborted) setCropFile(new File([blob], 'fotografia', { type: blob.type }))
+      } catch {
+        if (!controller.signal.aborted) setCropFile('error')
+      }
+    })()
+    return () => controller.abort()
+  }, [cropSource, cropAttempt])
+
   function change<K extends keyof PortfolioFields>(field: K, value: PortfolioFields[K]) {
     setFields((current) => ({ ...current, [field]: value }))
     setErrors((current) => ({ ...current, [field]: undefined }))
@@ -66,6 +120,7 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
   function changeLayout(layout: PortfolioLayout) {
     if (layout === fields.layout) return
     setFields((current) => ({ ...current, layout, authorized: false }))
+    setSelectedSlot(slotsForLayout(layout)[0])
     setErrors({})
     setFailure('')
   }
@@ -85,23 +140,70 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
     setFailure('')
   }
 
-  function openPhoto(slot: PortfolioSlot, trigger: HTMLElement, initialFile?: File) {
+  function rememberPhoto(slot: PortfolioSlot, trigger: HTMLElement) {
     returnFocus.current = trigger
+    photoFocus.current = slot
+  }
+
+  function restorePhotoFocus() {
+    requestAnimationFrame(() => {
+      const target = returnFocus.current?.isConnected ? returnFocus.current : document.getElementById('portfolio-photo-' + photoFocus.current)
+      target?.focus()
+    })
+  }
+
+  function openPhoto(slot: PortfolioSlot, trigger: HTMLElement, initialFile?: File) {
+    rememberPhoto(slot, trigger)
+    setCropFile(null)
     setPanel({ slot, initialFile })
+  }
+
+  function cropPhoto(slot: PortfolioSlot, trigger: HTMLElement) {
+    rememberPhoto(slot, trigger)
+    setCropFile(null)
+    setPanel({ slot, recrop: true })
+  }
+
+  function zoomPhoto(slot: PortfolioSlot, trigger: HTMLElement) {
+    const photos = portfolioPhotos(fields)
+    const index = photos.findIndex((photo) => photo.slot === slot)
+    if (index < 0) return
+    rememberPhoto(slot, trigger)
+    const slides = photos.map(({ image, caption, label, slot: photoSlot }) => ({
+      src: image.url, width: image.width, height: image.height, alt: image.alt,
+      title: fields.title.trim() + (photoSlot === 'image' ? '' : ' · ' + label), description: caption || undefined,
+    }))
+    setLightbox({ slides, index })
+  }
+
+  function showProperties(nextTab: PortfolioPropertyTab, trigger?: HTMLElement, slot?: PortfolioSlot, id?: string) {
+    setTab(nextTab)
+    if (slot) setSelectedSlot(slot)
+    if (desktop) {
+      if (id) focusField(id)
+      return
+    }
+    propertyOrigin.current = trigger ?? propertyTrigger.current
+    if (propertiesOpen) {
+      if (id) focusField(id)
+    } else {
+      propertyFocus.current = id ?? null
+      setPropertiesOpen(true)
+    }
   }
 
   function focusError(field: keyof PortfolioFields) {
     const slots = slotsForLayout(fields.layout)
-    let id = 'portfolio-' + field
     if (slots.includes(field as PortfolioSlot)) {
       const slot = field as PortfolioSlot
       if (fields[slot]) {
-        setTab('captions')
-        id += '-alt'
-      } else id = 'portfolio-photo-' + slot
-    } else if (field.endsWith('Caption')) setTab('captions')
-    else setTab('details')
-    requestAnimationFrame(() => requestAnimationFrame(() => document.getElementById(id)?.focus()))
+        showProperties('captions', undefined, slot, 'portfolio-' + slot + '-alt')
+      } else focusField('portfolio-photo-' + slot)
+      return
+    }
+    const captionSlot = slots.find((slot) => photoSlots[slot].caption === field)
+    if (captionSlot) showProperties('captions', undefined, captionSlot, 'portfolio-' + field)
+    else showProperties('details', undefined, undefined, 'portfolio-' + field)
   }
 
   async function persist(next: ContentStatus) {
@@ -131,10 +233,14 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
   }
 
   const unusedPhotos = fields.layout === 'single' ? fields.beforeImage || fields.afterImage : fields.image
-  return <section aria-labelledby="portfolio-editor-title" className="space-y-4">
-    <div className="space-y-1">
-      <nav aria-label="Localização no painel" className="flex min-h-9 min-w-0 items-center gap-2 text-caption text-muted-foreground">
-        <Link to={base} className="inline-flex min-h-9 shrink-0 items-center rounded-control px-1 font-semibold hover:underline">Portfólio</Link>
+  const properties = <PortfolioProperties fields={fields} errors={errors} services={services} onChange={change}
+    onRetryServices={() => { setServices(null); setAttempt((value) => value + 1) }}
+    onAltChange={changeAlt} tab={tab} onTabChange={setTab} disabled={disabled}
+    selectedSlot={selectedSlot} onSelectSlot={setSelectedSlot} />
+  return <section aria-labelledby="portfolio-editor-title" className="space-y-3 sm:space-y-4">
+    <div className="flex flex-col gap-1 sm:flex-row-reverse sm:items-center sm:justify-between sm:gap-4">
+      <nav aria-label="Localização no painel" className="flex min-h-7 min-w-0 items-center gap-2 text-caption text-muted-foreground sm:max-w-[45%]">
+        <Link to={base} className="inline-flex min-h-7 shrink-0 items-center rounded-control px-1 font-semibold hover:text-interactive hover:underline">Portfólio</Link>
         <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
         <span aria-current="page" className="truncate">{work?.title ?? 'Novo trabalho'}</span>
       </nav>
@@ -143,47 +249,70 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
         <PortfolioStatus status={status} />
       </div>
     </div>
-    <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,370px)]">
+    <div className="grid min-w-0 items-start gap-3 sm:gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(350px,410px)]">
       <section aria-label="Fotografias e prévia em tempo real" className="min-w-0 overflow-hidden rounded-panel border border-border bg-surface shadow-raised">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border p-3 sm:px-5">
-          <div><h3 className="text-h5">Fotografias</h3><p className="text-caption text-muted-foreground">Escolha o formato de publicação.</p></div>
-          <div role="group" aria-label="Formato das fotografias" className="inline-flex rounded-control border border-border bg-muted p-1">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border p-3 sm:px-4">
+          <h3 className="sr-only text-label font-bold sm:not-sr-only sm:text-h5">Prévia da publicação</h3>
+          <div role="group" aria-label="Formato das fotografias" className="inline-flex rounded-control border border-border bg-muted p-0.5">
             {([{ value: 'single', label: 'Foto única', icon: Image }, { value: 'comparison', label: 'Antes e depois', icon: Images }] as const).map(({ value, label, icon: Icon }) =>
               <Button key={value} variant="ghost" size="sm" disabled={disabled} aria-pressed={fields.layout === value}
                 className={cn('gap-1.5 px-2 text-caption sm:px-3 sm:text-label', fields.layout === value && 'bg-surface text-interactive shadow-raised')}
-                onClick={() => changeLayout(value)}><Icon aria-hidden="true" /> {label}</Button>)}
+                onClick={() => changeLayout(value)}><Icon aria-hidden="true" className="max-sm:hidden" /> {label}</Button>)}
           </div>
+          {!desktop && <Button ref={propertyTrigger} variant="outline" size="sm" className="gap-1 px-2 text-caption sm:text-label" disabled={disabled} onClick={(event) => showProperties('details', event.currentTarget)}><SlidersHorizontal aria-hidden="true" /> Detalhes</Button>}
         </div>
-        <div className={cn('grid gap-2 border-b border-border p-3 sm:gap-3 sm:px-5', fields.layout === 'comparison' && 'grid-cols-2')}>
-          {slotsForLayout(fields.layout).map((slot) => <PortfolioPhotoControl key={slot} slot={slot} image={fields[slot]}
-            disabled={disabled} error={errors[slot]} onOpen={openPhoto} />)}
-          {unusedPhotos && <p className="col-span-full text-caption text-muted-foreground">Ao salvar, somente as fotos do formato escolhido serão mantidas.</p>}
-        </div>
-        <div className="bg-muted/45 p-3 sm:p-5">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h3 className="text-label font-semibold">Prévia da publicação</h3>
-            <span className="text-caption text-muted-foreground">Atualizada em tempo real</span>
-          </div>
-          <PortfolioPublication fields={fields} serviceName={serviceName} />
-          {fields.layout === 'comparison' && fields.beforeImage && fields.afterImage && <p className="mt-2 text-caption text-muted-foreground">Deslize o divisor para comparar as fotografias.</p>}
+        <div className="portfolio-editor-canvas p-2.5 sm:p-4">
+          <PortfolioPublication fields={fields} serviceName={serviceName} compact className={cn('portfolio-editor-publication mx-auto shadow-raised', fields.layout === 'comparison' && 'portfolio-editor-comparison')}
+            media={<PortfolioPhotoStage key={fields.layout} fields={fields} errors={errors} disabled={disabled} onOpen={openPhoto}
+              onCrop={cropPhoto} onZoom={zoomPhoto} onRemove={(slot, trigger) => { rememberPhoto(slot, trigger); setRemoveSlot(slot) }}
+              onCaptions={(slot, trigger) => showProperties('captions', trigger, slot, 'portfolio-' + photoSlots[slot].caption)} />} />
+          {unusedPhotos && <p className="mt-2 text-center text-caption text-muted-foreground">Ao salvar, somente as fotos do formato escolhido serão mantidas.</p>}
         </div>
       </section>
-      <PortfolioProperties fields={fields} errors={errors} services={services} onChange={change}
-        onRetryServices={() => { setServices(null); setAttempt((value) => value + 1) }}
-        onAltChange={changeAlt} tab={tab} onTabChange={setTab} disabled={disabled} />
+      {desktop && <aside aria-label="Propriedades do trabalho" className="min-w-0 rounded-panel border border-border bg-surface p-4 shadow-raised sm:p-5">
+        <div className="mb-4 flex items-center gap-2"><SlidersHorizontal aria-hidden="true" className="size-5 text-interactive" /><h3 className="text-h5">Propriedades</h3></div>
+        {properties}
+      </aside>}
     </div>
-    <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-10 rounded-panel border border-border bg-surface p-2 shadow-raised sm:p-3 lg:bottom-4">
+    <div className="rounded-panel border border-border bg-surface p-2 shadow-raised sm:p-3">
       {failure && <p role="alert" className="mb-2 px-1 text-body-sm text-destructive-text">{failure}</p>}
-      <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
-        <span role="status" className="min-w-0 flex-1 text-caption text-muted-foreground">{saving ? 'Salvando…' : dirty ? 'Alterações pendentes' : 'Sem alterações'}</span>
-        <Link to={base} aria-disabled={disabled} onClick={(event) => { if (pending.current || imageBusy) event.preventDefault() }}
-          className={buttonVariants({ variant: 'ghost', className: 'justify-self-end' })}>Cancelar</Link>
-        <Button variant="outline" className="max-sm:px-2 max-sm:text-caption" disabled={disabled} loading={saving === 'DRAFT'}
+      <div className="grid grid-cols-[44px_minmax(0,1fr)_minmax(0,1.15fr)] items-center gap-2 sm:flex sm:flex-wrap">
+        <span role="status" className="col-span-3 min-w-0 flex-1 text-caption text-muted-foreground">{saving ? 'Salvando…' : dirty ? 'Alterações pendentes' : 'Sem alterações'}</span>
+        <Link to={base} aria-label="Cancelar" title="Cancelar" aria-disabled={disabled} onClick={(event) => { if (pending.current || imageBusy) event.preventDefault() }}
+          className={buttonVariants({ variant: 'ghost', className: 'justify-self-end max-sm:size-11 max-sm:px-0' })}><X aria-hidden="true" className="sm:hidden" /><span className="max-sm:sr-only">Cancelar</span></Link>
+        <Button variant="outline" className="max-sm:gap-1 max-sm:px-1 max-sm:text-caption" disabled={disabled} loading={saving === 'DRAFT'}
           onClick={() => { if (status === 'PUBLISHED') setConfirmDraft(true); else void persist('DRAFT') }}>Salvar rascunho</Button>
-        <Button className="max-sm:px-2 max-sm:text-caption" disabled={disabled} loading={saving === 'PUBLISHED'} onClick={() => void persist('PUBLISHED')}>
+        <Button className="max-sm:gap-1 max-sm:px-1 max-sm:text-caption" disabled={disabled} loading={saving === 'PUBLISHED'} onClick={() => void persist('PUBLISHED')}>
           <Globe aria-hidden="true" /> {status === 'PUBLISHED' ? 'Salvar publicação' : 'Publicar'}</Button>
       </div>
     </div>
+    {!desktop && <Sheet open={propertiesOpen} onOpenChange={setPropertiesOpen}>
+      <SheetContent side="bottom" className="max-h-[min(85dvh,calc(100dvh-1rem))] sm:mx-auto sm:max-w-xl" onOpenAutoFocus={(event) => {
+        if (propertyFocus.current) { event.preventDefault(); focusField(propertyFocus.current); propertyFocus.current = null }
+      }} onCloseAutoFocus={(event) => {
+        event.preventDefault()
+        const target = propertyOrigin.current?.isConnected ? propertyOrigin.current : propertyTrigger.current
+        target?.focus()
+      }}>
+        <SheetTitle>Propriedades</SheetTitle>
+        <SheetDescription className="mb-4">Edite as informações e os textos das fotografias.</SheetDescription>
+        {properties}
+        <Button variant="outline" className="mt-4 w-full" onClick={() => setPropertiesOpen(false)}>Ver prévia</Button>
+      </SheetContent>
+    </Sheet>}
+    <AlertDialog open={removeSlot !== null} onOpenChange={(open) => { if (!open) setRemoveSlot(null) }}>
+      <AlertDialogContent onCloseAutoFocus={(event) => { event.preventDefault(); restorePhotoFocus() }}>
+        <AlertDialogTitle>Remover fotografia?</AlertDialogTitle>
+        <AlertDialogDescription>A foto deixará a prévia. Salve o trabalho para confirmar a alteração.</AlertDialogDescription>
+        <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><Button variant="destructive" onClick={() => {
+          if (removeSlot) changePhoto(removeSlot, null)
+          setRemoveSlot(null)
+        }}>Remover foto</Button></AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    {lightbox && <Suspense fallback={<div className="fixed inset-0 z-80 grid place-items-center bg-overlay"><LoadingState title="Abrindo galeria…" /></div>}>
+      <PortfolioLightbox slides={lightbox.slides} index={lightbox.index} onClose={() => { setLightbox(null); restorePhotoFocus() }} />
+    </Suspense>}
     <AlertDialog open={confirmDraft} onOpenChange={setConfirmDraft}>
       <AlertDialogContent>
         <AlertDialogTitle>Voltar para rascunho?</AlertDialogTitle>
@@ -194,12 +323,16 @@ function PortfolioEditor({ work, publishIntent }: { work?: PortfolioWork; publis
     <Sheet open={panel !== null} onOpenChange={(open) => { if (!open && !imageBusy) setPanel(null) }}>
       <SheetContent className="sm:max-w-xl" onEscapeKeyDown={(event) => { if (imageBusy) event.preventDefault() }} onCloseAutoFocus={(event) => {
         event.preventDefault()
-        returnFocus.current?.focus()
+        restorePhotoFocus()
       }}>
-        <SheetTitle>{panelImage ? 'Editar fotografia' : 'Adicionar fotografia'}{panel ? ' · ' + photoSlots[panel.slot].label : ''}</SheetTitle>
-        <SheetDescription className="mb-4">Selecione uma imagem, recorte e descreva o que aparece nela.</SheetDescription>
-        {panel && <Suspense fallback={<LoadingState title="Preparando envio de imagens…" />}>
-          <ImageUploader key={panel.slot} value={panelImage ? { ...panelImage, fileId: panelImage.id } : null} initialFile={panel.initialFile}
+        <SheetTitle>{panel?.recrop ? 'Recortar fotografia' : panelImage ? 'Editar fotografia' : 'Adicionar fotografia'}{panel ? ' · ' + photoSlots[panel.slot].label : ''}</SheetTitle>
+        <SheetDescription className="mb-4">{panel?.recrop ? 'Ajuste o enquadramento da fotografia e salve o recorte.' : 'Selecione uma imagem, recorte e descreva o que aparece nela.'}</SheetDescription>
+        {panel?.recrop && !cropFile ? <LoadingState title="Preparando recorte…" /> : panel?.recrop && cropFile === 'error' ?
+          <ErrorState title="Não foi possível abrir a fotografia" description="Confira a conexão ou selecione novamente o arquivo."
+            action={<div className="flex flex-wrap justify-center gap-2"><Button variant="outline" onClick={() => { setCropFile(null); setCropAttempt((value) => value + 1) }}>Tentar novamente</Button><Button onClick={() => setPanel({ slot: panel.slot })}>Selecionar arquivo</Button></div>} /> :
+          panel && <Suspense fallback={<LoadingState title="Preparando envio de imagens…" />}>
+          <ImageUploader key={panel.slot} value={panelImage ? { ...panelImage, fileId: panelImage.id } : null} initialFile={panel.recrop && cropFile instanceof File ? cropFile : panel.initialFile}
+            compact saveLabel={panel.recrop ? 'Salvar recorte' : undefined}
             aspect={4 / 3} onBusyChange={setImageBusy}
             onRemove={async () => changePhoto(panel.slot, null)}
             onUpload={async (file, alt, progress) => {

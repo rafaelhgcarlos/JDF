@@ -38,7 +38,7 @@ export function portfolioFields(work?: PortfolioWork): PortfolioFields {
   }
 }
 
-export function slotsForLayout(layout: PortfolioLayout): readonly PortfolioSlot[] {
+export function slotsForLayout(layout: PortfolioLayout): readonly [PortfolioSlot, ...PortfolioSlot[]] {
   return layout === 'comparison' ? ['beforeImage', 'afterImage'] : ['image']
 }
 

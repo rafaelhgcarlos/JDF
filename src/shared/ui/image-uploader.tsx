@@ -16,9 +16,11 @@ type ImageUploaderProps = {
   onBusyChange?: (busy: boolean) => void
   initialFile?: File
   aspect?: number
+  compact?: boolean
+  saveLabel?: string
 }
 
-export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initialFile, aspect = 4 / 3 }: ImageUploaderProps) {
+export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initialFile, aspect = 4 / 3, compact = false, saveLabel }: ImageUploaderProps) {
   const id = useId()
   const gallery = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
@@ -123,7 +125,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
 
   return (
     <div className="grid min-w-0 gap-4 rounded-panel border border-border bg-surface p-4 sm:p-5">
-      {value ? (
+      {compact && draft ? null : value ? (
         <figure className="grid min-w-0 gap-2">
           <img src={value.url} alt={value.alt} width={value.width} height={value.height} loading="lazy" className="max-h-64 w-auto max-w-full rounded-control object-contain" />
           <figcaption className="text-body-sm text-muted-foreground">Imagem atual · {value.width} × {value.height} px</figcaption>
@@ -131,16 +133,16 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
       ) : <p className="text-body-sm text-muted-foreground">Nenhuma imagem salva.</p>}
 
       <div
-        className="grid gap-3 rounded-control border border-dashed border-border bg-muted p-3 sm:p-4"
+        className={compact && draft ? 'grid gap-2' : 'grid gap-3 rounded-control border border-dashed border-border bg-muted p-3 sm:p-4'}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => { event.preventDefault(); choose(event.dataTransfer.files[0]) }}
       >
-        <p className="text-body-sm">Arraste uma imagem ou selecione uma foto. JPEG, PNG ou WebP, até 20 MiB antes do recorte.</p>
+        {!(compact && draft) && <p className="text-body-sm">Arraste uma imagem ou selecione uma foto. JPEG, PNG ou WebP, até 20 MiB antes do recorte.</p>}
         <input ref={gallery} type="file" accept={imageTypes.join(',')} onChange={fromInput} hidden />
         <input ref={camera} type="file" accept="image/*" capture="environment" onChange={fromInput} hidden />
         <div className="flex flex-wrap gap-2">
           <Button ref={select} disabled={busy} variant="outline" onClick={() => gallery.current?.click()}>
-            <ImagePlus aria-hidden="true" /> {value ? 'Selecionar substituta' : 'Escolher na galeria'}
+            <ImagePlus aria-hidden="true" /> {compact && draft ? 'Escolher outra foto' : value ? 'Selecionar substituta' : 'Escolher na galeria'}
           </Button>
           <Button disabled={busy} variant="outline" onClick={() => camera.current?.click()}><Camera aria-hidden="true" /> Usar câmera</Button>
           {value && onRemove && !draft && !confirmRemove && (
@@ -176,7 +178,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
           <Input label="Texto alternativo" hint="Descreva o conteúdo da foto para quem usa leitor de tela." value={alt}
             maxLength={maxAltLength} disabled={busy} onChange={(event) => setAlt(event.target.value)} />
           <div className="flex flex-wrap gap-2">
-            {retry !== 'upload' && <Button disabled={busy} onClick={() => void save()}>{value ? 'Substituir imagem' : 'Salvar imagem'}</Button>}
+            {retry !== 'upload' && <Button disabled={busy} onClick={() => void save()}>{saveLabel ?? (value ? 'Substituir imagem' : 'Salvar imagem')}</Button>}
             <Button variant="outline" disabled={busy} onClick={() => { setDraft(null); setError(''); setRetry(null); select.current?.focus() }}>Cancelar recorte</Button>
           </div>
         </div>
