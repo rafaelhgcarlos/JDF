@@ -17,6 +17,9 @@ const AdminRoutes = lazy(() => import('../modules/admin-auth/AdminRoutes').catch
 const PublicServicesPage = lazy(() => import('../modules/services/PublicServicesPage')
   .then(({ PublicServicesPage }) => ({ default: PublicServicesPage }))
   .catch((error: unknown) => { throw new RouteModuleLoadError(error) }))
+const PublicPortfolioPage = lazy(() => import('../modules/portfolio/PublicPortfolioPage')
+  .then(({ PublicPortfolioPage }) => ({ default: PublicPortfolioPage }))
+  .catch((error: unknown) => { throw new RouteModuleLoadError(error) }))
 
 function ServicesRoute() {
   return <Suspense fallback={<LoadingState title="Carregando serviços…" />}><PublicServicesPage /></Suspense>
@@ -31,9 +34,10 @@ export const appRoutes = createRoutesFromElements(
     )} />
     <Route element={<PublicLayout />}>
       <Route index element={<HomePage />} />
-      {publicRoutes.filter(({ id }) => id !== 'home' && id !== 'services').map((route) => <Route key={route.id} path={route.path} element={<PublicSectionPage route={route} />} />)}
+      {publicRoutes.filter(({ id }) => id !== 'home' && id !== 'services' && id !== 'portfolio').map((route) => <Route key={route.id} path={route.path} element={<PublicSectionPage route={route} />} />)}
       <Route path="/servicos" element={<ServicesRoute />} />
       <Route path="/servicos/:slug" element={<ServicesRoute />} />
+      <Route path="/portfolio" element={<Suspense fallback={<LoadingState title="Carregando portfólio…" />}><PublicPortfolioPage /></Suspense>} />
       <Route path="/categorias/:slug" element={<PublicMenuEntryPage kind="products" />} />
       <Route path="*" element={<NotFoundPage neutral />} />
     </Route>

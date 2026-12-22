@@ -3,6 +3,7 @@ import { collection, doc, getDocFromServer, getDocs, serverTimestamp, setDoc, up
 import { expect, it } from 'vitest'
 import { portfolioFields } from '@/modules/portfolio/portfolio-model'
 import { archivePortfolioWork, getPortfolioWork, listPortfolio, savePortfolioWork } from '@/modules/portfolio/portfolio-store'
+import { listPublishedPortfolio } from '@/modules/portfolio/public-portfolio-store'
 import { contents, newContent, publishedQuery, rulesSuite, storedContent } from './rules-fixtures'
 
 const suite = rulesSuite()
@@ -97,4 +98,31 @@ it('permite arquivar documento antigo mesmo sem mídia ou vínculo', async () =>
   const legacy = (await getPortfolioWork('legado', db))!
   await archivePortfolioWork(legacy, db)
   expect((await getPortfolioWork(legacy.id, db))?.status).toBe('ARCHIVED')
+})
+
+it('consulta o portfólio público em páginas, exclui conteúdo privado e respeita a revogação e a seção', async () => {
+  await suite.seed({
+    ...Object.fromEntries(Array.from({ length: 51 }, (_, index) => [
+      'portfolio/publico-' + String(index).padStart(2, '0'),
+      storedContent({ ...contents.portfolio, title: 'Trabalho fictício ' + index }),
+    ])),
+    'portfolio/par': storedContent({ title: 'Par fictício', authorized: true, layout: 'comparison', beforeImage: before, afterImage: after, beforeCaption: 'Antes fictício' }),
+    'portfolio/legado': storedContent({ title: 'Legado', authorized: true }),
+    'portfolio/rascunho': storedContent({ ...contents.portfolio, status: 'DRAFT' }),
+    'portfolio/arquivado': storedContent({ ...contents.portfolio, status: 'ARCHIVED' }),
+    'portfolio/inativo': storedContent({ ...contents.portfolio, active: false }),
+    'portfolio/privado': storedContent({ ...contents.portfolio, authorized: false }),
+    'portfolio/sem-autorizacao': storedContent({ title: 'Privado' }),
+  })
+  const visitor = collection(suite.visitor(), 'portfolio').firestore
+  const entries = await listPublishedPortfolio(visitor)
+  expect(entries).toHaveLength(53)
+  expect(entries.find(({ id }) => id === 'par')?.photos).toMatchObject([{ slot: 'beforeImage', caption: 'Antes fictício' }, { slot: 'afterImage' }])
+  expect(entries.find(({ id }) => id === 'legado')?.photos).toEqual([])
+  expect(entries.find(({ id }) => id === 'publico-50')?.photos).toMatchObject([{ slot: 'image' }])
+  expect(entries.some(({ id }) => ['privado', 'rascunho', 'arquivado', 'inativo', 'sem-autorizacao'].includes(id))).toBe(false)
+  await suite.seed({ 'portfolio/par': storedContent({ title: 'Par fictício', authorized: false }) })
+  expect((await listPublishedPortfolio(visitor)).some(({ id }) => id === 'par')).toBe(false)
+  await suite.seed({ 'settings/public': { catalogEnabled: false, sections: { portfolio: false } } })
+  await expect(listPublishedPortfolio(visitor)).rejects.toMatchObject({ code: 'permission-denied' })
 })

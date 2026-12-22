@@ -8,6 +8,7 @@ import type { PublicService } from '@/modules/services/public-service-model'
 const readSettings = vi.hoisted(() => vi.fn())
 vi.mock('@/modules/company-settings/settings-store', () => ({ readSettings }))
 vi.mock('@/modules/banners/PublicBanners', () => ({ PublicBanners: () => null }))
+vi.mock('@/modules/portfolio/public-portfolio-store', () => ({ listPublishedPortfolio: async () => [] }))
 const listMenuEntries = vi.hoisted(() => vi.fn())
 const findMenuEntry = vi.hoisted(() => vi.fn())
 const listPublishedServices = vi.hoisted(() => vi.fn())

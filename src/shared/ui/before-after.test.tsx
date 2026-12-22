@@ -18,3 +18,13 @@ it('altera a área visível e expõe o valor acessível do comparador', () => {
   expect(screen.queryByRole('slider')).toBeNull()
   expect(screen.getByAltText(before.alt).style.clipPath).toBe('inset(0 50% 0 0)')
 })
+
+it('identifica a fotografia que falhou e permite visualizar a outra', () => {
+  render(<BeforeAfter before={before} after={after} />)
+  fireEvent.error(screen.getByAltText(before.alt))
+  expect(screen.getByRole('status').textContent).toBe('Foto de antes indisponível')
+  const slider = screen.getByRole('slider')
+  fireEvent.change(slider, { target: { value: '0' } })
+  expect(slider.getAttribute('aria-valuetext')).toBe('0% antes, 100% depois')
+  expect(screen.getByAltText(after.alt)).toBeTruthy()
+})

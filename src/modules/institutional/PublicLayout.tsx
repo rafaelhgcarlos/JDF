@@ -89,7 +89,7 @@ export function PublicLayout() {
     <a href="#public-content" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-70 focus:rounded-control focus:bg-brand-deep focus:p-3 focus:text-on-brand">Ir para o conteúdo</a>
     <PublicHeader links={context.links} contact={context.contact} menus={menus} retryMenus={context.retryMenus} />
     {state.kind === 'loading' && <p className="sr-only" role="status">Carregando opções de navegação…</p>}
-    <main id="public-content" tabIndex={-1} className={'public-content flex flex-1 items-start ' + (pathname === '/' ? 'py-4 sm:py-6' : pathname === '/servicos' || pathname.startsWith('/servicos/') ? 'pt-3 pb-12 sm:pt-6 sm:pb-16' : 'py-12')}>
+    <main id="public-content" tabIndex={-1} className={'public-content flex flex-1 items-start ' + (pathname === '/' ? 'py-4 sm:py-6' : pathname === '/portfolio' || pathname === '/servicos' || pathname.startsWith('/servicos/') ? 'pt-3 pb-12 sm:pt-6 sm:pb-16' : 'py-12')}>
       <PublicContainer><Outlet context={context} /></PublicContainer>
     </main>
     <PublicFooter {...context} />
