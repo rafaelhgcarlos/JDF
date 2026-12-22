@@ -2,6 +2,7 @@ import { contactDigits, displayAddress, parseLabeledAddress, safeHttps } from '@
 import type { SettingsValues } from '@/modules/company-settings/settings-model'
 import { whatsappQuote } from '@/modules/whatsapp/whatsapp'
 import type { QuoteSubject, WhatsAppQuote } from '@/modules/whatsapp/whatsapp'
+import type { PublicServicesState } from '@/modules/services/public-service-model'
 
 export const publicRoutes = [
   { id: 'home', path: '/', label: 'Início', title: 'Início' },
@@ -95,6 +96,7 @@ export type PublicLayoutContext = {
   links: PublicRoute[]
   contact: PublicContact
   menus: PublicMenus
+  services: PublicServicesState
   setQuoteEntry: (entry: MenuEntry | null) => void
   retry: () => void
   retryMenus: () => void

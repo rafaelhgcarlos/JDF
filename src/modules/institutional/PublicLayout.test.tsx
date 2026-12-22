@@ -1,15 +1,17 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { appRoutes } from '@/app/App'
+import type { PublicService } from '@/modules/services/public-service-model'
 
 const readSettings = vi.hoisted(() => vi.fn())
 vi.mock('@/modules/company-settings/settings-store', () => ({ readSettings }))
 vi.mock('@/modules/banners/PublicBanners', () => ({ PublicBanners: () => null }))
 const listMenuEntries = vi.hoisted(() => vi.fn())
 const findMenuEntry = vi.hoisted(() => vi.fn())
-vi.mock('./public-menu-store', () => ({ listMenuEntries, findMenuEntry }))
+const listPublishedServices = vi.hoisted(() => vi.fn())
+vi.mock('./public-menu-store', () => ({ listMenuEntries, findMenuEntry, listPublishedServices }))
 
 const settings = {
   catalogEnabled: true, sections: { services: true, portfolio: false, contact: true },
@@ -23,14 +25,23 @@ function renderAt(path: string) {
   return router
 }
 
-afterEach(() => { cleanup(); readSettings.mockReset(); listMenuEntries.mockReset(); findMenuEntry.mockReset(); vi.restoreAllMocks() })
+beforeEach(() => { listPublishedServices.mockResolvedValue([]) })
+afterEach(() => { cleanup(); readSettings.mockReset(); listMenuEntries.mockReset(); findMenuEntry.mockReset(); listPublishedServices.mockReset(); vi.restoreAllMocks() })
+
+const photos = [
+  { id: 'foto-1', url: 'https://example.test/instalacao.webp', alt: 'Quadro elétrico fictício', width: 1200, height: 800 },
+  { id: 'foto-2', url: 'https://example.test/manutencao.webp', alt: 'Detalhe da instalação fictícia', width: 900, height: 700 },
+]
+const service: PublicService = { id: 'service-1', name: 'Instalação elétrica & manutenção', slug: 'instalacao-eletrica', summary: 'Resumo fictício do serviço.',
+  description: '## Etapas\n\n- Verificação\n- **Manutenção**', images: photos, featured: true }
+const otherService: PublicService = { id: 'service-2', name: 'Iluminação', slug: 'iluminacao', summary: '', description: '', images: [], featured: false }
 
 it('sincroniza a navegação, o rodapé e o menu móvel, incluindo foco e página atual', async () => {
   readSettings.mockResolvedValue(settings)
   listMenuEntries.mockResolvedValue([])
   const user = userEvent.setup()
   renderAt('/servicos')
-  await screen.findByText('Conteúdo em preparação.')
+  await screen.findByText('Nenhum serviço disponível')
   const header = within(screen.getByRole('navigation', { name: 'Navegação principal' }))
   const footer = within(screen.getByRole('navigation', { name: 'Navegação do rodapé' }))
   expect(header.getByRole('link', { name: 'Serviços' }).getAttribute('aria-current')).toBe('page')
@@ -77,20 +88,21 @@ it('atualiza os links e o contato após nova leitura e protege a URL de uma seç
 })
 
 it('reaproveita a referência do serviço publicado nos canais de orçamento e permite copiar a mensagem', async () => {
-  const entry = { label: 'Instalação elétrica & manutenção', slug: 'instalacao-eletrica', href: '/servicos/instalacao-eletrica' }
+  const href = '/servicos/' + service.slug
   readSettings.mockResolvedValue(settings)
-  listMenuEntries.mockImplementation(async (kind) => kind === 'services' ? [entry] : [])
-  findMenuEntry.mockResolvedValue(entry)
+  listMenuEntries.mockResolvedValue([])
+  listPublishedServices.mockResolvedValue([service])
   const user = userEvent.setup()
   const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
-  renderAt(entry.href)
-  await screen.findByRole('heading', { name: entry.label })
+  renderAt(href)
+  await screen.findByRole('heading', { name: service.name })
   await waitFor(() => expect(screen.getByRole('link', { name: 'Pedir orçamento pelo WhatsApp' }).getAttribute('href')).toContain('Instala'))
   const link = screen.getByRole('link', { name: 'Pedir orçamento pelo WhatsApp' }) as HTMLAnchorElement
   const message = new URL(link.href).searchParams.get('text')!
-  expect(message).toContain(entry.label)
-  expect(message).toContain(window.location.origin + entry.href)
+  expect(message).toContain(service.name)
+  expect(message).toContain(window.location.origin + href)
   expect(link.target).toBe('_blank')
+  expect(screen.getByRole('link', { name: 'Solicitar orçamento' }).getAttribute('href')).toBe(link.href)
   expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: /WhatsApp/ }).getAttribute('href')).toBe(link.href)
 
   const trigger = screen.getByRole('button', { name: 'Fale conosco pelo WhatsApp' })
@@ -113,6 +125,75 @@ it('reaproveita a referência do serviço publicado nos canais de orçamento e p
   await user.click(trigger)
   expect(screen.queryByText(/O navegador bloqueou a cópia/)).toBeNull()
   expect(readSettings).toHaveBeenCalledTimes(1)
+  expect(listPublishedServices).toHaveBeenCalledTimes(1)
+  expect(findMenuEntry).not.toHaveBeenCalled()
+})
+
+it('exibe destaque, lista e dropdown a partir dos mesmos serviços e permite navegar na galeria', async () => {
+  readSettings.mockResolvedValue(settings)
+  listMenuEntries.mockResolvedValue([])
+  listPublishedServices.mockResolvedValue([service, otherService])
+  const user = userEvent.setup()
+  renderAt('/servicos')
+  const featured = await screen.findByRole('region', { name: 'Serviços em destaque' })
+  expect(within(featured).getByRole('link', { name: service.name })).toBeTruthy()
+  const others = screen.getByRole('region', { name: 'Mais serviços' })
+  expect(within(others).getByRole('link', { name: otherService.name })).toBeTruthy()
+  expect(within(others).getByText('Sem fotografia cadastrada')).toBeTruthy()
+
+  const nav = within(screen.getByRole('navigation', { name: 'Navegação principal' }))
+  await user.click(nav.getByRole('button', { name: 'Explorar serviços' }))
+  const menu = within(screen.getByRole('dialog', { name: 'Opções de serviços' }))
+  expect(menu.getByRole('link', { name: otherService.name })).toBeTruthy()
+  await user.click(menu.getByRole('link', { name: service.name }))
+  await screen.findByRole('heading', { name: service.name, level: 1 })
+  const gallery = within(screen.getByRole('group', { name: 'Galeria de fotografias' }))
+  expect(gallery.getByRole('button', { name: 'Ampliar foto 1 de 2' })).toBeTruthy()
+  await user.click(gallery.getByRole('button', { name: /Ver foto 2/ }))
+  expect(gallery.getByRole('button', { name: 'Ampliar foto 2 de 2' })).toBeTruthy()
+  expect(gallery.getByRole('button', { name: /Ver foto 2/ }).getAttribute('aria-pressed')).toBe('true')
+  await user.keyboard('{ArrowLeft}')
+  expect(gallery.getByRole('button', { name: 'Ampliar foto 1 de 2' })).toBeTruthy()
+  expect(await screen.findByRole('heading', { name: 'Etapas' })).toBeTruthy()
+  expect(screen.getByText('Manutenção', { selector: 'strong' })).toBeTruthy()
+  expect(listPublishedServices).toHaveBeenCalledTimes(1)
+  expect(findMenuEntry).not.toHaveBeenCalled()
+})
+
+it.each(['rascunho', 'inexistente'])('apresenta a mesma indisponibilidade para slug %s', async (slug) => {
+  readSettings.mockResolvedValue(settings)
+  listPublishedServices.mockResolvedValue([service])
+  renderAt('/servicos/' + slug)
+  expect(await screen.findByRole('heading', { name: 'Serviço indisponível' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Solicitar orçamento' })).toBeNull()
+  expect(screen.queryByRole('heading', { name: service.name, level: 1 })).toBeNull()
+})
+
+it('recupera falha de consulta e oculta detalhes da seção desativada', async () => {
+  readSettings.mockResolvedValue(settings)
+  listPublishedServices.mockRejectedValueOnce(new Error('Falha fictícia')).mockResolvedValue([service])
+  const user = userEvent.setup()
+  renderAt('/servicos/' + service.slug)
+  expect(await screen.findByRole('heading', { name: 'Serviços temporariamente indisponíveis' })).toBeTruthy()
+  await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Tentar novamente' }))
+  expect(await screen.findByRole('heading', { name: service.name, level: 1 })).toBeTruthy()
+  readSettings.mockResolvedValue({ ...settings, sections: { ...settings.sections, services: false } })
+  vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(await screen.findByRole('heading', { name: 'Serviço indisponível' })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Solicitar orçamento' })).toBeNull()
+})
+
+it('mantém o estado de carregamento e disponibiliza a página sem ação de orçamento quando o número está inválido', async () => {
+  readSettings.mockResolvedValue({ ...settings, whatsapp: '123' })
+  let finish: (entries: PublicService[]) => void = () => {}
+  listPublishedServices.mockReturnValue(new Promise<PublicService[]>((resolve) => { finish = resolve }))
+  renderAt('/servicos/' + otherService.slug)
+  await screen.findByRole('status', { name: 'Carregando serviço' })
+  await waitFor(() => expect(listPublishedServices).toHaveBeenCalledTimes(1))
+  await act(async () => finish([otherService]))
+  expect(await screen.findByRole('heading', { name: otherService.name, level: 1 })).toBeTruthy()
+  expect(screen.queryByRole('link', { name: 'Solicitar orçamento' })).toBeNull()
 })
 
 it.each([undefined, '123'])('oculta todos os canais de WhatsApp quando o número é %s', async (whatsapp) => {

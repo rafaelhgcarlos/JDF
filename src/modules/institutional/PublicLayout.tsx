@@ -1,19 +1,23 @@
 import { useEffect, useRef, useState } from 'react'
-import { Outlet, useLocation, useNavigationType } from 'react-router'
+import { Outlet, useLocation, useMatch, useNavigationType } from 'react-router'
 import { PublicContainer } from './PublicContainer'
 import { PublicHeader } from './PublicHeader'
 import { PublicFooter } from './PublicFooter'
-import { emptyPublicMenus, menuKind, publicContact, publicNavigation, publicQuoteSubject } from './public-navigation'
+import { publicContact, publicNavigation, publicQuoteSubject } from './public-navigation'
 import { FloatingWhatsApp } from '@/modules/whatsapp/FloatingWhatsApp'
+import { serviceMenuEntry } from '@/modules/services/public-service-model'
+import type { PublicServicesState } from '@/modules/services/public-service-model'
 import type { MenuEntry, MenuState, PublicLayoutContext, PublicMenus, PublicSettingsState } from './public-navigation'
 import './public-layout.css'
 
 export function PublicLayout() {
   const [state, setState] = useState<PublicSettingsState>({ kind: 'loading' })
-  const [menus, setMenus] = useState<PublicMenus>(emptyPublicMenus)
+  const [products, setProducts] = useState<MenuState>({ kind: 'idle' })
+  const [services, setServices] = useState<PublicServicesState>({ kind: 'idle' })
   const [quoteEntry, setQuoteEntry] = useState<MenuEntry | null>(null)
   const [attempt, setAttempt] = useState(0)
   const { pathname, hash } = useLocation()
+  const serviceMatch = useMatch('/servicos/:slug')
   const navigationType = useNavigationType()
   const previousPath = useRef(pathname)
 
@@ -28,20 +32,32 @@ export function PublicLayout() {
         if (!active || current !== request) return
         const ready = { kind: 'ready', settings } as const
         setState(ready)
-        const kinds = publicNavigation(ready).flatMap((route) => menuKind(route) ?? [])
-        const next = emptyPublicMenus()
-        for (const kind of kinds) next[kind] = { kind: 'loading' }
-        setMenus(next)
-        await Promise.all(kinds.map(async (kind) => {
-          let menu: MenuState
+        const routes = publicNavigation(ready)
+        const showProducts = routes.some(({ id }) => id === 'products')
+        const showServices = routes.some(({ id }) => id === 'services')
+        setProducts((previous) => !showProducts ? { kind: 'idle' } : previous.kind === 'ready' ? previous : { kind: 'loading' })
+        setServices((previous) => !showServices ? { kind: 'idle' } : previous.kind === 'ready' ? previous : { kind: 'loading' })
+        const store = showProducts || showServices ? await import('./public-menu-store') : null
+        if (!active || current !== request || !store) return
+        await Promise.all([showProducts && (async () => {
+          let result: MenuState
           try {
-            const { listMenuEntries } = await import('./public-menu-store')
-            menu = { kind: 'ready', entries: await listMenuEntries(kind) }
-          } catch { menu = { kind: 'error' } }
-          if (active && current === request) setMenus((previous) => ({ ...previous, [kind]: menu }))
-        }))
+            result = { kind: 'ready', entries: await store.listMenuEntries('products') }
+          } catch { result = { kind: 'error' } }
+          if (active && current === request) setProducts(result)
+        })(), showServices && (async () => {
+          let result: PublicServicesState
+          try {
+            result = { kind: 'ready', entries: await store.listPublishedServices() }
+          } catch { result = { kind: 'error' } }
+          if (active && current === request) setServices(result)
+        })()])
       } catch {
-        if (active && current === request) { setState({ kind: 'error' }); setMenus(emptyPublicMenus()) }
+        if (active && current === request) {
+          setState({ kind: 'error' })
+          setProducts({ kind: 'idle' })
+          setServices({ kind: 'idle' })
+        }
       }
     }
     function refresh() {
@@ -58,9 +74,13 @@ export function PublicLayout() {
   }, [pathname, hash, navigationType])
 
   const links = publicNavigation(state)
-  const subject = publicQuoteSubject(pathname, window.location.origin, links, quoteEntry)
+  const menus: PublicMenus = { products, services: services.kind === 'ready'
+    ? { kind: 'ready', entries: services.entries.map(serviceMenuEntry) } : services }
+  const currentService = services.kind === 'ready' ? services.entries.find((service) => service.slug === serviceMatch?.params.slug) : undefined
+  const entry = currentService ? serviceMenuEntry(currentService) : quoteEntry
+  const subject = publicQuoteSubject(currentService && entry ? entry.href : pathname, window.location.origin, links, entry)
   const context: PublicLayoutContext = {
-    state, links, contact: publicContact(state, subject), menus, setQuoteEntry,
+    state, links, contact: publicContact(state, subject), menus, services, setQuoteEntry,
     retry: () => { setState({ kind: 'loading' }); setAttempt((value) => value + 1) },
     retryMenus: () => setAttempt((value) => value + 1),
   }
@@ -69,7 +89,7 @@ export function PublicLayout() {
     <a href="#public-content" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-70 focus:rounded-control focus:bg-brand-deep focus:p-3 focus:text-on-brand">Ir para o conteúdo</a>
     <PublicHeader links={context.links} contact={context.contact} menus={menus} retryMenus={context.retryMenus} />
     {state.kind === 'loading' && <p className="sr-only" role="status">Carregando opções de navegação…</p>}
-    <main id="public-content" tabIndex={-1} className={'public-content flex flex-1 items-start ' + (pathname === '/' ? 'py-4 sm:py-6' : 'py-12')}>
+    <main id="public-content" tabIndex={-1} className={'public-content flex flex-1 items-start ' + (pathname === '/' ? 'py-4 sm:py-6' : pathname === '/servicos' || pathname.startsWith('/servicos/') ? 'pt-3 pb-12 sm:pt-6 sm:pb-16' : 'py-12')}>
       <PublicContainer><Outlet context={context} /></PublicContainer>
     </main>
     <PublicFooter {...context} />

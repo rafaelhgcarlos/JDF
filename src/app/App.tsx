@@ -8,11 +8,19 @@ import { PublicMenuEntryPage } from '../modules/institutional/PublicMenuEntryPag
 import { publicRoutes } from '../modules/institutional/public-navigation'
 import { NotFoundPage } from './NotFoundPage'
 import { RouteErrorPage, RouteModuleLoadError } from './RouteErrorPage'
+import { LoadingState } from '@/shared/ui/feedback'
 
 const DesignSystemPage = import.meta.env.DEV ? lazy(() => import('../modules/design-system/DesignSystemPage')) : null
 const AdminRoutes = lazy(() => import('../modules/admin-auth/AdminRoutes').catch((error: unknown) => {
   throw new RouteModuleLoadError(error)
 }))
+const PublicServicesPage = lazy(() => import('../modules/services/PublicServicesPage')
+  .then(({ PublicServicesPage }) => ({ default: PublicServicesPage }))
+  .catch((error: unknown) => { throw new RouteModuleLoadError(error) }))
+
+function ServicesRoute() {
+  return <Suspense fallback={<LoadingState title="Carregando serviços…" />}><PublicServicesPage /></Suspense>
+}
 
 export const appRoutes = createRoutesFromElements(
   <Route element={<ThemeProvider><Outlet /></ThemeProvider>} errorElement={<RouteErrorPage />}>
@@ -23,9 +31,10 @@ export const appRoutes = createRoutesFromElements(
     )} />
     <Route element={<PublicLayout />}>
       <Route index element={<HomePage />} />
-      {publicRoutes.filter(({ id }) => id !== 'home').map((route) => <Route key={route.id} path={route.path} element={<PublicSectionPage route={route} />} />)}
+      {publicRoutes.filter(({ id }) => id !== 'home' && id !== 'services').map((route) => <Route key={route.id} path={route.path} element={<PublicSectionPage route={route} />} />)}
+      <Route path="/servicos" element={<ServicesRoute />} />
+      <Route path="/servicos/:slug" element={<ServicesRoute />} />
       <Route path="/categorias/:slug" element={<PublicMenuEntryPage kind="products" />} />
-      <Route path="/servicos/:slug" element={<PublicMenuEntryPage kind="services" />} />
       <Route path="*" element={<NotFoundPage neutral />} />
     </Route>
     {DesignSystemPage && (
