@@ -8,7 +8,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { Switch } from '@/shared/ui/switch'
 import { formatContact } from './settings-model'
 import type { SettingsForm } from './settings-model'
-import { contactDigits } from './settings-links'
+import { whatsappLink } from '@/modules/whatsapp/whatsapp'
 
 export function FieldGroup({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
   return (
@@ -52,7 +52,7 @@ export function CompanyFields() {
 
 export function ContactFields() {
   const { register, control, getValues, setValue, formState: { errors } } = useFormContext<SettingsForm>()
-  const whatsapp = contactDigits(useWatch({ control, name: 'whatsapp' }))
+  const whatsapp = whatsappLink(useWatch({ control, name: 'whatsapp' }))
 
   function contactField(name: 'phone' | 'whatsapp') {
     const field = register(name)
@@ -67,13 +67,13 @@ export function ContactFields() {
 
   return (
     <>
-      <FieldGroup title="Canais de atendimento" description="Inclua o DDD ou o código do país.">
+      <FieldGroup title="Canais de atendimento" description="Inclua o DDD. Para números internacionais, use + e o código do país.">
         <div className="grid min-w-0 gap-x-4 gap-y-3 sm:grid-cols-2">
           <Input label="Telefone" type="tel" autoComplete="tel" maxLength={40}
             {...contactField('phone')} error={errors.phone?.message} />
           <div className="min-w-0">
             <Input label="WhatsApp" type="tel" maxLength={40} {...contactField('whatsapp')} error={errors.whatsapp?.message} />
-            <TestLink href={whatsapp ? 'https://wa.me/' + whatsapp : undefined}>Testar WhatsApp</TestLink>
+            <TestLink href={whatsapp}>Testar WhatsApp</TestLink>
           </div>
         </div>
       </FieldGroup>

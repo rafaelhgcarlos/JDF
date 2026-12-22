@@ -1,0 +1,69 @@
+.floating-whatsapp {
+  position: fixed;
+  z-index: 25;
+  bottom: max(1rem, calc(env(safe-area-inset-bottom) + 0.75rem));
+  right: max(1rem, calc(env(safe-area-inset-right) + 0.75rem));
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid rgb(255 255 255 / 22%);
+  border-radius: 999px;
+  background: #087e54;
+  color: #fff;
+  box-shadow: 0 5px 18px rgb(8 40 34 / 24%), 0 1px 4px rgb(8 40 34 / 12%);
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.floating-whatsapp-icon {
+  width: 1.625rem;
+  height: 1.625rem;
+  flex: none;
+}
+
+.floating-whatsapp-label {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  white-space: nowrap;
+  transition: max-width 220ms ease, opacity 160ms ease, margin-inline-start 220ms ease;
+}
+
+.floating-whatsapp:focus-visible,
+.floating-whatsapp:hover {
+  background: #076b48;
+  box-shadow: 0 7px 22px rgb(8 40 34 / 30%);
+}
+
+.floating-whatsapp:focus-visible .floating-whatsapp-label {
+  max-width: 8rem;
+  opacity: 1;
+  margin-inline-start: 0.625rem;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .floating-whatsapp:hover .floating-whatsapp-label {
+    max-width: 8rem;
+    opacity: 1;
+    margin-inline-start: 0.625rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .floating-whatsapp {
+    right: max(1.5rem, env(safe-area-inset-right));
+    bottom: max(1.5rem, env(safe-area-inset-bottom));
+  }
+}
+
+/* Keep the final footer controls and copyright clear of the fixed contact button. */
+.public-layout[data-has-whatsapp='true'] .public-footer {
+  padding-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+}
+
+.public-layout[data-has-whatsapp='true'] :where(a, button, input, textarea, select) {
+  scroll-margin-bottom: calc(5rem + env(safe-area-inset-bottom));
+}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Clock3, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { Clock3, MapPin, Phone } from 'lucide-react'
+import { WhatsAppIcon } from '@/modules/whatsapp/WhatsAppIcon'
 import { businessHoursStatus } from '@/modules/company-settings/business-hours'
 import { cn } from '@/shared/lib/utils'
 import { PublicContainer } from './PublicContainer'
@@ -26,7 +27,7 @@ export function PublicTopbar({ contact }: { contact: PublicContact }) {
         {hasLocation && <a href={mapHref ?? '#public-footer-location'} target={mapHref ? '_blank' : undefined} rel={mapHref ? 'noopener noreferrer' : undefined}
           title={location} className={topbarLink}><MapPin aria-hidden="true" /><span className="truncate">{location ?? 'Localização'}</span></a>}
         {phone && <a href={phone.href} className={cn(topbarLink, hasLocation && 'hidden lg:inline-flex')}><Phone aria-hidden="true" /><span className="truncate">{phone.label}</span></a>}
-        {whatsapp && <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className={cn(topbarLink, (hasLocation || phone) && 'hidden xl:inline-flex')}><MessageCircle aria-hidden="true" /> WhatsApp</a>}
+        {whatsapp && <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className={cn(topbarLink, (hasLocation || phone) && 'hidden xl:inline-flex')}><WhatsAppIcon /> WhatsApp</a>}
       </div>
       {hours && <a href="#public-footer-hours" className={cn(topbarLink, 'shrink-0')}>
         {status ? <><span aria-hidden="true" className={cn('size-2 rounded-full', status.open ? 'bg-success' : 'bg-muted-foreground')} />

@@ -1,3 +1,5 @@
+import { parsePhoneNumberFromString } from 'libphonenumber-js/max'
+
 export function safeHttps(value: string | undefined) {
   if (!value || value.length > 2048 || !/^https:\/\/[^/\s\\][^\s\\]*$/.test(value)) return
   try {
@@ -42,9 +44,19 @@ export function displayAddress(value: string) {
 }
 
 export function contactDigits(value: string | undefined) {
-  if (!value || !/^\+?[\d ().-]+$/.test(value)) return
-  const digits = value.replace(/\D/g, '')
-  if (value.startsWith('+') && !digits.startsWith('55')) return /^[1-9]\d{7,14}$/.test(digits) ? digits : undefined
-  const local = (digits.length === 12 || digits.length === 13) && digits.startsWith('55') ? digits.slice(2) : digits
-  return /^[1-9]\d[2-9]\d{7,8}$/.test(local) ? '55' + local : undefined
+  if (typeof value !== 'string') return
+  const input = value.trim()
+  if (!input || !/^\+?[\d ().-]+$/.test(input)) return
+  const digits = input.replace(/\D/g, '')
+  // National numbers use Brazil's DDD; international numbers use +, 00 or the country code.
+  let international = digits
+  if (!input.startsWith('+')) {
+    if (digits.startsWith('00')) international = digits.slice(2)
+    else if (digits.length === 10 || digits.length === 11) international = '55' + digits
+    else if (digits.length < 12) return
+  }
+  if (!/^[1-9]\d{7,14}$/.test(international)) return
+  const phone = parsePhoneNumberFromString('+' + international)
+  // Reject inputs the parser would silently correct (e.g. a trunk prefix after the country code).
+  return phone?.isValid() && phone.number === '+' + international ? international : undefined
 }

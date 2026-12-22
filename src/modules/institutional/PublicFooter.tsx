@@ -1,4 +1,5 @@
-import { ArrowUpRight, Camera, Clock3, MapPin, MessageCircle, Phone, Users } from 'lucide-react'
+import { ArrowUpRight, Camera, Clock3, MapPin, Phone, Users } from 'lucide-react'
+import { WhatsAppIcon } from '@/modules/whatsapp/WhatsAppIcon'
 import { Link, useLocation } from 'react-router'
 import { BrandLogo } from '@/shared/ui/brand-logo'
 import { Button } from '@/shared/ui/button'
@@ -37,7 +38,7 @@ export function PublicFooter({ links, contact, state, retry }: PublicLayoutConte
         {(phone || whatsapp || hours) && <section aria-labelledby="public-footer-contact" className="min-w-0">
           <h2 id="public-footer-contact" className="public-footer-heading">Atendimento</h2>
           {phone && <a href={phone.href} className={cn(footerLink, 'flex')}><Phone aria-hidden="true" className="size-5 shrink-0" /><span className="wrap-anywhere">{phone.label}</span></a>}
-          {whatsapp && <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className={cn(footerLink, 'flex')}><MessageCircle aria-hidden="true" className="size-5 shrink-0" /><span className="min-w-0 wrap-anywhere"><span className="block text-caption">WhatsApp</span>{whatsapp.label}</span></a>}
+          {whatsapp && <a href={whatsapp.href} target="_blank" rel="noopener noreferrer" className={cn(footerLink, 'flex')}><WhatsAppIcon className="size-5 shrink-0" /><span className="min-w-0 wrap-anywhere"><span className="block text-caption">WhatsApp</span>{whatsapp.label}</span></a>}
           {hours && <div id="public-footer-hours" className="mt-3 flex items-start gap-2 text-body-sm text-brand-muted"><Clock3 aria-hidden="true" className="mt-0.5 size-5 shrink-0" /><div className="min-w-0"><h3 className="mb-2 text-label font-semibold text-on-brand">Horários</h3>
             {weeklyHours?.length ? <dl className="grid gap-2">{weeklyHours.map(({ label, schedule }) => <div key={label}><dt className="text-caption font-medium text-on-brand">{label}</dt><dd>{schedule}</dd></div>)}</dl>
               : <p className="whitespace-pre-line wrap-anywhere">{hours}</p>}

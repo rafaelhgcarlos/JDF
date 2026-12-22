@@ -3,13 +3,15 @@ import { Outlet, useLocation, useNavigationType } from 'react-router'
 import { PublicContainer } from './PublicContainer'
 import { PublicHeader } from './PublicHeader'
 import { PublicFooter } from './PublicFooter'
-import { emptyPublicMenus, menuKind, publicContact, publicNavigation } from './public-navigation'
-import type { MenuState, PublicLayoutContext, PublicMenus, PublicSettingsState } from './public-navigation'
+import { emptyPublicMenus, menuKind, publicContact, publicNavigation, publicQuoteSubject } from './public-navigation'
+import { FloatingWhatsApp } from '@/modules/whatsapp/FloatingWhatsApp'
+import type { MenuEntry, MenuState, PublicLayoutContext, PublicMenus, PublicSettingsState } from './public-navigation'
 import './public-layout.css'
 
 export function PublicLayout() {
   const [state, setState] = useState<PublicSettingsState>({ kind: 'loading' })
   const [menus, setMenus] = useState<PublicMenus>(emptyPublicMenus)
+  const [quoteEntry, setQuoteEntry] = useState<MenuEntry | null>(null)
   const [attempt, setAttempt] = useState(0)
   const { pathname, hash } = useLocation()
   const navigationType = useNavigationType()
@@ -55,13 +57,15 @@ export function PublicLayout() {
     previousPath.current = pathname
   }, [pathname, hash, navigationType])
 
+  const links = publicNavigation(state)
+  const subject = publicQuoteSubject(pathname, window.location.origin, links, quoteEntry)
   const context: PublicLayoutContext = {
-    state, links: publicNavigation(state), contact: publicContact(state), menus,
+    state, links, contact: publicContact(state, subject), menus, setQuoteEntry,
     retry: () => { setState({ kind: 'loading' }); setAttempt((value) => value + 1) },
     retryMenus: () => setAttempt((value) => value + 1),
   }
 
-  return <div className="public-layout flex min-h-dvh flex-col bg-background text-foreground theme-colors">
+  return <div className="public-layout flex min-h-dvh flex-col bg-background text-foreground theme-colors" data-has-whatsapp={Boolean(context.contact.whatsapp)}>
     <a href="#public-content" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-70 focus:rounded-control focus:bg-brand-deep focus:p-3 focus:text-on-brand">Ir para o conteúdo</a>
     <PublicHeader links={context.links} contact={context.contact} menus={menus} retryMenus={context.retryMenus} />
     {state.kind === 'loading' && <p className="sr-only" role="status">Carregando opções de navegação…</p>}
@@ -69,5 +73,6 @@ export function PublicLayout() {
       <PublicContainer><Outlet context={context} /></PublicContainer>
     </main>
     <PublicFooter {...context} />
+    {context.contact.whatsapp && <FloatingWhatsApp quote={context.contact.whatsapp} />}
   </div>
 }

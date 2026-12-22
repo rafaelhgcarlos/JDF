@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
-import { contactDigits } from '@/modules/company-settings/settings-links'
+import { whatsappLink } from '@/modules/whatsapp/whatsapp'
 import { bannerLimits, safeBannerDestination } from './banner-model'
 
 const internalPages = [
@@ -15,8 +15,7 @@ const internalPages = [
 ] as const
 
 export function whatsappBannerDestination(number: string | undefined) {
-  const digits = contactDigits(number)
-  return digits ? 'https://wa.me/' + digits : undefined
+  return whatsappLink(number)
 }
 
 type Props = {

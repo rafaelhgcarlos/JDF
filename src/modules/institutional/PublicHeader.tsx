@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { ChevronRight, Home, Images, Info, Menu, MessageCircle, Package, Phone, Wrench } from 'lucide-react'
+import { ChevronRight, Home, Images, Info, Menu, Package, Phone, Wrench } from 'lucide-react'
+import { WhatsAppIcon } from '@/modules/whatsapp/WhatsAppIcon'
 import { Link, useLocation } from 'react-router'
 import type { MouseEvent } from 'react'
 import { BrandLogo } from '@/shared/ui/brand-logo'
@@ -21,7 +22,7 @@ const icons = { home: Home, products: Package, services: Wrench, portfolio: Imag
 function QuoteLink({ href, drawer = false }: { href: string; drawer?: boolean }) {
   return <a href={href} target="_blank" rel="noopener noreferrer" aria-label="Pedir orçamento pelo WhatsApp"
     className={cn(buttonVariants(), 'whitespace-nowrap', drawer ? 'min-w-0 flex-1 min-h-12 px-2' : 'shrink-0 min-w-11 gap-2 px-0 min-[360px]:px-3 lg:px-4')}>
-    <MessageCircle aria-hidden="true" className="size-5!" />
+    <WhatsAppIcon className="size-5!" />
     {drawer ? 'Pedir orçamento' : <>
       <span className="hidden min-[360px]:inline lg:hidden">Orçamento</span>
       <span className="hidden lg:inline">Pedir orçamento</span>
@@ -74,7 +75,7 @@ export function PublicHeader({ links, contact, menus, retryMenus }: { links: Pub
       <PublicDesktopNavigation links={links} menus={menus} retry={retryMenus} />
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <div className="hidden lg:block"><ThemeSelector /></div>
-        {contact.quoteHref && <QuoteLink href={contact.quoteHref} />}
+        {contact.whatsapp && <QuoteLink href={contact.whatsapp.href} />}
         <Sheet open={open} onOpenChange={setOpen}>
           <SheetTrigger asChild>
             <IconButton ref={trigger} label="Abrir menu" className="lg:hidden [&_svg]:size-6"><Menu aria-hidden="true" /></IconButton>
@@ -123,11 +124,11 @@ export function PublicHeader({ links, contact, menus, retryMenus }: { links: Pub
               {(contact.phone || contact.whatsapp) && <div className="mt-4 space-y-1 border-t border-brand-line pt-4">
                 <h2 className="text-h5">Fale com a JDF</h2>
                 {contact.phone && <a href={contact.phone.href} aria-label={'Telefone ' + contact.phone.label} className="flex min-h-11 items-center gap-3 rounded-sm text-body-sm text-brand-muted hover:text-on-brand"><Phone aria-hidden="true" className="size-5 shrink-0" /><span className="wrap-anywhere">{contact.phone.label}</span></a>}
-                {contact.whatsapp && <a href={contact.whatsapp.href} aria-label={'WhatsApp ' + contact.whatsapp.label} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 rounded-sm text-body-sm text-brand-muted hover:text-on-brand"><MessageCircle aria-hidden="true" className="size-5 shrink-0" /><span className="wrap-anywhere">{contact.whatsapp.label}</span></a>}
+                {contact.whatsapp && <a href={contact.whatsapp.href} aria-label={'WhatsApp ' + contact.whatsapp.label} target="_blank" rel="noopener noreferrer" className="flex min-h-11 items-center gap-3 rounded-sm text-body-sm text-brand-muted hover:text-on-brand"><WhatsAppIcon className="size-5 shrink-0" /><span className="wrap-anywhere">{contact.whatsapp.label}</span></a>}
               </div>}
             </div>
             <div className="flex shrink-0 items-center justify-between gap-2 border-t border-brand-line pt-3 text-body-sm text-brand-muted">
-              {contact.quoteHref ? <QuoteLink href={contact.quoteHref} drawer /> : 'Aparência'}
+              {contact.whatsapp ? <QuoteLink href={contact.whatsapp.href} drawer /> : 'Aparência'}
               <ThemeSelector showTooltip={false} />
             </div>
           </SheetContent>

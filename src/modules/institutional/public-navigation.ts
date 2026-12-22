@@ -1,5 +1,7 @@
 import { contactDigits, displayAddress, parseLabeledAddress, safeHttps } from '@/modules/company-settings/settings-links'
 import type { SettingsValues } from '@/modules/company-settings/settings-model'
+import { whatsappQuote } from '@/modules/whatsapp/whatsapp'
+import type { QuoteSubject, WhatsAppQuote } from '@/modules/whatsapp/whatsapp'
 
 export const publicRoutes = [
   { id: 'home', path: '/', label: 'Início', title: 'Início' },
@@ -48,8 +50,7 @@ type ContactLink = { label: string; href: string }
 
 export type PublicContact = {
   phone?: ContactLink
-  whatsapp?: ContactLink
-  quoteHref?: string
+  whatsapp?: ContactLink & WhatsAppQuote
   address?: string
   location?: string
   hours?: string
@@ -58,19 +59,28 @@ export type PublicContact = {
   facebook?: string
 }
 
-export function publicContact(state: PublicSettingsState): PublicContact {
+export function publicQuoteSubject(pathname: string, origin: string, links: PublicRoute[], entry: MenuEntry | null): QuoteSubject {
+  pathname = pathname.replace(/\/+$/, '') || '/'
+  const route = links.find((item) => publicRouteActive(item, pathname))
+  if (!route) return { kind: 'general' }
+  const kind = route.id === 'products' ? 'product' : route.id === 'services' ? 'service' : route.id === 'portfolio' ? 'portfolio' : undefined
+  if (!kind) return { kind: 'general' }
+  if (pathname === route.path) return { kind, url: origin + route.path }
+  return entry?.href === pathname ? { kind: route.id === 'products' ? 'category' : kind, name: entry.label, url: origin + entry.href }
+    : { kind: 'general' }
+}
+
+export function publicContact(state: PublicSettingsState, subject?: QuoteSubject): PublicContact {
   if (state.kind !== 'ready' || !state.settings || state.settings.sections?.contact === false) return {}
   const settings = state.settings
   const telephone = contactDigits(settings.phone)
-  const whatsapp = contactDigits(settings.whatsapp)
-  const whatsappHref = whatsapp ? 'https://wa.me/' + whatsapp : undefined
+  const whatsapp = whatsappQuote(settings.whatsapp, subject)
   const address = settings.address?.trim()
   const parts = address ? parseLabeledAddress(address) : null
   const location = parts && (parts.city || parts.state) ? [parts.city, parts.state].filter(Boolean).join(' - ') : address && displayAddress(address).split('\n')[0]
   return {
     phone: telephone && settings.phone ? { label: settings.phone.trim(), href: 'tel:+' + telephone } : undefined,
-    whatsapp: whatsappHref && settings.whatsapp ? { label: settings.whatsapp.trim(), href: whatsappHref } : undefined,
-    quoteHref: whatsappHref ? whatsappHref + '?text=' + encodeURIComponent('Olá, JDF! Gostaria de pedir um orçamento.') : undefined,
+    whatsapp: whatsapp && settings.whatsapp ? { label: settings.whatsapp.trim(), ...whatsapp } : undefined,
     address: address ? displayAddress(address) : undefined,
     location: location || undefined,
     hours: settings.hours?.trim() || undefined,
@@ -85,6 +95,7 @@ export type PublicLayoutContext = {
   links: PublicRoute[]
   contact: PublicContact
   menus: PublicMenus
+  setQuoteEntry: (entry: MenuEntry | null) => void
   retry: () => void
   retryMenus: () => void
 }

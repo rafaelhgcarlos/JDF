@@ -7,17 +7,23 @@ import type { MenuEntry, MenuKind, PublicLayoutContext } from './public-navigati
 type EntryState = { kind: 'loading' | 'error' } | { kind: 'ready'; entry: MenuEntry | null }
 
 function MenuEntryContent({ kind, slug }: { kind: MenuKind; slug: string }) {
+  const { setQuoteEntry } = useOutletContext<PublicLayoutContext>()
   const [state, setState] = useState<EntryState>({ kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     let active = true
     void import('./public-menu-store').then(({ findMenuEntry }) => findMenuEntry(kind, slug)).then(
-      (entry) => { if (active) setState({ kind: 'ready', entry }) },
+      (entry) => {
+        if (active) {
+          setState({ kind: 'ready', entry })
+          setQuoteEntry(entry)
+        }
+      },
       () => { if (active) setState({ kind: 'error' }) },
     )
-    return () => { active = false }
-  }, [kind, slug, attempt])
+    return () => { active = false; setQuoteEntry(null) }
+  }, [kind, slug, attempt, setQuoteEntry])
   useEffect(() => { if (state.kind === 'ready') heading.current?.focus({ preventScroll: true }) }, [state])
   if (state.kind === 'ready' && !state.entry) return <NotFoundPage neutral />
   return <section className="max-w-3xl">
