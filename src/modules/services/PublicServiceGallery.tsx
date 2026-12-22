@@ -1,5 +1,5 @@
 import { lazy, Suspense, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, Expand } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Expand } from 'lucide-react'
 import { IconButton } from '@/shared/ui/button'
 import { cn } from '@/shared/lib/utils'
 import type { PublicImage } from '@/types/firebase'
@@ -71,8 +71,9 @@ export function PublicServiceGallery({ images, name }: { images: PublicImage[]; 
     {images.length > 1 && <div role="group" aria-label="Miniaturas" className="flex flex-wrap gap-2 sm:gap-3">
       {images.map((photo, position) => <button key={`${photo.id}-${position}`} type="button" aria-pressed={position === index}
         aria-label={`Ver foto ${position + 1}${photo.alt ? ': ' + photo.alt : ''}`} onClick={() => setSelected(position)}
-        className={cn('service-gallery-thumbnail aspect-[4/3] w-[calc((100%-1.5rem)/4)] max-w-25 min-w-11 overflow-hidden rounded-control bg-muted', position === index && 'is-selected')}>
+        className={cn('service-gallery-thumbnail relative aspect-[4/3] w-[calc((100%-1.5rem)/4)] max-w-25 min-w-11 overflow-hidden rounded-control bg-muted', position === index && 'is-selected')}>
         <PublicServicePhoto image={photo} alt="" sizes="100px" compact />
+        {position === index && <span className="service-thumbnail-check" aria-hidden="true"><Check className="size-3.5" /></span>}
       </button>)}
     </div>}
     {lightbox !== null && <Suspense fallback={<p role="status" className="text-body-sm text-muted-foreground">Carregando galeria ampliada…</p>}>

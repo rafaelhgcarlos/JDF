@@ -8,13 +8,15 @@ import { Skeleton } from '@/shared/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
 import { WhatsAppIcon } from '@/modules/whatsapp/WhatsAppIcon'
 import type { PublicLayoutContext } from '@/modules/institutional/public-navigation'
-import { PublicServicePhoto } from './PublicServicePhoto'
 import { PublicServiceGallery } from './PublicServiceGallery'
+import { ServiceCardGrid } from './ServiceCardGrid'
+import { ServiceShare } from './ServiceShare'
 import { serviceMenuEntry } from './public-service-model'
 import type { PublicService } from './public-service-model'
 import './public-services.css'
 
 const Description = lazy(() => import('./PublicServiceDescription').then(({ PublicServiceDescription }) => ({ default: PublicServiceDescription })))
+const FeaturedServicesCarousel = lazy(() => import('./FeaturedServicesCarousel').then(({ FeaturedServicesCarousel }) => ({ default: FeaturedServicesCarousel })))
 
 function Breadcrumb({ current, list = false }: { current: string; list?: boolean }) {
   return <nav aria-label="Caminho de navegação" className="mb-4 sm:mb-6">
@@ -30,43 +32,10 @@ function Breadcrumb({ current, list = false }: { current: string; list?: boolean
   </nav>
 }
 
-function ServiceCard({ service, priority = false }: { service: PublicService; priority?: boolean }) {
-  const titleId = `service-title-${service.slug}`
-  return <article className="min-w-0">
-    <Link to={serviceMenuEntry(service).href} aria-labelledby={titleId} className="service-tile group block min-w-0 rounded-control">
-      <div className="service-tile-photo aspect-[16/10] overflow-hidden rounded-control bg-muted">
-        <PublicServicePhoto image={service.images[0]} alt={service.images[0]?.alt ?? ''} sizes="(min-width: 1280px) 390px, (min-width: 960px) 32vw, (min-width: 640px) 46vw, 92vw" priority={priority} />
-      </div>
-      <div className="min-w-0 pt-4">
-        <h3 id={titleId} className="text-h4 leading-snug wrap-anywhere">{service.name}</h3>
-        {service.summary && <p className="mt-2 line-clamp-3 text-body-sm leading-relaxed text-muted-foreground wrap-anywhere">{service.summary}</p>}
-        <span className="mt-4 inline-flex items-center gap-2 text-label font-semibold text-interactive group-hover:underline underline-offset-4">Conhecer serviço <ArrowRight aria-hidden="true" className="service-link-arrow size-4" /></span>
-      </div>
-    </Link>
-  </article>
-}
-
-function FeaturedService({ service }: { service: PublicService }) {
-  const titleId = `service-title-${service.slug}`
-  return <article className="min-w-0">
-    <Link to={serviceMenuEntry(service).href} aria-labelledby={titleId} className="service-feature group grid min-w-0 overflow-hidden rounded-panel on-brand">
-      <div className="service-feature-photo overflow-hidden bg-muted">
-        <PublicServicePhoto image={service.images[0]} alt={service.images[0]?.alt ?? ''} sizes="(min-width: 1280px) 720px, (min-width: 768px) 58vw, 92vw" priority />
-      </div>
-      <div className="flex min-w-0 flex-col items-start justify-center gap-4 p-6 sm:p-8 lg:p-10">
-        <h3 id={titleId} className="text-h2 leading-tight wrap-anywhere">{service.name}</h3>
-        {service.summary && <p className="max-w-prose line-clamp-5 text-body leading-relaxed text-brand-muted wrap-anywhere">{service.summary}</p>}
-        <span className="mt-1 inline-flex items-center gap-3 font-semibold text-on-brand group-hover:underline underline-offset-4">Conhecer serviço <ArrowRight aria-hidden="true" className="service-link-arrow size-5 text-accent" /></span>
-      </div>
-    </Link>
-  </article>
-}
-
-function ServicesList({ entries }: { entries: PublicService[] }) {
+function ServicesList({ entries, contact }: { entries: PublicService[]; contact: PublicLayoutContext['contact'] }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
   const featured = entries.filter((service) => service.featured)
-  const remaining = entries.filter((service) => !service.featured)
 
   return <section className="min-w-0" aria-labelledby="services-title">
     <Breadcrumb current="Serviços" list />
@@ -75,19 +44,20 @@ function ServicesList({ entries }: { entries: PublicService[] }) {
       <p className="max-w-2xl text-body-lg leading-relaxed text-muted-foreground">Conheça os serviços da JDF e fale com nossa equipe sobre as necessidades do seu projeto.</p>
     </header>
     {!entries.length && <EmptyState className="mt-8" title="Nenhum serviço disponível" description="Os serviços publicados pela JDF aparecerão aqui." />}
-    {featured.length > 0 && <section aria-labelledby="featured-services" className="mt-9 space-y-5 sm:mt-12 sm:space-y-6">
+    {featured.length > 0 && <section aria-labelledby="featured-services" className="service-list-section">
       <h2 id="featured-services" className="text-h3">Serviços em destaque</h2>
-      {featured[0] && <FeaturedService service={featured[0]} />}
-      {featured.length > 1 && <div className="service-card-grid">{featured.slice(1).map((service) => <ServiceCard key={service.id} service={service} />)}</div>}
+      <Suspense fallback={<div role="status" aria-label="Carregando destaques"><Skeleton className="h-[26rem] w-full" /></div>}>
+        <FeaturedServicesCarousel services={featured} number={contact.whatsapp?.label} />
+      </Suspense>
     </section>}
-    {remaining.length > 0 && <section aria-labelledby="all-services" className="mt-10 space-y-5 sm:mt-14 sm:space-y-7">
-      <h2 id="all-services" className="text-h3">{featured.length ? 'Mais serviços' : 'Nossos serviços'}</h2>
-      <div className="service-card-grid">{remaining.map((service, index) => <ServiceCard key={service.id} service={service} priority={!featured.length && index === 0} />)}</div>
+    {entries.length > 0 && <section aria-labelledby="all-services" className="service-list-section">
+      <h2 id="all-services" className="text-h3">Todos os serviços</h2>
+      <ServiceCardGrid services={entries} eagerFirst={!featured.length} />
     </section>}
   </section>
 }
 
-function ServiceDetail({ service, contact }: { service: PublicService; contact: PublicLayoutContext['contact'] }) {
+function ServiceDetail({ service, contact, related }: { service: PublicService; contact: PublicLayoutContext['contact']; related: PublicService[] }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus({ preventScroll: true }) }, [])
   return <article aria-labelledby="service-detail-title" className="min-w-0">
@@ -101,10 +71,13 @@ function ServiceDetail({ service, contact }: { service: PublicService; contact: 
       </div>
       <div className="service-detail-info min-w-0">
         {service.summary && <p className="text-body-lg leading-relaxed text-muted-foreground wrap-anywhere">{service.summary}</p>}
-        {contact.whatsapp && <a href={contact.whatsapp.href} target="_blank" rel="noopener noreferrer"
-          className={cn(buttonVariants({ size: 'lg' }), 'service-quote-action mt-5 min-h-14 w-fit gap-3')}>
-          <WhatsAppIcon className="size-5!" /> Solicitar orçamento <ArrowRight aria-hidden="true" className="hidden sm:block" />
-        </a>}
+        <div className="service-detail-actions mt-5 flex flex-wrap items-center gap-3">
+          {contact.whatsapp && <a href={contact.whatsapp.href} target="_blank" rel="noopener noreferrer"
+            className={cn(buttonVariants({ size: 'lg' }), 'service-quote-action min-h-14 w-fit gap-3')}>
+            <WhatsAppIcon className="size-5!" /> Solicitar orçamento <ArrowRight aria-hidden="true" className="hidden sm:block" />
+          </a>}
+          <ServiceShare name={service.name} url={new URL(serviceMenuEntry(service).href, window.location.origin).href} />
+        </div>
         {service.description && <section aria-labelledby="service-description-title" className="service-description mt-8 border-t border-border pt-6 sm:mt-9 sm:pt-7">
           <h2 id="service-description-title" className="mb-4 text-h3">Sobre o serviço</h2>
           <Suspense fallback={<div role="status" aria-label="Carregando descrição" className="space-y-2"><Skeleton className="h-4 w-full" /><Skeleton className="h-4 w-3/4" /></div>}>
@@ -113,7 +86,13 @@ function ServiceDetail({ service, contact }: { service: PublicService; contact: 
         </section>}
       </div>
     </div>
-    <Link to="/servicos" className="mt-10 inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-interactive hover:underline underline-offset-4"><ArrowRight aria-hidden="true" className="size-4 rotate-180" /> Ver todos os serviços</Link>
+    {related.length ? <section aria-labelledby="related-services" className="service-related-section">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 id="related-services" className="text-h3">Outros serviços</h2>
+        <Link to="/servicos" className="inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-interactive hover:underline underline-offset-4">Ver todos os serviços <ArrowRight aria-hidden="true" className="size-4" /></Link>
+      </div>
+      <ServiceCardGrid services={related} />
+    </section> : <Link to="/servicos" className="mt-10 inline-flex min-h-11 items-center gap-2 rounded-sm font-semibold text-interactive hover:underline underline-offset-4"><ArrowRight aria-hidden="true" className="size-4 rotate-180" /> Ver todos os serviços</Link>}
   </article>
 }
 
@@ -148,7 +127,7 @@ export function PublicServicesPage() {
   if (state.kind === 'loading') return <ServicesLoading detail={Boolean(slug)} />
   if (services.kind === 'error') return <ServicesUnavailable failed retry={retryMenus} />
   if (services.kind !== 'ready') return <ServicesLoading detail={Boolean(slug)} />
-  if (!slug) return <ServicesList entries={services.entries} />
+  if (!slug) return <ServicesList entries={services.entries} contact={contact} />
   const service = services.entries.find((entry) => entry.slug === slug)
-  return service ? <ServiceDetail key={service.slug} service={service} contact={contact} /> : <ServicesUnavailable />
+  return service ? <ServiceDetail key={service.slug} service={service} contact={contact} related={services.entries.filter((entry) => entry.slug !== service.slug)} /> : <ServicesUnavailable />
 }
