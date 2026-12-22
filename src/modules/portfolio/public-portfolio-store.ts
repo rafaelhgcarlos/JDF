@@ -1,4 +1,4 @@
-import { collection, getDocsFromServer, limit, query, startAfter, Timestamp, where } from 'firebase/firestore'
+import { collection, doc, documentId, getDocFromServer, getDocsFromServer, limit, orderBy, query, startAfter, Timestamp, where } from 'firebase/firestore'
 import type { Firestore, QueryDocumentSnapshot } from 'firebase/firestore'
 import { FIRESTORE_COLLECTIONS, getFirebaseFirestore } from '@/lib/firebase'
 import { validPublicImage } from '@/shared/images/public-image'
@@ -34,20 +34,36 @@ export function publicPortfolioWork(id: string, data: Record<string, unknown>): 
     updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : 0 }
 }
 
-export async function listPublishedPortfolio(db: Firestore = getFirebaseFirestore()) {
-  const works: PublicPortfolioWork[] = []
-  let cursor: QueryDocumentSnapshot | undefined
-  // Query only authorized publications, including legacy documents without an explicit layout.
-  for (;;) {
-    const page = await getDocsFromServer(query(collection(db, FIRESTORE_COLLECTIONS.PORTFOLIO),
-      where('status', '==', 'PUBLISHED'), where('active', '==', true), where('authorized', '==', true),
-      limit(50), ...(cursor ? [startAfter(cursor)] : [])))
-    for (const item of page.docs) {
-      const work = publicPortfolioWork(item.id, item.data())
-      if (work) works.push(work)
-    }
-    if (page.size < 50) break
-    cursor = page.docs.at(-1)
+export const PORTFOLIO_PAGE_SIZE = 6
+export type PortfolioCursor = QueryDocumentSnapshot
+export type PublicPortfolioPageResult = { entries: PublicPortfolioWork[]; cursor?: PortfolioCursor; hasMore: boolean }
+
+export async function listPublishedPortfolio(
+  { serviceId, cursor }: { serviceId?: string; cursor?: PortfolioCursor } = {},
+  db: Firestore = getFirebaseFirestore(),
+): Promise<PublicPortfolioPageResult> {
+  // createdAt is immutable. The document ID resolves timestamp ties even during concurrent edits.
+  // One extra document determines whether another page exists without a count query.
+  const page = await getDocsFromServer(query(collection(db, FIRESTORE_COLLECTIONS.PORTFOLIO),
+    where('status', '==', 'PUBLISHED'), where('active', '==', true), where('authorized', '==', true),
+    ...(serviceId ? [where('serviceId', '==', serviceId)] : []),
+    orderBy('createdAt', 'desc'), orderBy(documentId(), 'desc'),
+    ...(cursor ? [startAfter(cursor)] : []), limit(PORTFOLIO_PAGE_SIZE + 1)))
+  const documents = page.docs.slice(0, PORTFOLIO_PAGE_SIZE)
+  return {
+    entries: documents.flatMap((item) => publicPortfolioWork(item.id, item.data()) ?? []),
+    cursor: documents.at(-1),
+    hasMore: page.size > PORTFOLIO_PAGE_SIZE,
   }
-  return works.sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id))
+}
+
+export async function getPublishedPortfolioWork(id: string, db: Firestore = getFirebaseFirestore()) {
+  if (!id || id.includes('/') || id === '.' || id === '..' || new TextEncoder().encode(id).length > 1500) return null
+  try {
+    const snapshot = await getDocFromServer(doc(db, FIRESTORE_COLLECTIONS.PORTFOLIO, id))
+    return snapshot.exists() ? publicPortfolioWork(id, snapshot.data()) : null
+  } catch (error) {
+    if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'permission-denied') return null
+    throw error
+  }
 }

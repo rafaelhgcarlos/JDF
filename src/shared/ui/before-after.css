@@ -33,7 +33,31 @@
   background: transparent;
 }
 
-.before-after-range:focus-visible + .before-after-divider .before-after-handle {
+.before-after-range:focus-visible ~ .before-after-handle {
   outline: 3px solid var(--accent);
   outline-offset: 4px;
+}
+
+.before-after-scroll {
+  touch-action: pan-y pinch-zoom;
+  cursor: ew-resize;
+  user-select: none;
+}
+
+.before-after-scroll .before-after-range {
+  pointer-events: none;
+}
+
+.before-after-hint svg {
+  animation: before-after-nudge 850ms 350ms ease-in-out both;
+}
+
+@keyframes before-after-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  65% { transform: translateX(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .before-after-hint svg { animation: none; }
 }

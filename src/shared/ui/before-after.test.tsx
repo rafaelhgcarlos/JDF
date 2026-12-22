@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { BeforeAfter } from './before-after'
 
 const before = { url: 'https://example.test/antes.webp', id: 'antes', width: 800, height: 600, alt: 'Antes da melhoria' }
@@ -27,4 +27,21 @@ it('identifica a fotografia que falhou e permite visualizar a outra', () => {
   fireEvent.change(slider, { target: { value: '0' } })
   expect(slider.getAttribute('aria-valuetext')).toBe('0% antes, 100% depois')
   expect(screen.getByAltText(after.alt)).toBeTruthy()
+})
+
+it('preserva a divisão durante um gesto vertical e aceita arraste horizontal por toque', () => {
+  render(<BeforeAfter before={before} after={after} allowPageScroll />)
+  const slider = screen.getByRole('slider')
+  const stage = slider.closest('.before-after') as HTMLDivElement
+  vi.spyOn(stage, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 300, 200))
+  const touch = { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 }
+  fireEvent.pointerDown(stage, { ...touch, clientX: 150, clientY: 100 })
+  fireEvent.pointerMove(stage, { ...touch, clientX: 153, clientY: 60 })
+  fireEvent.pointerCancel(stage, touch)
+  expect(slider.getAttribute('aria-valuetext')).toBe('50% antes, 50% depois')
+
+  fireEvent.pointerDown(stage, { ...touch, clientX: 150, clientY: 100 })
+  fireEvent.pointerMove(stage, { ...touch, clientX: 210, clientY: 102 })
+  fireEvent.pointerUp(stage, { ...touch, clientX: 240, clientY: 102 })
+  expect(slider.getAttribute('aria-valuetext')).toBe('80% antes, 20% depois')
 })

@@ -3,7 +3,8 @@ import { collection, doc, getDocFromServer, getDocs, serverTimestamp, setDoc, up
 import { expect, it } from 'vitest'
 import { portfolioFields } from '@/modules/portfolio/portfolio-model'
 import { archivePortfolioWork, getPortfolioWork, listPortfolio, savePortfolioWork } from '@/modules/portfolio/portfolio-store'
-import { listPublishedPortfolio } from '@/modules/portfolio/public-portfolio-store'
+import { getPublishedPortfolioWork, listPublishedPortfolio } from '@/modules/portfolio/public-portfolio-store'
+import type { PortfolioCursor } from '@/modules/portfolio/public-portfolio-store'
 import { contents, newContent, publishedQuery, rulesSuite, storedContent } from './rules-fixtures'
 
 const suite = rulesSuite()
@@ -102,7 +103,7 @@ it('permite arquivar documento antigo mesmo sem mídia ou vínculo', async () =>
 
 it('consulta o portfólio público em páginas, exclui conteúdo privado e respeita a revogação e a seção', async () => {
   await suite.seed({
-    ...Object.fromEntries(Array.from({ length: 51 }, (_, index) => [
+    ...Object.fromEntries(Array.from({ length: 12 }, (_, index) => [
       'portfolio/publico-' + String(index).padStart(2, '0'),
       storedContent({ ...contents.portfolio, title: 'Trabalho fictício ' + index }),
     ])),
@@ -115,14 +116,41 @@ it('consulta o portfólio público em páginas, exclui conteúdo privado e respe
     'portfolio/sem-autorizacao': storedContent({ title: 'Privado' }),
   })
   const visitor = collection(suite.visitor(), 'portfolio').firestore
-  const entries = await listPublishedPortfolio(visitor)
-  expect(entries).toHaveLength(53)
+  const first = await listPublishedPortfolio({}, visitor)
+  expect(first.entries).toHaveLength(6)
+  expect(first.hasMore).toBe(true)
+  const second = await listPublishedPortfolio({ cursor: first.cursor }, visitor)
+  expect(second.entries).toHaveLength(6)
+  expect(second.hasMore).toBe(true)
+  const third = await listPublishedPortfolio({ cursor: second.cursor }, visitor)
+  expect(third.entries).toHaveLength(2)
+  expect(third.hasMore).toBe(false)
+  const entries = [...first.entries, ...second.entries, ...third.entries]
+  expect(new Set(entries.map(({ id }) => id)).size).toBe(14)
+  expect(entries.map(({ id }) => id)).toEqual(entries.map(({ id }) => id).sort().reverse())
   expect(entries.find(({ id }) => id === 'par')?.photos).toMatchObject([{ slot: 'beforeImage', caption: 'Antes fictício' }, { slot: 'afterImage' }])
   expect(entries.find(({ id }) => id === 'legado')?.photos).toEqual([])
-  expect(entries.find(({ id }) => id === 'publico-50')?.photos).toMatchObject([{ slot: 'image' }])
+  expect(entries.find(({ id }) => id === 'publico-11')?.photos).toMatchObject([{ slot: 'image' }])
   expect(entries.some(({ id }) => ['privado', 'rascunho', 'arquivado', 'inativo', 'sem-autorizacao'].includes(id))).toBe(false)
+  const firstFiltered = await listPublishedPortfolio({ serviceId: 'servico-ficticio' }, visitor)
+  expect(firstFiltered.entries).toHaveLength(6)
+  expect(firstFiltered.hasMore).toBe(true)
+  const lastFiltered = await listPublishedPortfolio({ serviceId: 'servico-ficticio', cursor: firstFiltered.cursor }, visitor)
+  expect(lastFiltered.entries).toHaveLength(6)
+  expect(lastFiltered.hasMore).toBe(false)
+  expect(lastFiltered.entries.every(({ serviceId }) => serviceId === 'servico-ficticio')).toBe(true)
+  expect(await getPublishedPortfolioWork('publico-11', visitor)).toMatchObject({ id: 'publico-11' })
+  expect(await getPublishedPortfolioWork('rascunho', visitor)).toBeNull()
+  expect(await getPublishedPortfolioWork('nao-existe', visitor)).toBeNull()
   await suite.seed({ 'portfolio/par': storedContent({ title: 'Par fictício', authorized: false }) })
-  expect((await listPublishedPortfolio(visitor)).some(({ id }) => id === 'par')).toBe(false)
+  expect(await getPublishedPortfolioWork('par', visitor)).toBeNull()
+  let cursor: PortfolioCursor | undefined
+  do {
+    const page = await listPublishedPortfolio({ cursor }, visitor)
+    expect(page.entries.some(({ id }) => id === 'par')).toBe(false)
+    cursor = page.hasMore ? page.cursor : undefined
+  } while (cursor)
   await suite.seed({ 'settings/public': { catalogEnabled: false, sections: { portfolio: false } } })
-  await expect(listPublishedPortfolio(visitor)).rejects.toMatchObject({ code: 'permission-denied' })
+  await expect(listPublishedPortfolio({}, visitor)).rejects.toMatchObject({ code: 'permission-denied' })
+  expect(await getPublishedPortfolioWork('publico-11', visitor)).toBeNull()
 })

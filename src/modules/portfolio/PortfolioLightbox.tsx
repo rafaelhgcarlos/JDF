@@ -1,5 +1,6 @@
 import { useReducedMotion } from 'motion/react'
-import { ImageOff } from 'lucide-react'
+import { ArrowDown, ImageOff, RefreshCw } from 'lucide-react'
+import { IconButton } from '@/shared/ui/button'
 import Lightbox from 'yet-another-react-lightbox'
 import type { SlideImage } from 'yet-another-react-lightbox'
 import Zoom from 'yet-another-react-lightbox/plugins/zoom'
@@ -10,13 +11,25 @@ import 'yet-another-react-lightbox/plugins/captions.css'
 import 'yet-another-react-lightbox/plugins/counter.css'
 import './portfolio-lightbox.css'
 
-export function PortfolioLightbox({ slides, index, onClose, publicView = false }: { slides: SlideImage[]; index: number; onClose: () => void; publicView?: boolean }) {
+export function PortfolioLightbox({ slides, index, onClose, onView, publicView = false, pagination }: {
+  slides: SlideImage[]; index: number; onClose: () => void; onView?: (index: number) => void; publicView?: boolean
+  pagination?: { loading: boolean; failed: boolean; onLoad: () => void }
+}) {
   const reducedMotion = useReducedMotion()
   return <Lightbox open close={onClose} slides={slides} index={index} plugins={[Zoom, Captions, Counter]}
     className={publicView ? 'public-portfolio-lightbox' : undefined}
     render={publicView ? { iconError: () => <div role="status" className="grid justify-items-center gap-3 px-3 py-4 text-center leading-normal text-white">
       <ImageOff aria-hidden="true" className="size-8" /> Fotografia indisponível
     </div> } : undefined}
+    on={onView ? { view: ({ index: current }) => onView(current) } : undefined}
+    toolbar={pagination ? { buttons: [<div key="portfolio-pagination" className="flex items-center">
+      <IconButton label={pagination.failed ? 'Tentar carregar mais trabalhos' : 'Carregar mais trabalhos'}
+        title={pagination.failed ? 'Tentar novamente' : 'Carregar mais trabalhos'} loading={pagination.loading} onClick={pagination.onLoad}
+        className="text-white hover:bg-white/15 hover:text-white">
+        {pagination.failed ? <RefreshCw aria-hidden="true" /> : <ArrowDown aria-hidden="true" />}
+      </IconButton>
+      <span role="status" className="sr-only">{pagination.loading ? 'Carregando mais trabalhos…' : pagination.failed ? 'Não foi possível carregar mais trabalhos.' : ''}</span>
+    </div>, 'close'] } : undefined}
     carousel={{ finite: true, preload: 1, imageFit: 'contain' }}
     controller={{ aria: true, closeOnBackdropClick: true, closeOnPullDown: true }}
     zoom={{ maxZoomPixelRatio: 3, scrollToZoom: !publicView }}
