@@ -7,6 +7,9 @@ import { appRoutes } from '@/app/App'
 const readSettings = vi.hoisted(() => vi.fn())
 vi.mock('@/modules/company-settings/settings-store', () => ({ readSettings }))
 vi.mock('@/modules/banners/PublicBanners', () => ({ PublicBanners: () => null }))
+const listMenuEntries = vi.hoisted(() => vi.fn())
+const findMenuEntry = vi.hoisted(() => vi.fn())
+vi.mock('./public-menu-store', () => ({ listMenuEntries, findMenuEntry }))
 
 const settings = {
   catalogEnabled: true, sections: { services: true, portfolio: false, contact: true },
@@ -20,10 +23,11 @@ function renderAt(path: string) {
   return router
 }
 
-afterEach(() => { cleanup(); readSettings.mockReset(); vi.restoreAllMocks() })
+afterEach(() => { cleanup(); readSettings.mockReset(); listMenuEntries.mockReset(); findMenuEntry.mockReset(); vi.restoreAllMocks() })
 
 it('sincroniza a navegação, o rodapé e o menu móvel, incluindo foco e página atual', async () => {
   readSettings.mockResolvedValue(settings)
+  listMenuEntries.mockResolvedValue([])
   const user = userEvent.setup()
   renderAt('/servicos')
   await screen.findByText('Conteúdo em preparação.')
@@ -38,7 +42,7 @@ it('sincroniza a navegação, o rodapé e o menu móvel, incluindo foco e págin
   await user.click(menu)
   const drawer = screen.getByRole('dialog', { name: 'Menu de navegação' })
   const mobile = within(within(drawer).getByRole('navigation', { name: 'Navegação móvel' }))
-  expect(mobile.getByRole('link', { name: 'Serviços' }).getAttribute('aria-current')).toBe('page')
+  expect(mobile.getByRole('button', { name: 'Serviços' }).getAttribute('aria-current')).toBe('page')
   expect(mobile.queryByRole('link', { name: 'Portfólio' })).toBeNull()
   await user.keyboard('{Escape}')
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
@@ -79,4 +83,24 @@ it('mantém links essenciais quando a leitura falha e permite recuperar a navega
   await user.click(within(screen.getByRole('main')).getByRole('button', { name: 'Tentar novamente' }))
   expect(await screen.findByRole('heading', { name: 'Portfólio', level: 1 })).toBeTruthy()
   expect(nav.getByRole('link', { name: 'Portfólio' })).toBeTruthy()
+})
+
+it('abre opções dinâmicas, navega por categoria e mantém o destaque da seção', async () => {
+  const entry = { label: 'Iluminação', slug: 'iluminacao', href: '/categorias/iluminacao' }
+  readSettings.mockResolvedValue(settings)
+  listMenuEntries.mockImplementation(async (kind) => kind === 'products' ? [entry] : [])
+  findMenuEntry.mockResolvedValue(entry)
+  const user = userEvent.setup()
+  renderAt('/')
+  const nav = within(screen.getByRole('navigation', { name: 'Navegação principal' }))
+  await user.click(await nav.findByRole('button', { name: 'Explorar produtos' }))
+  const options = screen.getByRole('dialog', { name: 'Opções de produtos' })
+  await user.click(await within(options).findByRole('link', { name: 'Iluminação' }))
+  expect(await screen.findByRole('heading', { name: 'Iluminação', level: 1 })).toBeTruthy()
+  expect(nav.getByRole('link', { name: 'Produtos' }).getAttribute('aria-current')).toBe('page')
+  expect(findMenuEntry).toHaveBeenCalledWith('products', 'iluminacao')
+  await user.click(screen.getByRole('button', { name: 'Abrir menu' }))
+  const mobile = within(screen.getByRole('navigation', { name: 'Navegação móvel' }))
+  expect(mobile.getByRole('button', { name: 'Produtos' }).getAttribute('aria-expanded')).toBe('true')
+  expect(mobile.getByRole('link', { name: 'Iluminação' }).getAttribute('aria-current')).toBe('page')
 })

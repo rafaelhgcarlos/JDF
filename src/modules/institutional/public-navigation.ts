@@ -1,4 +1,4 @@
-import { contactDigits, displayAddress, safeHttps } from '@/modules/company-settings/settings-links'
+import { contactDigits, displayAddress, parseLabeledAddress, safeHttps } from '@/modules/company-settings/settings-links'
 import type { SettingsValues } from '@/modules/company-settings/settings-model'
 
 export const publicRoutes = [
@@ -12,6 +12,28 @@ export const publicRoutes = [
 
 export type PublicRoute = typeof publicRoutes[number]
 export type PublicSettingsState = { kind: 'loading' | 'error' } | { kind: 'ready'; settings: SettingsValues | null }
+export type MenuKind = 'products' | 'services'
+export type MenuEntry = { label: string; slug: string; href: string }
+export type MenuState = { kind: 'idle' | 'loading' | 'error' } | { kind: 'ready'; entries: MenuEntry[] }
+export type PublicMenus = Record<MenuKind, MenuState>
+
+export function emptyPublicMenus(): PublicMenus {
+  return { products: { kind: 'idle' }, services: { kind: 'idle' } }
+}
+
+export function menuKind(route: PublicRoute): MenuKind | undefined {
+  return route.id === 'products' || route.id === 'services' ? route.id : undefined
+}
+
+export function publicRouteActive(route: PublicRoute, pathname: string) {
+  return pathname === route.path || (route.id !== 'home' && pathname.startsWith(route.path + '/'))
+    || (route.id === 'products' && pathname.startsWith('/categorias/'))
+}
+
+export function menuEntry(kind: MenuKind, name: unknown, slug: unknown): MenuEntry | null {
+  if (typeof name !== 'string' || !name.trim() || typeof slug !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) return null
+  return { label: name.trim(), slug, href: (kind === 'products' ? '/categorias/' : '/servicos/') + slug }
+}
 
 export function publicNavigation(state: PublicSettingsState): PublicRoute[] {
   return publicRoutes.filter(({ id }) => {
@@ -29,6 +51,7 @@ export type PublicContact = {
   whatsapp?: ContactLink
   quoteHref?: string
   address?: string
+  location?: string
   hours?: string
   mapHref?: string
   instagram?: string
@@ -41,11 +64,15 @@ export function publicContact(state: PublicSettingsState): PublicContact {
   const telephone = contactDigits(settings.phone)
   const whatsapp = contactDigits(settings.whatsapp)
   const whatsappHref = whatsapp ? 'https://wa.me/' + whatsapp : undefined
+  const address = settings.address?.trim()
+  const parts = address ? parseLabeledAddress(address) : null
+  const location = parts && (parts.city || parts.state) ? [parts.city, parts.state].filter(Boolean).join(' - ') : address && displayAddress(address).split('\n')[0]
   return {
     phone: telephone && settings.phone ? { label: settings.phone.trim(), href: 'tel:+' + telephone } : undefined,
     whatsapp: whatsappHref && settings.whatsapp ? { label: settings.whatsapp.trim(), href: whatsappHref } : undefined,
     quoteHref: whatsappHref ? whatsappHref + '?text=' + encodeURIComponent('Olá, JDF! Gostaria de pedir um orçamento.') : undefined,
-    address: settings.address?.trim() ? displayAddress(settings.address.trim()) : undefined,
+    address: address ? displayAddress(address) : undefined,
+    location: location || undefined,
     hours: settings.hours?.trim() || undefined,
     mapHref: safeHttps(settings.mapUrl),
     instagram: safeHttps(settings.socialLinks?.instagram),
@@ -57,5 +84,7 @@ export type PublicLayoutContext = {
   state: PublicSettingsState
   links: PublicRoute[]
   contact: PublicContact
+  menus: PublicMenus
   retry: () => void
+  retryMenus: () => void
 }

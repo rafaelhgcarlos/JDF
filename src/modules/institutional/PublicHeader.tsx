@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronRight, Home, Images, Info, Menu, MessageCircle, Package, Phone, Wrench } from 'lucide-react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { Link, useLocation } from 'react-router'
+import type { MouseEvent } from 'react'
 import { BrandLogo } from '@/shared/ui/brand-logo'
 import { IconButton } from '@/shared/ui/button'
 import { buttonVariants } from '@/shared/ui/button-variants'
-import { Container } from '@/shared/ui/layout'
-import { Sheet, SheetClose, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/shared/ui/accordion'
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/shared/ui/sheet'
 import { ThemeSelector } from '@/shared/ui/theme-selector'
 import { cn } from '@/shared/lib/utils'
-import type { PublicContact, PublicRoute } from './public-navigation'
+import { menuKind, publicRouteActive } from './public-navigation'
+import type { PublicContact, PublicMenus, PublicRoute } from './public-navigation'
+import { PublicContainer } from './PublicContainer'
+import { PublicDesktopNavigation } from './PublicDesktopNavigation'
+import { PublicMenuOptions } from './PublicMenuOptions'
+import { PublicTopbar } from './PublicTopbar'
 
 const icons = { home: Home, products: Package, services: Wrench, portfolio: Images, about: Info, contact: Phone }
 
@@ -23,7 +29,7 @@ function QuoteLink({ href, drawer = false }: { href: string; drawer?: boolean })
   </a>
 }
 
-export function PublicHeader({ links, contact }: { links: PublicRoute[]; contact: PublicContact }) {
+export function PublicHeader({ links, contact, menus, retryMenus }: { links: PublicRoute[]; contact: PublicContact; menus: PublicMenus; retryMenus: () => void }) {
   const { pathname } = useLocation()
   const [compact, setCompact] = useState(false)
   const [open, setOpen] = useState(false)
@@ -51,18 +57,21 @@ export function PublicHeader({ links, contact }: { links: PublicRoute[]; contact
     return () => desktop.removeEventListener('change', resize)
   }, [])
 
-  return <header className="public-header on-brand sticky top-0 z-30 border-b border-brand-line/60 bg-brand pt-[env(safe-area-inset-top)]" data-compact={compact}>
-    <Container className="public-header-inner flex min-w-0 items-center justify-between gap-2 lg:gap-4">
+  function navigate(href: string, event: MouseEvent<HTMLAnchorElement>) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    navigated.current = pathname !== href
+    setOpen(false)
+  }
+
+  const hasTopbar = Boolean(contact.location || contact.mapHref || contact.phone || contact.whatsapp || contact.hours)
+  return <>
+    <PublicTopbar contact={contact} />
+    <header className="public-header on-brand sticky top-0 z-30 border-b border-brand-line/60 bg-brand" data-compact={compact} data-has-topbar={hasTopbar}>
+    <PublicContainer className="public-header-inner flex min-w-0 items-center justify-between gap-2 lg:gap-3">
       <Link ref={logo} to="/" aria-label="JDF · Início" className="inline-flex min-h-11 shrink-0 items-center rounded-control">
         <BrandLogo variant="orange" surface="institutional" size="md" decorative className="public-header-logo" />
       </Link>
-      <nav aria-label="Navegação principal" className="hidden min-w-0 flex-1 justify-center lg:flex">
-        <ul className="flex min-w-0 items-center gap-0.5 xl:gap-2">
-          {links.map(({ path, label }) => <li key={path}>
-            <NavLink to={path} end={path === '/'} className="public-nav-link relative flex min-h-11 items-center rounded-sm px-2 text-label font-medium whitespace-nowrap text-brand-muted hover:text-on-brand aria-[current=page]:font-semibold aria-[current=page]:text-on-brand xl:px-3">{label}</NavLink>
-          </li>)}
-        </ul>
-      </nav>
+      <PublicDesktopNavigation links={links} menus={menus} retry={retryMenus} />
       <div className="flex shrink-0 items-center gap-1 sm:gap-2">
         <div className="hidden lg:block"><ThemeSelector /></div>
         {contact.quoteHref && <QuoteLink href={contact.quoteHref} />}
@@ -72,7 +81,7 @@ export function PublicHeader({ links, contact }: { links: PublicRoute[]; contact
           </SheetTrigger>
           <SheetContent className="public-navigation-drawer on-brand flex flex-col overflow-hidden border-0 bg-brand p-4 sm:p-5 lg:hidden" onOpenAutoFocus={(event) => {
             event.preventDefault()
-            const active = mobileNav.current?.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ?? mobileNav.current?.querySelector<HTMLAnchorElement>('a')
+            const active = mobileNav.current?.querySelector<HTMLElement>('[aria-current="page"]') ?? mobileNav.current?.querySelector<HTMLElement>('a,button')
             active?.focus()
           }} onCloseAutoFocus={(event) => {
             event.preventDefault()
@@ -89,22 +98,27 @@ export function PublicHeader({ links, contact }: { links: PublicRoute[]; contact
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
               <nav ref={mobileNav} aria-label="Navegação móvel">
+                <Accordion type="single" collapsible defaultValue={links.find((route) => menuKind(route) && publicRouteActive(route, pathname))?.id}>
                 <ul className="grid gap-1">
-                  {links.map(({ id, path, label }) => {
+                  {links.map((route) => {
+                    const { id, path, label } = route
                     const Icon = icons[id]
+                    const active = publicRouteActive(route, pathname)
+                    const kind = menuKind(route)
+                    const row = 'relative flex min-h-13 min-w-0 items-center gap-3 rounded-control px-3 text-start font-medium text-brand-muted outline-offset-[-3px] hover:bg-brand-line/65 hover:text-on-brand aria-[current=page]:bg-brand-line/65 aria-[current=page]:font-bold aria-[current=page]:text-on-brand'
+                    const iconLabel = <><Icon aria-hidden="true" className="size-5 shrink-0" /><span className="min-w-0 flex-1">{label}</span><span aria-hidden="true" className="public-drawer-active absolute inset-y-3 start-0 w-0.5 rounded-full bg-accent" /></>
                     return <li key={path}>
-                      <SheetClose asChild>
-                        <NavLink to={path} end={path === '/'} onClick={(event) => {
-                          navigated.current = pathname !== path && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey
-                        }} className="relative flex min-h-13 min-w-0 items-center gap-3 rounded-control px-3 font-medium text-brand-muted outline-offset-[-3px] hover:bg-brand-line/65 hover:text-on-brand aria-[current=page]:bg-brand-line/65 aria-[current=page]:font-bold aria-[current=page]:text-on-brand">
-                          <Icon aria-hidden="true" className="size-5 shrink-0" /><span className="min-w-0 flex-1">{label}</span>
+                      {kind ? <AccordionItem value={id} className="border-0">
+                        <AccordionTrigger aria-current={active ? 'page' : undefined} className={cn(row, 'text-body enabled:hover:text-on-brand')}>{iconLabel}</AccordionTrigger>
+                        <AccordionContent className="public-mobile-menu-content pb-1"><PublicMenuOptions route={route} menu={menus[kind]} retry={retryMenus} onNavigate={navigate} mobile /></AccordionContent>
+                      </AccordionItem> : <Link to={path} aria-current={active ? 'page' : undefined} onClick={(event) => navigate(path, event)} className={row}>
+                          {iconLabel}
                           <ChevronRight aria-hidden="true" className="size-4 shrink-0 opacity-65" />
-                          <span aria-hidden="true" className="public-drawer-active absolute inset-y-3 start-0 w-0.5 rounded-full bg-accent" />
-                        </NavLink>
-                      </SheetClose>
+                        </Link>}
                     </li>
                   })}
                 </ul>
+                </Accordion>
               </nav>
               {(contact.phone || contact.whatsapp) && <div className="mt-4 space-y-1 border-t border-brand-line pt-4">
                 <h2 className="text-h5">Fale com a JDF</h2>
@@ -119,6 +133,6 @@ export function PublicHeader({ links, contact }: { links: PublicRoute[]; contact
           </SheetContent>
         </Sheet>
       </div>
-    </Container>
-  </header>
+    </PublicContainer>
+  </header></>
 }

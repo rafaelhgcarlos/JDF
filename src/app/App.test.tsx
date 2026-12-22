@@ -18,7 +18,7 @@ describe('Rotas da JDF', () => {
 
     expect(screen.getByRole('main')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'JDF Materiais e Serviços Elétricos', level: 1 })).toBeTruthy()
-    expect(screen.getByText('Crescendo junto com você!')).toBeTruthy()
+    expect(screen.queryByText('Crescendo junto com você!')).toBeNull()
   })
 
   it('permite voltar ao início pelo teclado a partir de uma rota desconhecida', async () => {

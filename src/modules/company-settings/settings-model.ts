@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import type { PublicSettingsDocument } from '@/types/firebase'
 import { addressLabels, contactDigits, parseLabeledAddress, safeHttps } from './settings-links'
+import { days, parseHours, time } from './business-hours'
 
-export const days = ['Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado', 'Domingo']
+export { days } from './business-hours'
 export const states = 'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ')
 export const publicSections = {
   banners: 'Banners', services: 'Serviços', portfolio: 'Portfólio', testimonials: 'Depoimentos', contact: 'Contato',
@@ -21,7 +22,6 @@ export function formatCep(value: string) {
   return value.replace(/\D/g, '').slice(0, 8).replace(/^(\d{5})(\d)/, '$1-$2')
 }
 
-const time = /^(?:[01]\d|2[0-3]):[0-5]\d$/
 const daySchema = z.object({
   status: z.enum(['unset', 'open', 'closed']),
   opens: z.string(), closes: z.string(),
@@ -81,27 +81,6 @@ const emptyAddress: StructuredAddress = { cep: '', street: '', number: '', extra
 function parseAddress(text: string) {
   const address = parseLabeledAddress(text)
   return address && addressSchema.safeParse(address).success ? address : null
-}
-
-function parseHours(hours: string) {
-  const week: SettingsForm['week'] = days.map(() => ({
-    status: 'unset', opens: '', closes: '', lunch: false, lunchStart: '', lunchEnd: '',
-  }))
-  if (!hours.trim()) return week
-  for (const line of hours.split('\n')) {
-    const [day, value, extra] = line.split(': ')
-    const entry = week[days.indexOf(day ?? '')]
-    if (!entry || entry.status !== 'unset' || extra !== undefined || !value) return null
-    if (value === 'Fechado') entry.status = 'closed'
-    else {
-      const match = /^(\d\d:\d\d) às (\d\d:\d\d)(?: \(intervalo de (\d\d:\d\d) às (\d\d:\d\d)\))?$/.exec(value)
-      const [, opens, closes, lunchStart, lunchEnd] = match ?? []
-      if (!opens || !closes || !time.test(opens) || !time.test(closes) || closes <= opens) return null
-      if (lunchStart && lunchEnd && (!time.test(lunchStart) || !time.test(lunchEnd) || !(opens < lunchStart && lunchStart < lunchEnd && lunchEnd < closes))) return null
-      Object.assign(entry, { status: 'open', opens, closes, lunch: Boolean(lunchStart), lunchStart: lunchStart ?? '', lunchEnd: lunchEnd ?? '' })
-    }
-  }
-  return week
 }
 
 export function settingsToForm(settings: SettingsValues | null): SettingsForm {
