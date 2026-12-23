@@ -91,6 +91,19 @@ it('protege o envio de portfólio e mantém o arquivo anterior em caso de falha'
   expect((upload?.[1]?.body as FormData).get('folder')).toBe('/jdf/portfolio')
 })
 
+it('protege a pasta institucional e não modifica a fotografia da versão publicada durante o envio', async () => {
+  const endpoint = 'https://jdf.example/api/images?folder=institucional&target=institutional'
+  const denied = services({ authorized: false })
+  expect((await submit(undefined, 'teste', endpoint)).status).toBe(403)
+  expect(denied.mock.calls.some(([address]) => address.includes('imagekit.io'))).toBe(false)
+  const active = services()
+  expect((await submit(undefined, 'teste', endpoint.replace('folder=institucional', 'folder=banners'))).status).toBe(405)
+  expect((await submit(undefined, 'teste', endpoint)).status).toBe(200)
+  const upload = active.mock.calls.find(([address]) => address.includes('upload.imagekit.io'))
+  expect((upload?.[1]?.body as FormData).get('folder')).toBe('/jdf/institucional')
+  expect(active.mock.calls.some(([address, init]) => address.endsWith(':commit') || init?.method === 'DELETE')).toBe(false)
+})
+
 it('envia fotos pela rota HTTP do Vite sem depender do servidor na porta 8788', async () => {
   const root = mkdtempSync(join(tmpdir(), 'jdf-image-api-test-'))
   writeFileSync(join(root, '.env'), Object.entries(env).map(([key, value]) => key + '=' + value).join('\n'))

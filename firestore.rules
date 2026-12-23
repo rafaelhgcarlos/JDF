@@ -156,6 +156,25 @@ service cloud.firestore {
         && validSocialLinks(data.get('socialLinks', {})) && validSections(data.get('sections', {}));
     }
 
+    function validPresentationSection(section) {
+      return section is map && allowedFields(section, ['visible', 'title', 'body', 'details', 'items'], ['image'])
+        && section.visible is bool && text(section.title, 120) && text(section.body, 1000)
+        && text(section.details, 700) && text(section.items, 700) && optionalImage(section, 'image');
+    }
+
+    function validPresentationPart(data, part) {
+      let keys = ['cover', 'company', 'offer', 'purpose', 'segments', 'safety', 'projects', 'partners', 'contact'];
+      let group = part == 'identity' ? ['cover', 'company', 'offer']
+        : part == 'capabilities' ? ['purpose', 'segments', 'safety'] : ['projects', 'partners', 'contact'];
+      let sections = data.sections;
+      return allowedFields(data, ['order', 'sections', 'revision', 'createdAt', 'updatedAt'], [])
+        && nonEmptyText(data.revision, 64) && validTimestamps(data)
+        && data.order is list && data.order.size() == keys.size() && data.order.hasAll(keys)
+        && sections is map && allowedFields(sections, group, [])
+        && validPresentationSection(sections[group[0]]) && validPresentationSection(sections[group[1]])
+        && validPresentationSection(sections[group[2]]);
+    }
+
     function validProduct(data) {
       return canWriteContent(data, ['name', 'slug'], [
           'reference', 'categoryId', 'brandId', 'description', 'specifications', 'unit', 'images',
@@ -263,6 +282,13 @@ service cloud.firestore {
     match /settings/public {
       allow get: if true;
       allow create, update: if isAdmin() && validSettings(request.resource.data);
+    }
+
+    match /institutional/{version}/parts/{part} {
+      allow get: if (version == 'public' || (version == 'draft' && isAdmin())) && part in ['identity', 'capabilities', 'references'];
+      allow list: if (version == 'public' || (version == 'draft' && isAdmin())) && request.query.limit <= 3;
+      allow create, update: if version in ['public', 'draft'] && part in ['identity', 'capabilities', 'references']
+        && isAdmin() && validPresentationPart(request.resource.data, part);
     }
 
     match /{collection}/{id} {

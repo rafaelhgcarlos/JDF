@@ -8,6 +8,8 @@ As permissões são avaliadas pelo Firestore a cada operação do cliente. A aut
 |---|---|---|---|
 | `admins/{uid}` | Negado | `get` apenas do próprio UID | `get` apenas do próprio UID |
 | `settings/public` | `get` | `get` | `get`, criar e editar |
+| `institutional/public/parts/{part}` | `get`, lista limitada a 3 | `get`, lista limitada a 3 | Buscar, listar, criar e editar |
+| `institutional/draft/parts/{part}` | Negado | Negado | Buscar, listar, criar e editar |
 | `services/{id}` | Leitura pública² | Leitura pública² | Buscar, listar, criar e editar |
 | `serviceSlugs/{slug}` | Negado | Negado | Buscar, reservar e liberar ao alterar o slug do serviço |
 | `portfolio/{id}`, `testimonials/{id}` | Leitura pública² com `authorized == true` | Leitura pública² com `authorized == true` | Buscar, listar, criar, editar e excluir |
@@ -31,6 +33,7 @@ As regras verificam o documento completo resultante da escrita e usam listas exp
 |---|---|---|
 | `admins/{uid}` | `role: 'ADMIN'`, `active: boolean` e datas de gerenciamento previstas no provisionamento | O registro próprio contém somente campos adequados à leitura desse usuário |
 | `settings/public` | `catalogEnabled: boolean` | `name`, `description`, `phone`, `whatsapp`, `address`, `hours`, `mapUrl`, `logo`, `socialLinks`, `sections` |
+| `institutional/{public,draft}/parts/{identity,capabilities,references}` | `revision`, `order`, `sections` | Cada seção pode ter uma imagem HTTPS validada |
 | `products/{id}` | `status`, `active`, `name`, `slug` | `reference`, `categoryId`, `brandId`, `description`, `specifications`, `unit`, `images`, `priceCents`, `available`, `featured` |
 | `categories/{id}`, `brands/{id}` | `status`, `active`, `name`, `slug` | `image`, `order` |
 | `services/{id}` | `status`, `active`, `name`, `slug` | `summary`, `description`, `images`, `featured` |
@@ -41,6 +44,7 @@ As regras verificam o documento completo resultante da escrita e usam listas exp
 | `auditLogs/{id}` | Contrato de gravação reservado à US-032 | As regras atuais protegem a coleção contra escrita por qualquer cliente |
 
 - `status` aceita `DRAFT`, `PUBLISHED` ou `ARCHIVED`. `active`, `authorized`, `available` e `featured` são booleanos. Disponibilidade de venda é independente da visibilidade. Um produto indisponível pode continuar publicado.
+- A apresentação institucional separa três documentos por versão, com três seções em cada documento para respeitar o limite de expressões das regras. A revisão e a ordem completa são gravadas em uma transação única; o visitante consulta somente a versão pública em uma lista limitada a três documentos. A administração compara a revisão do rascunho antes de salvar/publicar para evitar sobrescrita concorrente. Os grupos, as nove seções, seus campos e limites são validados pelas regras. Imagens seguem o envio autorizado ao ImageKit em `/jdf/institucional`; trocar ou remover uma imagem no rascunho conserva o arquivo da publicação anterior.
 - `name`, `title` e `displayName`, quando obrigatórios, aceitam de 1 a 120 caracteres. `reference` tem até 120, `phone`, `whatsapp` e `unit` até 40, `summary`, `subtitle`, `address` e `hours` até 500, `text` do depoimento de 1 a 2.000, `description` e `specifications` até 8.000. `slug` tem até 120 caracteres, com letras minúsculas ASCII, números e hífens entre segmentos. IDs de referência são segmentos de documento, sem barras.
 - `priceCents` e `order` são inteiros não negativos dentro da faixa segura do JavaScript. Omita `priceCents` para indicar preço sob consulta. `startsAt` e `endsAt` são timestamps e início deve anteceder fim.
 - Uma imagem é um mapa com `url` HTTPS, `id` de 1 a 300 caracteres, `alt` de até 300 e `width` e `height` inteiros positivos. Os campos de URL e destino têm até 2.048 caracteres. Nos banners, `destination` aceita HTTPS com domínio e sem credenciais ou caminhos públicos da JDF previstos no mapa de rotas. A renderização revalida o destino. Registros legados conservam o destino na atualização até que ele seja editado. `images` aceita até quatro itens, todos validados, para manter a avaliação das regras dentro do limite de expressões.

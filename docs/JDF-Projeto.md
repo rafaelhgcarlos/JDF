@@ -69,7 +69,7 @@ Instalar dependências conforme as histórias. Separar as funcionalidades em mó
 | Serviços | `/servicos`, `/servicos/:slug` |
 | Catálogo | `/produtos`, `/categorias/:slug`, `/produtos/:slug`, `/orcamento` |
 | Acesso | `/admin/login`, `/admin`, `/admin/conta` |
-| Conteúdo | `/admin/servicos`, `/admin/portfolio`, `/admin/banners`, `/admin/configuracoes` |
+| Conteúdo | `/admin/servicos`, `/admin/portfolio`, `/admin/banners`, `/admin/institucional`, `/admin/configuracoes` |
 | Comércio | `/admin/produtos`, `/admin/categorias`, `/admin/marcas`, `/admin/promocoes` |
 | Complementos | `/admin/avaliacoes`, `/admin/historico` |
 
@@ -79,6 +79,7 @@ Instalar dependências conforme as histórias. Separar as funcionalidades em mó
 |---|---|
 | `admins/{uid}` | Papel e status ativo. Provisionar o primeiro administrador em ambiente confiável. Bloquear alterações pelo cliente. |
 | `settings/public` | Nome, contatos, horários, localização e seções ativas. Somente dados públicos. |
+| `institutional/{draft,public}/parts/{part}` | Textos, imagens, ordem e visibilidade da apresentação institucional. Rascunho privado e revisão pública publicada atomicamente. |
 | `services` | Nome, slug, resumo, descrição, fotos e destaque. |
 | `portfolio` | Título, serviço relacionado, fotos de antes e depois, descrição e autorização de uso registrada separadamente. |
 | `banners` | Título, subtítulo, imagem, destino, ordem e período. |

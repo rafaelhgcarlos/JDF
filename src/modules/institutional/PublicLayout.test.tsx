@@ -6,8 +6,11 @@ import { appRoutes } from '@/app/App'
 import type { PublicService } from '@/modules/services/public-service-model'
 import { Timestamp } from 'firebase/firestore'
 import { businessWeekday, days } from '@/modules/company-settings/business-hours'
+import { emptyInstitutional } from './institutional-model'
 
 const readSettings = vi.hoisted(() => vi.fn())
+const readInstitutional = vi.hoisted(() => vi.fn())
+vi.mock('./institutional-store', () => ({ readInstitutional }))
 vi.mock('@/modules/company-settings/settings-store', () => ({ readSettings }))
 vi.mock('@/modules/banners/PublicBanners', () => ({ PublicBanners: () => null }))
 vi.mock('@/modules/portfolio/public-portfolio-store', () => ({
@@ -34,8 +37,8 @@ function renderAt(path: string) {
   return router
 }
 
-beforeEach(() => { listPublishedServices.mockResolvedValue([]); listPublishedBanners.mockResolvedValue([]) })
-afterEach(() => { cleanup(); readSettings.mockReset(); listMenuEntries.mockReset(); findMenuEntry.mockReset(); listPublishedServices.mockReset(); listPublishedBanners.mockReset(); vi.restoreAllMocks() })
+beforeEach(() => { listPublishedServices.mockResolvedValue([]); listPublishedBanners.mockResolvedValue([]); readInstitutional.mockResolvedValue(null) })
+afterEach(() => { cleanup(); readSettings.mockReset(); readInstitutional.mockReset(); listMenuEntries.mockReset(); findMenuEntry.mockReset(); listPublishedServices.mockReset(); listPublishedBanners.mockReset(); vi.restoreAllMocks() })
 
 const photos = [
   { id: 'foto-1', url: 'https://example.test/instalacao.webp', alt: 'Quadro elétrico fictício', width: 1200, height: 800 },
@@ -247,7 +250,41 @@ it('apresenta a empresa cadastrada e somente a fotografia institucional publicad
   expect(main.getByRole('link', { name: 'Fale com a JDF' }).getAttribute('href')).toBe('/contato')
   fireEvent.error(photo)
   expect(main.queryByRole('img', { name: photos[0]!.alt })).toBeNull()
-  expect(screen.getByRole('main').querySelector('.about-brand-art')).toBeTruthy()
+  expect(screen.getByRole('main').querySelector('.institutional-brand-art')).toBeTruthy()
+})
+
+it('reaproveita a publicação na página e nos slides com navegação, QR Code e saída por Escape', async () => {
+  const content = emptyInstitutional()
+  content.sections.purpose.body = 'Missão fictícia para validação.'
+  content.sections.purpose.details = 'Visão fictícia para validação.'
+  content.sections.purpose.items = 'Valor fictício'
+  content.sections.partners.items = 'Cliente fictício oculto'
+  content.sections.partners.visible = false
+  readInstitutional.mockResolvedValue({ content, revision: 'ficticia' })
+  readSettings.mockResolvedValue(settings)
+  listMenuEntries.mockResolvedValue([])
+  const user = userEvent.setup()
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+  renderAt('/sobre')
+  const main = within(screen.getByRole('main'))
+  expect(await main.findByText('Missão fictícia para validação.')).toBeTruthy()
+  expect(main.queryByText('Cliente fictício oculto')).toBeNull()
+  await user.click(main.getByRole('button', { name: 'Imprimir / PDF' }))
+  await waitFor(() => expect(print).toHaveBeenCalledTimes(1))
+  const start = main.getByRole('button', { name: 'Iniciar apresentação' })
+  await user.click(start)
+  const modal = within(await screen.findByRole('dialog', { name: 'Apresentação institucional da JDF' }))
+  expect(modal.getByRole('region', { name: 'Crescendo junto com você!' })).toBeTruthy()
+  await user.keyboard('{ArrowRight}')
+  expect(modal.getByText(settings.description)).toBeTruthy()
+  await user.keyboard('{ArrowRight}')
+  expect(modal.getByText('Missão fictícia para validação.')).toBeTruthy()
+  await user.keyboard('{End}')
+  expect(modal.getByRole('link', { name: 'Abrir contato da JDF' }).getAttribute('href')).toContain('https://wa.me/')
+  expect(modal.getByRole('progressbar').getAttribute('value')).toBe(modal.getByRole('progressbar').getAttribute('max'))
+  await user.keyboard('{Escape}')
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Apresentação institucional da JDF' })).toBeNull())
+  expect(document.activeElement).toBe(start)
 })
 
 it('oferece canais válidos, horários e mapa sob demanda, com cópia do endereço', async () => {
