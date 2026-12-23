@@ -19,8 +19,8 @@ export function ServiceCardGrid({ services, eagerFirst = false }: { services: Pu
   </div>
 }
 
-export function ServiceTile({ service, sizes, priority = false, className }: {
-  service: PublicService; sizes: string; priority?: boolean; className?: string
+export function ServiceTile({ service, sizes, priority = false, className, immersive = false }: {
+  service: PublicService; sizes: string; priority?: boolean; className?: string; immersive?: boolean
 }) {
   const titleId = `service-title-${service.slug}`
   return <article className={cn('min-w-0', className)}>
@@ -31,7 +31,7 @@ export function ServiceTile({ service, sizes, priority = false, className }: {
       <div className="service-tile-info min-w-0">
         <h3 id={titleId} className="service-tile-title wrap-anywhere">{service.name}</h3>
         {service.summary && <p className="mt-2 line-clamp-3 max-w-prose text-body-sm leading-relaxed text-muted-foreground wrap-anywhere">{service.summary}</p>}
-        <span className="service-tile-cta inline-flex items-center gap-1.5 text-label font-semibold text-interactive underline-offset-4 group-hover:underline">Conhecer serviço <ArrowUpRight aria-hidden="true" className="service-link-arrow size-4" /></span>
+        <span className="service-tile-cta inline-flex items-center gap-1.5 text-label font-semibold text-interactive underline-offset-4 group-hover:underline"><span className={immersive ? 'sr-only' : undefined}>Conhecer serviço</span> <ArrowUpRight aria-hidden="true" className="service-link-arrow size-4" /></span>
       </div>
     </Link>
   </article>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import type { CSSProperties } from 'react'
 import useEmblaCarousel from 'embla-carousel-react'
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
@@ -10,6 +11,7 @@ import { useBannerClock } from './use-banner-clock'
 import './banner-showcase.css'
 
 type ShowcaseSlide = { id: string; content: BannerContent }
+const bannerInterval = 6500
 
 function BannerCarousel({ slides }: { slides: ShowcaseSlide[] }) {
   const [viewport, api] = useEmblaCarousel({ align: 'start', loop: true, watchFocus: false, duration: 32,
@@ -43,7 +45,7 @@ function BannerCarousel({ slides }: { slides: ShowcaseSlide[] }) {
 
   useEffect(() => {
     if (!running || !api) return
-    const timer = window.setTimeout(() => api.scrollTo((selected + 1) % slides.length, Boolean(reducedMotion)), 6500)
+    const timer = window.setTimeout(() => api.scrollTo((selected + 1) % slides.length, Boolean(reducedMotion)), bannerInterval)
     return () => window.clearTimeout(timer)
   }, [api, running, selected, slides.length, reducedMotion])
 
@@ -79,10 +81,12 @@ function BannerCarousel({ slides }: { slides: ShowcaseSlide[] }) {
         goTo(selected + (event.key === 'ArrowLeft' ? -1 : 1))
       }
     }}>
-      <div ref={indicators} className="banner-showcase-indicators" role="group" aria-label="Selecionar banner">
+      <div ref={indicators} className="banner-showcase-indicators" role="group" aria-label="Selecionar banner"
+        style={{ '--banner-interval': `${bannerInterval}ms` } as CSSProperties}>
         {slides.map(({ id, content }, index) => <button key={id} type="button" className="banner-showcase-indicator"
-          aria-label={`Mostrar banner ${index + 1}: ${content.title}`} aria-current={selected === index ? 'true' : undefined} onClick={() => goTo(index)}>
-          <span aria-hidden="true" />
+          aria-label={`Mostrar banner ${index + 1}: ${content.title}`} aria-current={selected === index ? 'true' : undefined}
+          data-progress={selected === index && running && api ? 'running' : undefined} onClick={() => goTo(index)}>
+          <span className="banner-indicator-track" aria-hidden="true"><span className="banner-indicator-fill" /></span>
         </button>)}
       </div>
       <span role="status" aria-live={running ? 'off' : 'polite'} className="sr-only">Banner {selected + 1} de {slides.length}</span>

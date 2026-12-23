@@ -51,8 +51,8 @@ export function HomeServices({ services }: { services: PublicService[] }) {
       </div>
       <div ref={viewport} className="home-service-viewport home-reveal" role="group" aria-label="Destaques de serviços">
         <div className="home-service-rail" data-count={entries.length}>
-          {entries.map((service) => <ServiceTile key={service.id} service={service} className="home-service-slide"
-            sizes={entries.length === 1 ? '(min-width: 768px) 610px, 94vw' : entries.length === 2 ? '(min-width: 1280px) 610px, (min-width: 640px) 48vw, 88vw' : '(min-width: 1280px) 400px, (min-width: 640px) 48vw, 88vw'} />)}
+          {entries.map((service) => <ServiceTile key={service.id} service={service} className="home-service-slide" immersive
+            sizes={entries.length === 1 ? '(min-width: 1280px) 1216px, 94vw' : entries.length === 2 ? '(min-width: 1280px) 610px, (min-width: 640px) 48vw, 88vw' : '(min-width: 1280px) 400px, (min-width: 1024px) 32vw, (min-width: 640px) 48vw, 88vw'} />)}
         </div>
       </div>
     </PublicContainer>

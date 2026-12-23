@@ -37,7 +37,7 @@ export function BannerVisual({ banner, preview = false, device = 'auto', thumbna
       style={{ '--banner-intensity': Math.max(0, Math.min(100, banner.overlay)) / 100 } as CSSProperties}>
       {image && (preview ? <img className="banner-photo" src={image.url} alt={thumbnail ? '' : image.alt}
         width={image.width} height={image.height} /> : <ResponsivePhoto image={image} alt={image.alt}
-        sizes="(min-width: 1600px) 1600px, 100vw" priority={priority} compact className="banner-photo"
+        sizes="100vw" priority={priority} compact className="banner-photo"
         onUnavailable={() => setUnavailable(image.url)} />)}
       <div className="banner-gradient" aria-hidden="true" />
       {!image && (banner.background === 'institutional' || !preview && unavailable) && <img className="banner-mark" src={lightning} alt="" width={188} height={443} />}
@@ -62,7 +62,7 @@ export function BannerVisual({ banner, preview = false, device = 'auto', thumbna
 }
 export function BannerSkeleton() {
   return <div role="status" aria-label="Carregando banners" className="banner-loading">
-    <Skeleton className="block aspect-[4/5] w-full rounded-none min-[481px]:aspect-[5/2]" />
+    <Skeleton className="banner-loading-surface block w-full rounded-none" />
   </div>
 }
 
