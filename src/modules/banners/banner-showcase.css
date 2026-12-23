@@ -1,0 +1,77 @@
+.banner-showcase, .banner-loading {
+  background: var(--brand-deep);
+}
+.banner-showcase-frame, .banner-loading {
+  max-width: 1600px;
+  margin-inline: auto;
+}
+.banner-showcase-track {
+  display: flex;
+  touch-action: pan-y pinch-zoom;
+}
+.banner-showcase-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  display: flex;
+}
+.banner-showcase-slide > .banner-container {
+  display: flex;
+  flex: 1;
+}
+.banner-showcase .banner-artwork {
+  width: 100%;
+  min-height: min-content;
+}
+.banner-showcase .banner-copy { max-width: 760px; }
+.banner-showcase .banner-cta { white-space: normal; }
+.banner-showcase-controls {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding: 0.375rem max(1rem, env(safe-area-inset-right)) 0.375rem max(1rem, env(safe-area-inset-left));
+  min-height: 3.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.banner-showcase-indicators {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--brand-line) transparent;
+  padding: 3px;
+}
+.banner-showcase-indicator {
+  flex: none;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 999px;
+}
+.banner-showcase-indicator span {
+  width: 0.875rem;
+  height: 0.25rem;
+  border-radius: 999px;
+  background: var(--brand-muted);
+  transition: width 200ms ease, background-color 200ms ease;
+}
+.banner-showcase-indicator[aria-current='true'] span { width: 1.875rem; background: var(--primary); }
+.banner-showcase-control { color: var(--on-brand); border-radius: 50%; border: 1px solid var(--brand-line); }
+.banner-showcase-control:hover { background: var(--brand-line); }
+@media (min-width: 48rem) {
+  .banner-showcase-controls {
+    padding-inline: max(2rem, env(safe-area-inset-left));
+  }
+}
+@media (min-width: 80rem) {
+  .banner-showcase .banner-artwork { padding-inline: max(5cqi, calc((100% - 1216px) / 2)); }
+}
+@media (max-width: 30rem) {
+  .banner-showcase-controls { gap: 0.25rem; }
+  .banner-showcase .banner-artwork[data-device='auto'] { min-height: min-content; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .banner-showcase-indicator span { transition: none; }
+}

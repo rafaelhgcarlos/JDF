@@ -79,6 +79,12 @@ export function bannerContent(banner?: Partial<BannerDocument>): BannerContent {
   }
 }
 
+export const institutionalBanner = bannerContent({
+  title: 'Materiais e serviços elétricos',
+  subtitle: 'Conheça a JDF e encontre o que precisa para seu próximo projeto.',
+  destination: '/sobre', buttonLabel: 'Conheça a JDF', background: 'institutional', overlay: 65,
+})
+
 export function bannerFields(banner?: Banner): BannerFields {
   return { ...bannerContent(banner), startsAt: bannerDateInput(banner?.startsAt), endsAt: bannerDateInput(banner?.endsAt) }
 }

@@ -38,17 +38,26 @@ export const PORTFOLIO_PAGE_SIZE = 6
 export type PortfolioCursor = QueryDocumentSnapshot
 export type PublicPortfolioPageResult = { entries: PublicPortfolioWork[]; cursor?: PortfolioCursor; hasMore: boolean }
 
+function publishedPortfolioQuery(db: Firestore, pageSize: number, serviceId?: string, cursor?: PortfolioCursor) {
+  return query(collection(db, FIRESTORE_COLLECTIONS.PORTFOLIO),
+    where('status', '==', 'PUBLISHED'), where('active', '==', true), where('authorized', '==', true),
+    ...(serviceId ? [where('serviceId', '==', serviceId)] : []),
+    orderBy('createdAt', 'desc'), orderBy(documentId(), 'desc'),
+    ...(cursor ? [startAfter(cursor)] : []), limit(pageSize))
+}
+
+export async function listRecentPortfolio(db: Firestore = getFirebaseFirestore()) {
+  const page = await getDocsFromServer(publishedPortfolioQuery(db, 3))
+  return page.docs.flatMap((item) => publicPortfolioWork(item.id, item.data()) ?? [])
+}
+
 export async function listPublishedPortfolio(
   { serviceId, cursor }: { serviceId?: string; cursor?: PortfolioCursor } = {},
   db: Firestore = getFirebaseFirestore(),
 ): Promise<PublicPortfolioPageResult> {
   // createdAt is immutable. The document ID resolves timestamp ties even during concurrent edits.
   // One extra document determines whether another page exists without a count query.
-  const page = await getDocsFromServer(query(collection(db, FIRESTORE_COLLECTIONS.PORTFOLIO),
-    where('status', '==', 'PUBLISHED'), where('active', '==', true), where('authorized', '==', true),
-    ...(serviceId ? [where('serviceId', '==', serviceId)] : []),
-    orderBy('createdAt', 'desc'), orderBy(documentId(), 'desc'),
-    ...(cursor ? [startAfter(cursor)] : []), limit(PORTFOLIO_PAGE_SIZE + 1)))
+  const page = await getDocsFromServer(publishedPortfolioQuery(db, PORTFOLIO_PAGE_SIZE + 1, serviceId, cursor))
   const documents = page.docs.slice(0, PORTFOLIO_PAGE_SIZE)
   return {
     entries: documents.flatMap((item) => publicPortfolioWork(item.id, item.data()) ?? []),

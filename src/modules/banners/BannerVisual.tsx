@@ -1,7 +1,12 @@
+import { useState } from 'react'
 import type { CSSProperties } from 'react'
-import { ArrowUpRight, ChevronLeft, ChevronRight, Monitor, Smartphone } from 'lucide-react'
+import { ArrowUpRight, Monitor, Smartphone } from 'lucide-react'
+import { Link } from 'react-router'
 import lightning from '@/assets/brand/jdf-lightning-isolated.webp'
-import { Button, IconButton } from '@/shared/ui/button'
+import { Button } from '@/shared/ui/button'
+import { ResponsivePhoto } from '@/shared/ui/responsive-photo'
+import { validPublicImage } from '@/shared/images/public-image'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
 import { safeBannerDestination } from './banner-model'
 import type { BannerContent, BannerTextField } from './banner-model'
@@ -15,9 +20,13 @@ type BannerVisualProps = {
   device?: 'desktop' | 'auto'
   thumbnail?: boolean
   onEditText?: (field: BannerTextField) => void
+  priority?: boolean
 }
 
-export function BannerVisual({ banner, preview = false, device = 'auto', thumbnail = false, onEditText }: BannerVisualProps) {
+export function BannerVisual({ banner, preview = false, device = 'auto', thumbnail = false, onEditText, priority = false }: BannerVisualProps) {
+  const [unavailable, setUnavailable] = useState<string | null>(null)
+  const publicImage = validPublicImage(banner.image) && unavailable !== banner.image.url ? banner.image : undefined
+  const image = preview ? banner.image : publicImage
   const destination = safeBannerDestination(banner.destination.trim())
   const label = banner.buttonLabel.trim() || 'Saiba mais'
   const buttonClass = 'banner-cta bg-primary text-primary-foreground'
@@ -26,10 +35,12 @@ export function BannerVisual({ banner, preview = false, device = 'auto', thumbna
     <div className="banner-artwork" data-device={device} data-alignment={banner.alignment} data-thumbnail={thumbnail || undefined}
       data-background={banner.background}
       style={{ '--banner-intensity': Math.max(0, Math.min(100, banner.overlay)) / 100 } as CSSProperties}>
-      {banner.image && <img className="banner-photo" src={banner.image.url} alt={thumbnail ? '' : banner.image.alt}
-        width={banner.image.width} height={banner.image.height} />}
+      {image && (preview ? <img className="banner-photo" src={image.url} alt={thumbnail ? '' : image.alt}
+        width={image.width} height={image.height} /> : <ResponsivePhoto image={image} alt={image.alt}
+        sizes="(min-width: 1600px) 1600px, 100vw" priority={priority} compact className="banner-photo"
+        onUnavailable={() => setUnavailable(image.url)} />)}
       <div className="banner-gradient" aria-hidden="true" />
-      {!banner.image && banner.background === 'institutional' && <img className="banner-mark" src={lightning} alt="" width={188} height={443} />}
+      {!image && (banner.background === 'institutional' || !preview && unavailable) && <img className="banner-mark" src={lightning} alt="" width={188} height={443} />}
       <div className="banner-copy">
         {preview ? onEditText
           ? <button type="button" className="banner-title banner-edit-target" aria-label="Editar título na prévia" onClick={() => onEditText('title')}>{title}</button>
@@ -42,9 +53,16 @@ export function BannerVisual({ banner, preview = false, device = 'auto', thumbna
           ? onEditText
             ? <button type="button" className={cn(buttonClass, 'banner-edit-target')} aria-label="Editar texto do botão na prévia" onClick={() => onEditText('buttonLabel')}>{label} <ArrowUpRight aria-hidden="true" /></button>
             : <span className={buttonClass}>{label} <ArrowUpRight aria-hidden="true" /></span>
-          : <a href={destination} className={cn(buttonClass, 'hover:bg-primary-hover focus-visible:outline-accent')}>{label} <ArrowUpRight aria-hidden="true" /></a>)}
+          : destination.startsWith('/')
+            ? <Link to={destination} className={cn(buttonClass, 'hover:bg-primary-hover focus-visible:outline-accent')}>{label} <ArrowUpRight aria-hidden="true" /></Link>
+            : <a href={destination} target="_blank" rel="noopener noreferrer" className={cn(buttonClass, 'hover:bg-primary-hover focus-visible:outline-accent')}>{label} <ArrowUpRight aria-hidden="true" /></a>)}
       </div>
     </div>
+  </div>
+}
+export function BannerSkeleton() {
+  return <div role="status" aria-label="Carregando banners" className="banner-loading">
+    <Skeleton className="block aspect-[4/5] w-full rounded-none min-[481px]:aspect-[5/2]" />
   </div>
 }
 
@@ -70,14 +88,5 @@ export function BannerPreviewCanvas({ banner, device, expanded = false, onEditTe
       </div>
       <BannerVisual banner={banner} preview device={device === 'desktop' ? 'desktop' : 'auto'} onEditText={onEditText} />
     </div>
-  </div>
-}
-
-export function BannerCarouselControls({ count, index, onChange }: { count: number; index: number; onChange: (index: number) => void }) {
-  if (count <= 1) return null
-  return <div className="mt-2 flex items-center justify-end gap-2" role="group" aria-label="Navegação dos banners">
-    <IconButton label="Banner anterior" variant="outline" onClick={() => onChange((index + count - 1) % count)}><ChevronLeft aria-hidden="true" /></IconButton>
-    <span role="status" className="min-w-12 text-center text-caption tabular-nums">{index + 1} de {count}</span>
-    <IconButton label="Próximo banner" variant="outline" onClick={() => onChange((index + 1) % count)}><ChevronRight aria-hidden="true" /></IconButton>
   </div>
 }

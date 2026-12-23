@@ -3,7 +3,7 @@ import { collection, doc, getDocFromServer, getDocs, serverTimestamp, setDoc, up
 import { expect, it } from 'vitest'
 import { portfolioFields } from '@/modules/portfolio/portfolio-model'
 import { archivePortfolioWork, getPortfolioWork, listPortfolio, savePortfolioWork } from '@/modules/portfolio/portfolio-store'
-import { getPublishedPortfolioWork, listPublishedPortfolio } from '@/modules/portfolio/public-portfolio-store'
+import { getPublishedPortfolioWork, listPublishedPortfolio, listRecentPortfolio } from '@/modules/portfolio/public-portfolio-store'
 import type { PortfolioCursor } from '@/modules/portfolio/public-portfolio-store'
 import { contents, newContent, publishedQuery, rulesSuite, storedContent } from './rules-fixtures'
 
@@ -119,6 +119,7 @@ it('consulta o portfólio público em páginas, exclui conteúdo privado e respe
   const first = await listPublishedPortfolio({}, visitor)
   expect(first.entries).toHaveLength(6)
   expect(first.hasMore).toBe(true)
+  expect(await listRecentPortfolio(visitor)).toEqual(first.entries.slice(0, 3))
   const second = await listPublishedPortfolio({ cursor: first.cursor }, visitor)
   expect(second.entries).toHaveLength(6)
   expect(second.hasMore).toBe(true)
@@ -152,5 +153,6 @@ it('consulta o portfólio público em páginas, exclui conteúdo privado e respe
   } while (cursor)
   await suite.seed({ 'settings/public': { catalogEnabled: false, sections: { portfolio: false } } })
   await expect(listPublishedPortfolio({}, visitor)).rejects.toMatchObject({ code: 'permission-denied' })
+  await expect(listRecentPortfolio(visitor)).rejects.toMatchObject({ code: 'permission-denied' })
   expect(await getPublishedPortfolioWork('publico-11', visitor)).toBeNull()
 })
