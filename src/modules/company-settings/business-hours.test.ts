@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { businessHoursStatus, groupBusinessHours, parseHours } from './business-hours'
+import { businessHoursStatus, businessWeekday, groupBusinessHours, nextBusinessOpening, parseHours } from './business-hours'
 
 const hours = 'Segunda-feira: 08:00 às 18:00 (intervalo de 12:00 às 13:00)\nDomingo: Fechado'
 
@@ -25,4 +25,15 @@ it('omite o status quando a escala é textual, inválida ou o dia ainda não foi
   expect(businessHoursStatus('Segunda a sexta, horário comercial', new Date('2026-12-21T14:00:00Z'))).toBeNull()
   expect(businessHoursStatus(hours, new Date('2026-12-22T14:00:00Z'))).toBeNull()
   expect(parseHours('Segunda-feira: 10:00 às 09:00')).toBeNull()
+})
+
+it('encontra a reabertura após intervalo, fechamento e virada da semana no fuso da loja', () => {
+  const weekly = hours + '\nTerça-feira: 09:00 às 17:00\nSábado: 08:00 às 12:00'
+  expect(nextBusinessOpening(weekly, new Date('2026-12-21T15:00:00Z'))).toEqual({ day: 'Hoje', time: '13:00', incomplete: false })
+  expect(nextBusinessOpening(weekly, new Date('2026-12-21T21:00:00Z'))).toEqual({ day: 'Amanhã', time: '09:00', incomplete: false })
+  expect(businessWeekday(new Date('2026-12-21T02:59:00Z'))).toBe(6)
+  expect(nextBusinessOpening(weekly, new Date('2026-12-21T02:59:00Z'))).toEqual({ day: 'Amanhã', time: '08:00', incomplete: false })
+  expect(nextBusinessOpening(weekly, new Date('2026-12-23T15:00:00Z'))).toEqual({ day: 'Sábado', time: '08:00', incomplete: true })
+  expect(nextBusinessOpening('Domingo: Fechado', new Date('2026-12-20T12:00:00Z'))).toBeNull()
+  expect(nextBusinessOpening('Horário comercial', new Date('2026-12-21T15:00:00Z'))).toBeNull()
 })

@@ -1,9 +1,11 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { appRoutes } from '@/app/App'
 import type { PublicService } from '@/modules/services/public-service-model'
+import { Timestamp } from 'firebase/firestore'
+import { businessWeekday, days } from '@/modules/company-settings/business-hours'
 
 const readSettings = vi.hoisted(() => vi.fn())
 vi.mock('@/modules/company-settings/settings-store', () => ({ readSettings }))
@@ -16,6 +18,8 @@ vi.mock('@/modules/portfolio/public-portfolio-store', () => ({
 const listMenuEntries = vi.hoisted(() => vi.fn())
 const findMenuEntry = vi.hoisted(() => vi.fn())
 const listPublishedServices = vi.hoisted(() => vi.fn())
+const listPublishedBanners = vi.hoisted(() => vi.fn())
+vi.mock('@/modules/banners/banner-store', () => ({ listPublishedBanners }))
 vi.mock('./public-menu-store', () => ({ listMenuEntries, findMenuEntry, listPublishedServices }))
 
 const settings = {
@@ -30,8 +34,8 @@ function renderAt(path: string) {
   return router
 }
 
-beforeEach(() => { listPublishedServices.mockResolvedValue([]) })
-afterEach(() => { cleanup(); readSettings.mockReset(); listMenuEntries.mockReset(); findMenuEntry.mockReset(); listPublishedServices.mockReset(); vi.restoreAllMocks() })
+beforeEach(() => { listPublishedServices.mockResolvedValue([]); listPublishedBanners.mockResolvedValue([]) })
+afterEach(() => { cleanup(); readSettings.mockReset(); listMenuEntries.mockReset(); findMenuEntry.mockReset(); listPublishedServices.mockReset(); listPublishedBanners.mockReset(); vi.restoreAllMocks() })
 
 const photos = [
   { id: 'foto-1', url: 'https://example.test/instalacao.webp', alt: 'Quadro elétrico fictício', width: 1200, height: 800 },
@@ -219,6 +223,106 @@ it.each([undefined, '123'])('oculta todos os canais de WhatsApp quando o número
   await screen.findByText('Rua fictícia, 10', { selector: 'main p' })
   expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull()
   expect(screen.queryByRole('button', { name: /WhatsApp/ })).toBeNull()
+})
+
+it('apresenta a empresa cadastrada e somente a fotografia institucional publicada e vigente', async () => {
+  const timestamp = Timestamp.now()
+  const base = { title: 'Institucional', status: 'PUBLISHED', active: true, background: 'institutional', createdAt: timestamp, updatedAt: timestamp }
+  listPublishedBanners.mockResolvedValue([
+    { ...base, id: 'rascunho', status: 'DRAFT', image: photos[1] },
+    { ...base, id: 'campanha', background: 'promotion', image: photos[1] },
+    { ...base, id: 'institucional', image: photos[0] },
+  ])
+  readSettings.mockResolvedValue({ ...settings, name: 'Empresa fictícia', sections: { services: true, portfolio: false, contact: true } })
+  listMenuEntries.mockResolvedValue([])
+  renderAt('/sobre')
+  const main = within(screen.getByRole('main'))
+  expect(await main.findByRole('heading', { name: 'Empresa fictícia' })).toBeTruthy()
+  expect(main.getByText('Descrição fictícia da empresa.')).toBeTruthy()
+  expect(main.getByText(/Crescendo junto/)).toBeTruthy()
+  const photo = await main.findByRole('img', { name: photos[0]!.alt })
+  expect(main.queryByRole('img', { name: photos[1]!.alt })).toBeNull()
+  expect(main.getByRole('link', { name: 'Conheça nossos serviços' }).getAttribute('href')).toBe('/servicos')
+  expect(main.queryByRole('link', { name: 'Explore o portfólio' })).toBeNull()
+  expect(main.getByRole('link', { name: 'Fale com a JDF' }).getAttribute('href')).toBe('/contato')
+  fireEvent.error(photo)
+  expect(main.queryByRole('img', { name: photos[0]!.alt })).toBeNull()
+  expect(screen.getByRole('main').querySelector('.about-brand-art')).toBeTruthy()
+})
+
+it('oferece canais válidos, horários e mapa sob demanda, com cópia do endereço', async () => {
+  const today = days[businessWeekday(new Date())]
+  const mapUrl = 'https://www.google.com/maps/search/?api=1&query=-22.1,-43.2'
+  readSettings.mockResolvedValue({ ...settings, mapUrl, hours: `${today}: Fechado` })
+  listMenuEntries.mockResolvedValue([])
+  const user = userEvent.setup()
+  const copy = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+  renderAt('/contato')
+  const main = within(screen.getByRole('main'))
+  expect((await main.findByRole('link', { name: /WhatsApp/ })).getAttribute('href')).toContain('https://wa.me/5511912345678?text=')
+  expect(main.getByRole('link', { name: /Ligar para a loja/ }).getAttribute('href')).toBe('tel:+551134567890')
+  expect(main.getByRole('link', { name: 'Instagram' }).getAttribute('href')).toBe(settings.socialLinks.instagram)
+  expect(main.getByText('Fechado hoje')).toBeTruthy()
+  expect(main.getByText('Hoje')).toBeTruthy()
+  expect(main.getByRole('link', { name: 'Abrir rotas' }).getAttribute('href')).toContain('destination=-22.1%2C-43.2')
+  const loadMap = main.getByRole('button', { name: 'Carregar mapa interativo' })
+  expect(main.queryByTitle('Mapa interativo da localização da JDF')).toBeNull()
+  loadMap.focus()
+  await user.keyboard('{Enter}')
+  const frame = main.getByTitle('Mapa interativo da localização da JDF')
+  expect(frame.getAttribute('src')).toContain('https://www.openstreetmap.org/export/embed.html?')
+  expect(main.getByRole('link', { name: 'Abrir mapa em outra aba' }).getAttribute('href')).toBe(mapUrl)
+  fireEvent.load(frame)
+  expect(main.queryByText('Carregando mapa…')).toBeNull()
+  expect(main.getByRole('link', { name: 'Abrir mapa em outra aba' })).toBeTruthy()
+  expect(main.getByTitle('Mapa interativo da localização da JDF')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: 'Fale conosco pelo WhatsApp' })).toBeNull()
+  await user.click(main.getByRole('button', { name: 'Copiar endereço' }))
+  expect(copy).toHaveBeenCalledWith(settings.address)
+  expect(await main.findByText('Endereço copiado.')).toBeTruthy()
+  copy.mockRejectedValueOnce(new Error('Sem permissão'))
+  await user.click(main.getByRole('button', { name: 'Copiar endereço' }))
+  const field = await main.findByRole('textbox', { name: 'Endereço para copiar' })
+  expect(document.activeElement).toBe(field)
+  expect((field as HTMLTextAreaElement).value).toBe(settings.address)
+})
+
+it('oculta endereço, telefone e mapa incorporado ausentes e preserva um link de mapa curto cadastrado', async () => {
+  const mapUrl = 'https://maps.app.goo.gl/ficticio'
+  readSettings.mockResolvedValue({ catalogEnabled: false, mapUrl, phone: '123', whatsapp: '', socialLinks: { instagram: 'javascript:alert(1)' } })
+  renderAt('/contato')
+  const main = within(screen.getByRole('main'))
+  expect((await main.findByRole('link', { name: 'Abrir mapa em outra aba' })).getAttribute('href')).toBe(mapUrl)
+  expect(main.queryByRole('link', { name: /Ligar|WhatsApp|Instagram|Abrir rotas/ })).toBeNull()
+  expect(main.queryByRole('button', { name: /Copiar endereço|Carregar mapa/ })).toBeNull()
+  expect(main.queryByRole('heading', { name: 'Horários de atendimento' })).toBeNull()
+})
+
+it.each([
+  { address: settings.address, phone: undefined },
+  { address: undefined, phone: settings.phone },
+])('mostra somente o endereço ou telefone disponível: %j', async ({ address, phone }) => {
+  readSettings.mockResolvedValue({ catalogEnabled: false, address, phone })
+  renderAt('/contato')
+  const main = within(screen.getByRole('main'))
+  await main.findByRole('heading', { name: address ? 'Localização' : 'Fale com a JDF' })
+  expect(Boolean(main.queryByRole('link', { name: /Ligar para a loja/ }))).toBe(Boolean(phone))
+  expect(Boolean(main.queryByRole('button', { name: 'Copiar endereço' }))).toBe(Boolean(address))
+  expect(Boolean(main.queryByRole('link', { name: 'Abrir rotas' }))).toBe(Boolean(address))
+  expect(main.queryByRole('button', { name: 'Carregar mapa interativo' })).toBeNull()
+})
+
+it('recupera falha da leitura e informa quando nenhum canal foi cadastrado', async () => {
+  readSettings.mockRejectedValueOnce(new Error('Falha fictícia')).mockResolvedValue(null)
+  const user = userEvent.setup()
+  renderAt('/contato')
+  const main = within(screen.getByRole('main'))
+  expect(main.getByRole('status')).toBeTruthy()
+  expect(await main.findByRole('alert')).toBeTruthy()
+  await user.click(main.getByRole('button', { name: 'Tentar novamente' }))
+  expect(await main.findByText('Os canais de atendimento ainda não estão disponíveis.')).toBeTruthy()
+  expect(main.queryByRole('button', { name: 'Copiar endereço' })).toBeNull()
+  expect(main.queryByRole('link', { name: 'Abrir rotas' })).toBeNull()
 })
 
 it('mantém links essenciais quando a leitura falha e permite recuperar a navegação', async () => {

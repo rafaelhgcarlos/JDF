@@ -18,6 +18,7 @@ export function PublicLayout() {
   const [attempt, setAttempt] = useState(0)
   const { pathname, hash } = useLocation()
   const serviceMatch = useMatch('/servicos/:slug')
+  const contactMatch = useMatch('/contato')
   const navigationType = useNavigationType()
   const previousPath = useRef(pathname)
 
@@ -84,8 +85,9 @@ export function PublicLayout() {
     retry: () => { setState({ kind: 'loading' }); setAttempt((value) => value + 1) },
     retryMenus: () => setAttempt((value) => value + 1),
   }
+  const floatingQuote = contactMatch ? undefined : context.contact.whatsapp
 
-  return <div className="public-layout flex min-h-dvh flex-col bg-background text-foreground theme-colors" data-has-whatsapp={Boolean(context.contact.whatsapp)}>
+  return <div className="public-layout flex min-h-dvh flex-col bg-background text-foreground theme-colors" data-has-whatsapp={Boolean(floatingQuote)}>
     <a href="#public-content" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-70 focus:rounded-control focus:bg-brand-deep focus:p-3 focus:text-on-brand">Ir para o conteúdo</a>
     <PublicHeader links={context.links} contact={context.contact} menus={menus} retryMenus={context.retryMenus} />
     {state.kind === 'loading' && <p className="sr-only" role="status">Carregando opções de navegação…</p>}
@@ -93,6 +95,6 @@ export function PublicLayout() {
       {pathname === '/' ? <Outlet context={context} /> : <PublicContainer><Outlet context={context} /></PublicContainer>}
     </main>
     <PublicFooter {...context} />
-    {context.contact.whatsapp && <FloatingWhatsApp quote={context.contact.whatsapp} />}
+    {floatingQuote && <FloatingWhatsApp quote={floatingQuote} />}
   </div>
 }
