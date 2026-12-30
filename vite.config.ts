@@ -14,6 +14,14 @@ export default defineConfig({
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
+  build: {
+    rollupOptions: {
+      output: {
+        // O nome anterior ficou associado a uma resposta HTML no cache do Pages.
+        chunkFileNames: (chunk) => chunk.name === 'AdminRoutes' ? 'assets/painel-[hash].js' : 'assets/[name]-[hash].js',
+      },
+    },
+  },
   server: {
     watch: {
       ignored: ['**/.firebase{,/**}', '**/firebase-export-*{,/**}', '**/*-debug.log'],
