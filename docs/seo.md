@@ -22,6 +22,20 @@ Ative **Preserve query string**, **Subpath matching** e **Preserve path suffix**
 
 Use `curl -I` nos dois hosts com o caminho `/servicos?utm_source=teste&ref=1`. Confira o status 301 e o cabeçalho `Location` com `https://jdfmateriais.com.br/servicos?utm_source=teste&ref=1`. A URL de destino deve responder diretamente, sem ciclo. O canonical de serviços remove os parâmetros de campanha.
 
+### Operação pela API v4
+
+O script [jdf-redirects.mjs](../scripts/jdf-redirects.mjs) usa `CLOUDFLARE_ACCOUNT_ID` e `CLOUDFLARE_API_TOKEN`. Execute-o na raiz do projeto com Node.js 24. Quando as variáveis estiverem ausentes, o terminal solicita os valores sem exibir os caracteres. Use um token restrito à conta da JDF com permissão de edição de listas e Bulk Redirects. [API de Bulk Redirects](https://developers.cloudflare.com/rules/url-forwarding/bulk-redirects/create-api/)
+
+- `node scripts/jdf-redirects.mjs --check` consulta a lista e a fase de redirecionamento.
+- `node scripts/jdf-redirects.mjs --apply` cria as entradas ausentes, aguarda as operações assíncronas e habilita a regra. Uma configuração idêntica dispensa novas gravações.
+- `node scripts/jdf-redirects.mjs --rollback` usa o registro local em `.wrangler/jdf-redirects/` para remover a regra criada ou restaurar seu estado anterior, retirar as entradas adicionadas e excluir a lista criada se estiver vazia. Mantenha esse registro local para a reversão. A fase permanece disponível para outras regras.
+
+### Verificação em produção
+
+Em 30/12/2026, a API confirmou a lista `jdf_redirects` com duas entradas e a regra ativa `ae209e52092f47b389e3fb67054b6886` na fase de conta `http_request_redirect`. A expressão é `http.request.full_uri in $jdf_redirects`. As origens sem protocolo cobrem HTTP e HTTPS. As duas entradas preservam caminho e parâmetros, com subdomínios excluídos.
+
+Após a propagação, os 20 pedidos GET sem seguir redirecionamentos retornaram 301 com o `Location` esperado. Foram testados `www.jdfmateriais.com.br` e `jdf-materiais.pages.dev` nos dois protocolos, com os caminhos `/`, `/servicos`, `/portfolio`, `/sobre` e `/servicos?utm_source=teste&ref=1`. Os destinos retornaram 200 diretamente, com canônicos sem parâmetros de campanha. O sitemap e o robots.txt retornaram 200. A URL de deployment `613917e0.jdf-materiais.pages.dev` permaneceu acessível com `noindex`. Nenhum deployment de preview estava disponível para teste.
+
 ## Atualização automática
 
 As transações do painel atualizam a revisão junto com uma alteração pública de configurações, apresentação institucional, serviços, banners ou portfólio. Publicações, edições de conteúdo publicado, arquivamentos e mudanças de ordem dos banners publicados entram nesse fluxo. Rascunhos isolados dispensam a atualização. A consulta REST filtra status, atividade, autorização e seções habilitadas. A data de vigência dos banners é avaliada ao renderizar.
