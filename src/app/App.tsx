@@ -1,3 +1,4 @@
+import { publicLazy } from '@/app/public-lazy'
 import { lazy, Suspense } from 'react'
 import { createRoutesFromElements, Outlet, Route } from 'react-router'
 import { ThemeProvider } from '@/shared/theme/theme-provider'
@@ -11,14 +12,14 @@ import { RouteErrorPage, RouteModuleLoadError } from './RouteErrorPage'
 import { LoadingState } from '@/shared/ui/feedback'
 
 const DesignSystemPage = import.meta.env.DEV ? lazy(() => import('../modules/design-system/DesignSystemPage')) : null
-const AdminRoutes = lazy(() => import('../modules/admin-auth/AdminRoutes').catch((error: unknown) => {
+const AdminRoutes = import.meta.env.SSR ? null : lazy(() => import('../modules/admin-auth/AdminRoutes').catch((error: unknown) => {
   throw new RouteModuleLoadError(error)
 }))
-const PublicServicesPage = lazy(() => import('../modules/services/PublicServicesPage')
-  .then(({ PublicServicesPage }) => ({ default: PublicServicesPage }))
+const PublicServicesPage = publicLazy(() => import('../modules/services/PublicServicesPage')
+  .then(({ PublicServicesPage }) => PublicServicesPage)
   .catch((error: unknown) => { throw new RouteModuleLoadError(error) }))
-const PublicPortfolioPage = lazy(() => import('../modules/portfolio/PublicPortfolioPage')
-  .then(({ PublicPortfolioPage }) => ({ default: PublicPortfolioPage }))
+const PublicPortfolioPage = publicLazy(() => import('../modules/portfolio/PublicPortfolioPage')
+  .then(({ PublicPortfolioPage }) => PublicPortfolioPage)
   .catch((error: unknown) => { throw new RouteModuleLoadError(error) }))
 
 function ServicesRoute() {
@@ -27,11 +28,11 @@ function ServicesRoute() {
 
 export const appRoutes = createRoutesFromElements(
   <Route element={<ThemeProvider><Outlet /></ThemeProvider>} errorElement={<RouteErrorPage />}>
-    <Route path="/admin/*" element={(
+    {AdminRoutes && <Route path="/admin/*" element={(
       <Suspense fallback={<main className="grid min-h-dvh place-items-center p-6"><p role="status">Preparando o acesso administrativo…</p></main>}>
         <AdminRoutes />
       </Suspense>
-    )} />
+    )} />}
     <Route element={<PublicLayout />}>
       <Route index element={<HomePage />} />
       {publicRoutes.filter(({ id }) => id !== 'home' && id !== 'services' && id !== 'portfolio').map((route) => <Route key={route.id} path={route.path} element={<PublicSectionPage route={route} />} />)}

@@ -1,3 +1,4 @@
+import { updatePublicRevision } from '@/lib/firebase/public-revision'
 import { doc, getDoc, getDocFromServer, runTransaction, serverTimestamp } from 'firebase/firestore'
 import type { Firestore } from 'firebase/firestore'
 import { FIRESTORE_COLLECTIONS, getFirebaseFirestore, PUBLIC_SETTINGS_ID } from '@/lib/firebase'
@@ -25,6 +26,7 @@ export async function saveSettings(next: SettingsValues, original: SettingsValue
     if (JSON.stringify(settingsToForm(current)) !== JSON.stringify(settingsToForm(original))) {
       throw new SettingsConflict('Outra sessão alterou as configurações. Copie sua edição antes de reabrir a página.')
     }
+    updatePublicRevision(transaction, db)
     if (snapshot.exists()) {
       transaction.update(ref, { ...next, updatedAt: serverTimestamp() })
     } else {

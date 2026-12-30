@@ -1,54 +1,33 @@
 import { collection, doc, documentId, getDocFromServer, getDocsFromServer, limit, orderBy, query, startAfter, Timestamp, where } from 'firebase/firestore'
 import type { Firestore, QueryDocumentSnapshot } from 'firebase/firestore'
 import { FIRESTORE_COLLECTIONS, getFirebaseFirestore } from '@/lib/firebase'
-import { validPublicImage } from '@/shared/images/public-image'
-import { photoSlots, slotsForLayout } from './portfolio-model'
-import type { PortfolioSlot } from './portfolio-model'
-import type { PublicImage } from '@/types/firebase'
+import { PORTFOLIO_PAGE_SIZE, publicPortfolioWork } from './public-portfolio-model'
+import type { PublicPortfolioWork } from './public-portfolio-model'
+export { PORTFOLIO_PAGE_SIZE, publicPortfolioWork } from './public-portfolio-model'
+export type { PublicPortfolioWork, PublicPortfolioPhoto } from './public-portfolio-model'
 
-export type PublicPortfolioPhoto = { slot: PortfolioSlot; image: PublicImage; label: string; caption: string }
-export type PublicPortfolioWork = {
-  id: string
-  title: string
-  description: string
-  serviceId: string
-  photos: PublicPortfolioPhoto[]
-  updatedAt: number
+function readPublicWork(item: QueryDocumentSnapshot) {
+  const data = item.data()
+  return publicPortfolioWork(item.id, { ...data, updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : 0 })
 }
 
-function publicText(value: unknown) {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-export function publicPortfolioWork(id: string, data: Record<string, unknown>): PublicPortfolioWork | null {
-  const title = publicText(data.title)
-  if (data.status !== 'PUBLISHED' || data.active !== true || data.authorized !== true || !title) return null
-  const layout = data.layout === 'comparison' || data.layout !== 'single' &&
-    (data.beforeImage && data.afterImage || !data.image && (data.beforeImage || data.afterImage))
-    ? 'comparison' : 'single'
-  const photos = slotsForLayout(layout).flatMap((slot) => {
-    const image = data[slot]
-    return validPublicImage(image) ? [{ slot, image, label: photoSlots[slot].label, caption: publicText(data[photoSlots[slot].caption]) }] : []
-  })
-  return { id, title, description: publicText(data.description), serviceId: publicText(data.serviceId), photos,
-    updatedAt: data.updatedAt instanceof Timestamp ? data.updatedAt.toMillis() : 0 }
-}
-
-export const PORTFOLIO_PAGE_SIZE = 6
-export type PortfolioCursor = QueryDocumentSnapshot
+export type PortfolioCursor = QueryDocumentSnapshot | { createdAt: number; id: string }
 export type PublicPortfolioPageResult = { entries: PublicPortfolioWork[]; cursor?: PortfolioCursor; hasMore: boolean }
 
 function publishedPortfolioQuery(db: Firestore, pageSize: number, serviceId?: string, cursor?: PortfolioCursor) {
+  const after = cursor && ('createdAt' in cursor
+    ? startAfter(Timestamp.fromMillis(cursor.createdAt), cursor.id)
+    : startAfter(cursor))
   return query(collection(db, FIRESTORE_COLLECTIONS.PORTFOLIO),
     where('status', '==', 'PUBLISHED'), where('active', '==', true), where('authorized', '==', true),
     ...(serviceId ? [where('serviceId', '==', serviceId)] : []),
     orderBy('createdAt', 'desc'), orderBy(documentId(), 'desc'),
-    ...(cursor ? [startAfter(cursor)] : []), limit(pageSize))
+    ...(after ? [after] : []), limit(pageSize))
 }
 
 export async function listRecentPortfolio(db: Firestore = getFirebaseFirestore()) {
   const page = await getDocsFromServer(publishedPortfolioQuery(db, 3))
-  return page.docs.flatMap((item) => publicPortfolioWork(item.id, item.data()) ?? [])
+  return page.docs.flatMap((item) => readPublicWork(item) ?? [])
 }
 
 export async function listPublishedPortfolio(
@@ -60,7 +39,7 @@ export async function listPublishedPortfolio(
   const page = await getDocsFromServer(publishedPortfolioQuery(db, PORTFOLIO_PAGE_SIZE + 1, serviceId, cursor))
   const documents = page.docs.slice(0, PORTFOLIO_PAGE_SIZE)
   return {
-    entries: documents.flatMap((item) => publicPortfolioWork(item.id, item.data()) ?? []),
+    entries: documents.flatMap((item) => readPublicWork(item) ?? []),
     cursor: documents.at(-1),
     hasMore: page.size > PORTFOLIO_PAGE_SIZE,
   }
@@ -70,7 +49,7 @@ export async function getPublishedPortfolioWork(id: string, db: Firestore = getF
   if (!id || id.includes('/') || id === '.' || id === '..' || new TextEncoder().encode(id).length > 1500) return null
   try {
     const snapshot = await getDocFromServer(doc(db, FIRESTORE_COLLECTIONS.PORTFOLIO, id))
-    return snapshot.exists() ? publicPortfolioWork(id, snapshot.data()) : null
+    return snapshot.exists() ? readPublicWork(snapshot) : null
   } catch (error) {
     if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'permission-denied') return null
     throw error

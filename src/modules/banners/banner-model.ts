@@ -3,6 +3,16 @@ import type { BannerAlignment, BannerBackground, BannerDocument, PublicImage } f
 import { safeHttps } from '@/modules/company-settings/settings-links'
 
 export type Banner = BannerDocument & { id: string }
+export type PublicBanner = Omit<Banner, 'createdAt' | 'updatedAt' | 'startsAt' | 'endsAt'> & {
+  createdAt: Timestamp | number
+  startsAt?: Timestamp | number
+  endsAt?: Timestamp | number
+}
+
+export function millis(value: Timestamp | number) {
+  return typeof value === 'number' ? value : value.toMillis()
+}
+
 export type BannerFields = {
   title: string
   subtitle: string
@@ -70,7 +80,7 @@ export function formatBannerDate(value: Timestamp) {
   return displayTime.format(value.toDate())
 }
 
-export function bannerContent(banner?: Partial<BannerDocument>): BannerContent {
+export function bannerContent(banner?: Partial<PublicBanner>): BannerContent {
   return {
     title: banner?.title ?? '', subtitle: banner?.subtitle ?? '', image: banner?.image ?? null,
     destination: banner?.destination ?? '', buttonLabel: banner?.buttonLabel ?? defaultButtonLabel,
@@ -89,20 +99,20 @@ export function bannerFields(banner?: Banner): BannerFields {
   return { ...bannerContent(banner), startsAt: bannerDateInput(banner?.startsAt), endsAt: bannerDateInput(banner?.endsAt) }
 }
 
-export function bannerState(banner: BannerDocument, now: number): BannerState {
+export function bannerState(banner: PublicBanner, now: number): BannerState {
   if (banner.status === 'ARCHIVED') return 'archived'
   if (banner.status !== 'PUBLISHED' || !banner.active) return 'draft'
-  if (banner.endsAt && banner.endsAt.toMillis() <= now) return 'expired'
-  if (banner.startsAt && banner.startsAt.toMillis() > now) return 'scheduled'
+  if (banner.endsAt && millis(banner.endsAt) <= now) return 'expired'
+  if (banner.startsAt && millis(banner.startsAt) > now) return 'scheduled'
   return 'published'
 }
 
-export function sortBanners(banners: Banner[]) {
+export function sortBanners<T extends PublicBanner>(banners: T[]) {
   return [...banners].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)
-    || a.createdAt.toMillis() - b.createdAt.toMillis() || a.id.localeCompare(b.id))
+    || millis(a.createdAt) - millis(b.createdAt) || a.id.localeCompare(b.id))
 }
 
-export function visibleBanners(banners: Banner[], now: number) {
+export function visibleBanners(banners: PublicBanner[], now: number) {
   return sortBanners(banners.filter((banner) => bannerState(banner, now) === 'published'))
 }
 

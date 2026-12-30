@@ -1,3 +1,4 @@
+import { updatePublicRevision } from '@/lib/firebase/public-revision'
 import {
   collection, doc, getDocFromServer, getDocsFromServer, limit, query, runTransaction, serverTimestamp, where,
 } from 'firebase/firestore'
@@ -72,6 +73,7 @@ export async function saveService(
       ? doc(database, slugCollection, previous.slug) : null
     const oldOwner = oldReservation ? await transaction.get(oldReservation) : null
 
+    if (status === 'PUBLISHED' || previous?.status === 'PUBLISHED') updatePublicRevision(transaction, database)
     if (!owner.exists()) transaction.set(reservation, { serviceId: service.id })
     if (oldReservation && oldOwner?.data()?.serviceId === service.id) transaction.delete(oldReservation)
     const changes = { ...data, status, active: status === 'PUBLISHED', updatedAt: serverTimestamp() }

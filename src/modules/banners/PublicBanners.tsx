@@ -1,32 +1,34 @@
+import { useInitialContent } from '@/app/public-content'
 import { useEffect, useState } from 'react'
 import { Button } from '@/shared/ui/button'
 import { BannerShowcase } from './BannerShowcase'
 import { BannerSkeleton } from './BannerVisual'
-import type { Banner, BannerContent } from './banner-model'
-import { listPublishedBanners } from './banner-store'
+import type { PublicBanner, BannerContent } from './banner-model'
 
 export function PublicBanners({ fallback, allowDestination }: {
   fallback?: BannerContent; allowDestination?: (destination: string) => boolean
 }) {
-  const [banners, setBanners] = useState<Banner[] | null>(null)
+  const initial = useInitialContent()?.banners
+  const [banners, setBanners] = useState<PublicBanner[] | null>(initial ?? null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (import.meta.env.SSR) return
     let mounted = true
     let request = 0
     function load() {
       const current = ++request
-      void listPublishedBanners().then((data) => {
+      void import('./banner-store').then(({ listPublishedBanners }) => listPublishedBanners()).then((data) => {
         if (mounted && current === request) { setBanners(data); setFailed(false) }
       }, () => {
         if (mounted && current === request) { setBanners([]); setFailed(true) }
       })
     }
     function refresh() { if (document.visibilityState === 'visible') load() }
-    load()
+    if (!initial || attempt) load()
     document.addEventListener('visibilitychange', refresh)
     return () => { mounted = false; document.removeEventListener('visibilitychange', refresh) }
-  }, [attempt])
+  }, [attempt, initial])
   if (!banners) return <BannerSkeleton />
   return <>
     <BannerShowcase banners={banners} enabled fallback={fallback} allowDestination={allowDestination} />

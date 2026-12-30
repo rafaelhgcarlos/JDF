@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { publicLazy } from '@/app/public-lazy'
+import { Suspense, useEffect, useRef } from 'react'
 import { useOutletContext } from 'react-router'
 import { NotFoundPage } from '@/app/NotFoundPage'
 import { Button } from '@/shared/ui/button'
@@ -7,7 +8,7 @@ import { PublicContactContent } from './PublicContactContent'
 import type { PublicLayoutContext, PublicRoute } from './public-navigation'
 import './public-company.css'
 
-const PublicAboutContent = lazy(() => import('./PublicAboutContent').then(({ PublicAboutContent }) => ({ default: PublicAboutContent })))
+const PublicAboutContent = publicLazy(async () => (await import('./PublicAboutContent')).PublicAboutContent)
 
 export function PublicSectionPage({ route }: { route: PublicRoute }) {
   const { state, links, contact, services, retry } = useOutletContext<PublicLayoutContext>()

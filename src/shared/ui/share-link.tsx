@@ -10,7 +10,7 @@ export function ShareLink({ name, url, subject, compact = false }: {
 }) {
   const [state, setState] = useState<ShareState>('idle')
   const manualLink = useRef<HTMLInputElement>(null)
-  const supportsShare = typeof navigator.share === 'function'
+  const supportsShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
   const busy = state === 'sharing' || state === 'copying'
   const context = subject === 'trabalho' ? ': ' + name : ''
   const shareLabel = (supportsShare ? 'Compartilhar ' + subject : 'Copiar link do ' + subject) + context

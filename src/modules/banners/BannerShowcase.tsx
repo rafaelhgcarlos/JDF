@@ -6,7 +6,7 @@ import { useReducedMotion } from 'motion/react'
 import { IconButton } from '@/shared/ui/button'
 import { BannerVisual } from './BannerVisual'
 import { bannerContent, institutionalBanner, visibleBanners } from './banner-model'
-import type { Banner, BannerContent } from './banner-model'
+import type { PublicBanner, BannerContent } from './banner-model'
 import { useBannerClock } from './use-banner-clock'
 import './banner-showcase.css'
 
@@ -21,7 +21,7 @@ function BannerCarousel({ slides }: { slides: ShowcaseSlide[] }) {
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const [inViewport, setInViewport] = useState(true)
-  const [documentVisible, setDocumentVisible] = useState(() => document.visibilityState === 'visible')
+  const [documentVisible, setDocumentVisible] = useState(() => typeof document === "undefined" || document.visibilityState === 'visible')
   const region = useRef<HTMLDivElement>(null)
   const indicators = useRef<HTMLDivElement>(null)
   const subscribe = useCallback((notify: () => void) => {
@@ -103,7 +103,7 @@ function BannerCarousel({ slides }: { slides: ShowcaseSlide[] }) {
 }
 
 export function BannerShowcase({ banners, enabled, fallback = institutionalBanner, allowDestination }: {
-  banners: Banner[]; enabled: boolean; fallback?: BannerContent; allowDestination?: (destination: string) => boolean
+  banners: PublicBanner[]; enabled: boolean; fallback?: BannerContent; allowDestination?: (destination: string) => boolean
 }) {
   const now = useBannerClock(banners)
   if (!enabled) return null

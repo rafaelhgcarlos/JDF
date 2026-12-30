@@ -1,3 +1,4 @@
+import { browserOrigin } from '@/app/public-content'
 import { useState } from 'react'
 import { ArrowUpRight, Camera, Phone } from 'lucide-react'
 import { Link } from 'react-router'
@@ -44,7 +45,7 @@ function TextBlock({ title, value }: { title: string; value: string }) {
 function ContactClosing({ slide }: { slide: InstitutionalSlide }) {
   const { contact } = slide
   if (!contact) return null
-  const qr = contact.whatsapp?.href ?? (slide.contactHref ? new URL(slide.contactHref, window.location.origin).href : undefined)
+  const qr = contact.whatsapp?.href ?? (slide.contactHref ? new URL(slide.contactHref, browserOrigin).href : undefined)
   return <div className="institutional-closing-grid">
     <div className="institutional-contact-actions">
       {contact.whatsapp && <a href={contact.whatsapp.href} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: 'lg' })}><WhatsAppIcon /> WhatsApp · {contact.whatsapp.label}</a>}

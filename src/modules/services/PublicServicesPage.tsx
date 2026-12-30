@@ -1,4 +1,6 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { publicLazy } from '@/app/public-lazy'
+import { browserOrigin } from '@/app/public-content'
+import { Suspense, useEffect, useRef } from 'react'
 import { ArrowRight, ChevronRight } from 'lucide-react'
 import { Link, useOutletContext, useParams } from 'react-router'
 import { Button } from '@/shared/ui/button'
@@ -15,8 +17,8 @@ import { serviceMenuEntry } from './public-service-model'
 import type { PublicService } from './public-service-model'
 import './public-services.css'
 
-const Description = lazy(() => import('./PublicServiceDescription').then(({ PublicServiceDescription }) => ({ default: PublicServiceDescription })))
-const FeaturedServicesCarousel = lazy(() => import('./FeaturedServicesCarousel').then(({ FeaturedServicesCarousel }) => ({ default: FeaturedServicesCarousel })))
+const Description = publicLazy(async () => (await import('./PublicServiceDescription')).PublicServiceDescription)
+const FeaturedServicesCarousel = publicLazy(async () => (await import('./FeaturedServicesCarousel')).FeaturedServicesCarousel)
 
 function Breadcrumb({ current, list = false }: { current: string; list?: boolean }) {
   return <nav aria-label="Caminho de navegação" className="mb-4 sm:mb-6">
@@ -76,7 +78,7 @@ function ServiceDetail({ service, contact, related }: { service: PublicService; 
             className={cn(buttonVariants({ size: 'lg' }), 'service-quote-action min-h-14 w-fit gap-3')}>
             <WhatsAppIcon className="size-5!" /> Solicitar orçamento <ArrowRight aria-hidden="true" className="hidden sm:block" />
           </a>}
-          <ServiceShare name={service.name} url={new URL(serviceMenuEntry(service).href, window.location.origin).href} />
+          <ServiceShare name={service.name} url={new URL(serviceMenuEntry(service).href, browserOrigin).href} />
         </div>
         {service.description && <section aria-labelledby="service-description-title" className="service-description mt-8 border-t border-border pt-6 sm:mt-9 sm:pt-7">
           <h2 id="service-description-title" className="mb-4 text-h3">Sobre o serviço</h2>

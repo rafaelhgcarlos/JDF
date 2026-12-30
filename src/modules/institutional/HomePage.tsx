@@ -1,4 +1,8 @@
-import { lazy, Suspense, useEffect, useRef } from 'react'
+import { PublicBanners } from '@/modules/banners/PublicBanners'
+import { HomeServices } from './HomeServices'
+import { HomePortfolio } from './HomePortfolio'
+import { browserOrigin } from '@/app/public-content'
+import { useEffect, useRef } from 'react'
 import { useNavigationType, useOutletContext } from 'react-router'
 import { ArrowUpRight } from 'lucide-react'
 import lightning from '@/assets/brand/jdf-lightning-isolated.webp'
@@ -15,10 +19,6 @@ import { publicRouteActive } from './public-navigation'
 import type { PublicLayoutContext } from './public-navigation'
 import '@/modules/banners/banner-showcase.css'
 import './home.css'
-
-const PublicBanners = lazy(() => import('@/modules/banners/PublicBanners').then(({ PublicBanners }) => ({ default: PublicBanners })))
-const HomeServices = lazy(() => import('./HomeServices').then(({ HomeServices }) => ({ default: HomeServices })))
-const HomePortfolio = lazy(() => import('./HomePortfolio').then(({ HomePortfolio }) => ({ default: HomePortfolio })))
 
 function SectionSkeleton({ label }: { label: string }) {
   return <PublicContainer className="home-section" role="status" aria-label={label}>
@@ -65,8 +65,8 @@ export function HomePage() {
   function allowDestination(destination: string) {
     const safe = safeBannerDestination(destination)
     if (!safe) return false
-    const url = new URL(safe, window.location.origin)
-    if (url.origin !== window.location.origin) return true
+    const url = new URL(safe, browserOrigin)
+    if (url.origin !== browserOrigin) return true
     return links.some((route) => publicRouteActive(route, url.pathname))
   }
 
@@ -75,7 +75,7 @@ export function HomePage() {
       <h1 ref={heading} tabIndex={-1} className="sr-only">{name}</h1>
       <div className="home-hero">
         {state.kind === 'loading' ? <BannerSkeleton /> : showBanners ?
-          <Suspense fallback={<BannerSkeleton />}><PublicBanners fallback={fallback} allowDestination={allowDestination} /></Suspense>
+          <PublicBanners fallback={fallback} allowDestination={allowDestination} />
           : <section aria-label="Apresentação da JDF" className="banner-showcase on-brand">
             <div className="banner-showcase-frame"><BannerVisual banner={fallback} priority /></div>
           </section>}
@@ -87,12 +87,8 @@ export function HomePage() {
         <p role="status">Serviços temporariamente indisponíveis.</p>
         <Button variant="outline" size="sm" onClick={retryMenus}>Atualizar serviços</Button>
       </PublicContainer>}
-      {availableServices.length > 0 && <Suspense fallback={<SectionSkeleton label="Carregando serviços" />}>
-        <HomeServices services={availableServices} />
-      </Suspense>}
-      {showPortfolio && <Suspense fallback={<SectionSkeleton label="Carregando trabalhos recentes" />}>
-        <HomePortfolio services={availableServices} />
-      </Suspense>}
+      {availableServices.length > 0 && <HomeServices services={availableServices} />}
+      {showPortfolio && <HomePortfolio services={availableServices} />}
       {contact.whatsapp && <HomeQuote quote={contact.whatsapp} />}
     </div>
   )

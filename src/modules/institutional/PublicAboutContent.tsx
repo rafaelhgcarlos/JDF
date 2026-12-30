@@ -1,8 +1,9 @@
+import { useInitialContent } from '@/app/public-content'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, Images, MessageCircle, Printer, Wrench } from 'lucide-react'
 import { Link } from 'react-router'
 import { visibleBanners } from '@/modules/banners/banner-model'
-import type { Banner } from '@/modules/banners/banner-model'
+import type { PublicBanner } from '@/modules/banners/banner-model'
 import { useBannerClock } from '@/modules/banners/use-banner-clock'
 import { validPublicImage } from '@/shared/images/public-image'
 import type { PublicPortfolioWork } from '@/modules/portfolio/public-portfolio-store'
@@ -24,12 +25,14 @@ const calls = [
 ] as const
 
 export function useInstitutionalAssets(settings: SettingsValues | null, content: InstitutionalContent | null) {
-  const [banners, setBanners] = useState<Banner[]>([])
-  const [projects, setProjects] = useState<PublicPortfolioWork[]>([])
+  const initial = useInitialContent()
+  const [banners, setBanners] = useState<PublicBanner[]>(initial?.banners ?? [])
+  const [projects, setProjects] = useState<PublicPortfolioWork[]>(initial?.portfolio?.entries ?? [])
   const now = useBannerClock(banners)
   const showBanners = content?.sections.cover.visible === true && !content.sections.cover.image && settings?.sections?.banners !== false
   const showProjects = content?.sections.projects.visible === true && settings?.sections?.portfolio !== false
   useEffect(() => {
+    if (import.meta.env.SSR) return
     let active = true
     let request = 0
     async function load() {
@@ -46,10 +49,10 @@ export function useInstitutionalAssets(settings: SettingsValues | null, content:
       ])
     }
     function refresh() { if (document.visibilityState === 'visible') void load() }
-    void load()
+    if (!initial) void load()
     document.addEventListener('visibilitychange', refresh)
     return () => { active = false; document.removeEventListener('visibilitychange', refresh) }
-  }, [showBanners, showProjects])
+  }, [showBanners, showProjects, initial])
   const coverImage = showBanners ? visibleBanners(banners, now).find((banner) => banner.background === 'institutional' && validPublicImage(banner.image))?.image : undefined
   return { coverImage, projects: showProjects ? projects : [] }
 }
@@ -93,10 +96,12 @@ export function InstitutionalPublication({ content, resources, preview = false }
 }
 
 export function PublicAboutContent({ settings, links, contact, services }: { settings: SettingsValues | null; links: PublicRoute[]; contact: PublicContact; services: PublicServicesState }) {
-  const [content, setContent] = useState<InstitutionalContent | null>(null)
+  const initial = useInitialContent()?.institutional
+  const [content, setContent] = useState<InstitutionalContent | null>(initial ?? null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (import.meta.env.SSR) return
     let active = true
     let request = 0
     async function load() {
@@ -108,10 +113,10 @@ export function PublicAboutContent({ settings, links, contact, services }: { set
       } catch { if (active && current === request) { setFailed(true); setContent((previous) => previous ?? emptyInstitutional()) } }
     }
     function refresh() { if (document.visibilityState === 'visible') void load() }
-    void load()
+    if (!initial || attempt) void load()
     document.addEventListener('visibilitychange', refresh)
     return () => { active = false; document.removeEventListener('visibilitychange', refresh) }
-  }, [attempt])
+  }, [attempt, initial])
   const assets = useInstitutionalAssets(settings, content)
   if (!content) return <LoadingState title="Carregando apresentação institucional…" className="mt-6" />
   return <>

@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { NavigationSeo } from '@/app/seo'
+import { browserOrigin, InitialContent } from '@/app/public-content'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useMatch, useNavigationType } from 'react-router'
 import { PublicContainer } from './PublicContainer'
 import { PublicHeader } from './PublicHeader'
@@ -11,18 +13,21 @@ import type { MenuEntry, MenuState, PublicLayoutContext, PublicMenus, PublicSett
 import './public-layout.css'
 
 export function PublicLayout() {
-  const [state, setState] = useState<PublicSettingsState>({ kind: 'loading' })
-  const [products, setProducts] = useState<MenuState>({ kind: 'idle' })
-  const [services, setServices] = useState<PublicServicesState>({ kind: 'idle' })
-  const [quoteEntry, setQuoteEntry] = useState<MenuEntry | null>(null)
+  const { pathname, hash, key, search } = useLocation()
+  const [initialKey] = useState(key)
+  const initial = useContext(InitialContent)
+  const [state, setState] = useState<PublicSettingsState>(initial ? { kind: 'ready', settings: initial.settings } : { kind: 'loading' })
+  const [products, setProducts] = useState<MenuState>(initial ? { kind: 'ready', entries: initial.products } : { kind: 'idle' })
+  const [services, setServices] = useState<PublicServicesState>(initial ? { kind: 'ready', entries: initial.services } : { kind: 'idle' })
+  const [quoteEntry, setQuoteEntry] = useState<MenuEntry | null>(initial?.products.find((item) => item.href === pathname) ?? null)
   const [attempt, setAttempt] = useState(0)
-  const { pathname, hash } = useLocation()
   const serviceMatch = useMatch('/servicos/:slug')
   const contactMatch = useMatch('/contato')
   const navigationType = useNavigationType()
   const previousPath = useRef(pathname)
 
   useEffect(() => {
+    if (import.meta.env.SSR) return
     let active = true
     let request = 0
     async function load() {
@@ -64,10 +69,10 @@ export function PublicLayout() {
     function refresh() {
       if (document.visibilityState === 'visible') void load()
     }
-    void load()
+    if (!initial || attempt) void load()
     document.addEventListener('visibilitychange', refresh)
     return () => { active = false; document.removeEventListener('visibilitychange', refresh) }
-  }, [attempt])
+  }, [attempt, initial])
 
   useEffect(() => {
     if (pathname !== previousPath.current && navigationType !== 'POP' && !hash) document.documentElement.scrollTop = 0
@@ -79,21 +84,28 @@ export function PublicLayout() {
     ? { kind: 'ready', entries: services.entries.map(serviceMenuEntry) } : services }
   const currentService = services.kind === 'ready' ? services.entries.find((service) => service.slug === serviceMatch?.params.slug) : undefined
   const entry = currentService ? serviceMenuEntry(currentService) : quoteEntry
-  const subject = publicQuoteSubject(currentService && entry ? entry.href : pathname, window.location.origin, links, entry)
+  const subject = publicQuoteSubject(currentService && entry ? entry.href : pathname, browserOrigin, links, entry)
   const context: PublicLayoutContext = {
     state, links, contact: publicContact(state, subject), menus, services, setQuoteEntry,
     retry: () => { setState({ kind: 'loading' }); setAttempt((value) => value + 1) },
     retryMenus: () => setAttempt((value) => value + 1),
   }
+  const sharedWork = pathname === '/portfolio' && new URLSearchParams(search).has('trabalho')
   const floatingQuote = contactMatch ? undefined : context.contact.whatsapp
 
   return <div className="public-layout flex min-h-dvh flex-col bg-background text-foreground theme-colors" data-has-whatsapp={Boolean(floatingQuote)}>
+    {!import.meta.env.SSR && import.meta.env.PROD && !sharedWork && state.kind === 'ready' && <NavigationSeo content={{
+      settings: state.settings, services: services.kind === 'ready' ? services.entries : [],
+      products: products.kind === 'ready' ? products.entries : [],
+    }} />}
     <a href="#public-content" className="sr-only focus:not-sr-only focus:fixed focus:start-4 focus:top-4 focus:z-70 focus:rounded-control focus:bg-brand-deep focus:p-3 focus:text-on-brand">Ir para o conteúdo</a>
     <PublicHeader links={context.links} contact={context.contact} menus={menus} retryMenus={context.retryMenus} />
     {state.kind === 'loading' && <p className="sr-only" role="status">Carregando opções de navegação…</p>}
-    <main id="public-content" tabIndex={-1} className={'public-content flex flex-1 items-start ' + (pathname === '/' ? '' : pathname === '/portfolio' || pathname === '/servicos' || pathname.startsWith('/servicos/') ? 'pt-3 pb-12 sm:pt-6 sm:pb-16' : 'py-12')}>
-      {pathname === '/' ? <Outlet context={context} /> : <PublicContainer><Outlet context={context} /></PublicContainer>}
-    </main>
+    <InitialContent.Provider value={initialKey === key ? initial : undefined}>
+      <main id="public-content" tabIndex={-1} className={'public-content flex flex-1 items-start ' + (pathname === '/' ? '' : pathname === '/portfolio' || pathname === '/servicos' || pathname.startsWith('/servicos/') ? 'pt-3 pb-12 sm:pt-6 sm:pb-16' : 'py-12')}>
+        {pathname === '/' ? <Outlet context={context} /> : <PublicContainer><Outlet context={context} /></PublicContainer>}
+      </main>
+    </InitialContent.Provider>
     <PublicFooter {...context} />
     {floatingQuote && <FloatingWhatsApp quote={floatingQuote} />}
   </div>

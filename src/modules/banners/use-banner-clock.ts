@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
-import type { Banner } from './banner-model'
+import { millis } from './banner-model'
+import type { PublicBanner } from './banner-model'
 
-export function useBannerClock(banners: Banner[]) {
+export function useBannerClock(banners: PublicBanner[]) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
-    const boundaries = banners.flatMap(({ startsAt, endsAt }) => [startsAt?.toMillis(), endsAt?.toMillis()])
+    const boundaries = banners.flatMap(({ startsAt, endsAt }) => [startsAt && millis(startsAt), endsAt && millis(endsAt)])
       .filter((time): time is number => time !== undefined && time > now)
     const update = () => setNow(Date.now())
     const delay = Math.max(1, Math.min(60_000, ...boundaries.map((time) => time - Date.now())))

@@ -1,3 +1,4 @@
+import { useInitialContent } from '@/app/public-content'
 import { useEffect, useState } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { Link } from 'react-router'
@@ -5,7 +6,6 @@ import { BeforeAfter } from '@/shared/ui/before-after'
 import { ResponsivePhoto } from '@/shared/ui/responsive-photo'
 import { Button } from '@/shared/ui/button'
 import { Skeleton } from '@/shared/ui/skeleton'
-import { listRecentPortfolio } from '@/modules/portfolio/public-portfolio-store'
 import type { PublicPortfolioWork } from '@/modules/portfolio/public-portfolio-store'
 import type { PublicService } from '@/modules/services/public-service-model'
 import { PublicContainer } from './PublicContainer'
@@ -33,24 +33,26 @@ function RecentWork({ work, service, lead }: { work: PublicPortfolioWork; servic
 }
 
 export function HomePortfolio({ services }: { services: PublicService[] }) {
-  const [state, setState] = useState<{ kind: 'loading' | 'error' } | { kind: 'ready'; entries: PublicPortfolioWork[] }>({ kind: 'loading' })
+  const initial = useInitialContent()?.portfolio
+  const [state, setState] = useState<{ kind: 'loading' | 'error' } | { kind: 'ready'; entries: PublicPortfolioWork[] }>(initial ? { kind: 'ready', entries: initial.entries.filter((work) => work.photos.length > 0) } : { kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (import.meta.env.SSR) return
     let mounted = true
     let request = 0
     function load() {
       const current = ++request
-      void listRecentPortfolio().then((entries) => {
+      void import('@/modules/portfolio/public-portfolio-store').then(({ listRecentPortfolio }) => listRecentPortfolio()).then((entries) => {
         if (mounted && current === request) setState({ kind: 'ready', entries: entries.filter((work) => work.photos.length > 0) })
       }, () => {
         if (mounted && current === request) setState({ kind: 'error' })
       })
     }
     function refresh() { if (document.visibilityState === 'visible') load() }
-    load()
+    if (!initial || attempt) load()
     document.addEventListener('visibilitychange', refresh)
     return () => { mounted = false; document.removeEventListener('visibilitychange', refresh) }
-  }, [attempt])
+  }, [attempt, initial])
   if (state.kind === 'loading') return <PublicContainer className="home-section" role="status" aria-label="Carregando trabalhos recentes">
     <Skeleton className="mb-6 h-9 w-52" /><Skeleton className="aspect-[16/9] w-full sm:aspect-[5/2]" />
   </PublicContainer>

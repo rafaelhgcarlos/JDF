@@ -1,3 +1,4 @@
+import { updatePublicRevision } from '@/lib/firebase/public-revision'
 import { collection, deleteField, doc, getDocFromServer, getDocsFromServer, runTransaction, serverTimestamp } from 'firebase/firestore'
 import type { Firestore, QueryDocumentSnapshot } from 'firebase/firestore'
 import { FIRESTORE_COLLECTIONS, getFirebaseFirestore } from '@/lib/firebase'
@@ -54,6 +55,7 @@ export async function savePortfolioWork(
       const related = await transaction.get(doc(database, FIRESTORE_COLLECTIONS.SERVICES, fields.serviceId))
       if (!related.exists()) throw new PortfolioSaveError('O serviço selecionado não está disponível. Escolha outro serviço.')
     }
+    if (status === 'PUBLISHED' || previous?.status === 'PUBLISHED') updatePublicRevision(transaction, database)
     if (!previous) {
       transaction.set(ref, { ...values, createdAt: serverTimestamp() })
       return
@@ -73,6 +75,7 @@ export function archivePortfolioWork(work: PortfolioWork, database: Firestore = 
   return runTransaction(database, async (transaction) => {
     const current = await transaction.get(ref)
     if (!current.exists() || !work.updatedAt.isEqual(current.data().updatedAt)) throw conflict()
+    updatePublicRevision(transaction, database)
     transaction.update(ref, { status: 'ARCHIVED', active: false, updatedAt: serverTimestamp() })
   })
 }

@@ -1,3 +1,4 @@
+import { useInitialContent } from '@/app/public-content'
 import { useEffect, useRef, useState } from 'react'
 import { useOutletContext, useParams } from 'react-router'
 import { NotFoundPage } from '@/app/NotFoundPage'
@@ -8,10 +9,15 @@ type EntryState = { kind: 'loading' | 'error' } | { kind: 'ready'; entry: MenuEn
 
 function MenuEntryContent({ kind, slug }: { kind: MenuKind; slug: string }) {
   const { setQuoteEntry } = useOutletContext<PublicLayoutContext>()
-  const [state, setState] = useState<EntryState>({ kind: 'loading' })
+  const initial = useInitialContent()
+  const [state, setState] = useState<EntryState>(initial
+    ? { kind: 'ready', entry: initial.products.find((item) => item.slug === slug) ?? null }
+    : { kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
+    if (import.meta.env.SSR) return
+    if (initial && !attempt) return
     let active = true
     void import('./public-menu-store').then(({ findMenuEntry }) => findMenuEntry(kind, slug)).then(
       (entry) => {
@@ -23,7 +29,7 @@ function MenuEntryContent({ kind, slug }: { kind: MenuKind; slug: string }) {
       () => { if (active) setState({ kind: 'error' }) },
     )
     return () => { active = false; setQuoteEntry(null) }
-  }, [kind, slug, attempt, setQuoteEntry])
+  }, [kind, slug, attempt, setQuoteEntry, initial])
   useEffect(() => { if (state.kind === 'ready') heading.current?.focus({ preventScroll: true }) }, [state])
   if (state.kind === 'ready' && !state.entry) return <NotFoundPage neutral />
   return <section className="max-w-3xl">

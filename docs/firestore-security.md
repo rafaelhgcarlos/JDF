@@ -128,3 +128,7 @@ npm exec -- firebase deploy --only firestore:rules,firestore:indexes --project I
 
 - O SDK de servidor e o Console acessam o Firestore por IAM e podem ignorar as Security Rules. Aplique os mesmos contratos em importações e gravações administrativas confiáveis. Um documento fora do contrato inserido por IAM com marcadores públicos válidos pode aparecer em consultas públicas. Revise esses dados antes de ligar o catálogo ou publicar seções. [Acesso por regra e por IAM](https://firebase.google.com/docs/firestore/security/rules-fields)
 - As datas de banners e promoções têm validação estrutural. A US-011 aplica a janela dos banners na apresentação pública, e o Firestore protege os rascunhos e arquivados. Publique apenas os registros cujo conteúdo pode ser lido diretamente. A ativação por horário das promoções e o histórico protegido pertencem às histórias correspondentes.
+
+## Revisão da vitrine
+
+O documento `settings/revision` aceita leitura pública individual e gravação por administrador ativo. O único campo aceito é `updatedAt`, igual ao horário da gravação no servidor. O painel grava a revisão na mesma transação da mudança pública. Veja o [fluxo de atualização](seo.md#atualização-automática).

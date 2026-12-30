@@ -72,3 +72,14 @@ export function institutionalSlides(content: InstitutionalContent, resources: In
     return meaningful ? [slide] : []
   })
 }
+
+export type InstitutionalRecord = { content: InstitutionalContent; revision: string }
+
+export function readPublication(documents: Record<string, unknown>[]): InstitutionalRecord | null {
+  if (!documents.length) return null
+  const { revision, order } = documents[0]!
+  if (documents.length !== 3 || typeof revision !== 'string' || !revision ||
+    documents.some((data) => data.revision !== revision || JSON.stringify(data.order) !== JSON.stringify(order))) throw new Error('Revisão institucional inválida.')
+  const sections = Object.assign({}, ...documents.map((data) => data.sections)) as unknown
+  return { content: institutionalSchema.parse({ order, sections }), revision }
+}

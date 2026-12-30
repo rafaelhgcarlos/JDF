@@ -1,3 +1,5 @@
+import { NavigationSeo } from '@/app/seo'
+import { browserOrigin, useInitialContent } from '@/app/public-content'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowDown, ArrowLeft, Check, ChevronRight, Expand } from 'lucide-react'
 import { Link, useOutletContext, useSearchParams } from 'react-router'
@@ -16,7 +18,7 @@ import { ResponsivePhoto } from '@/shared/ui/responsive-photo'
 import { ShareLink } from '@/shared/ui/share-link'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { cn } from '@/shared/lib/utils'
-import { getPublishedPortfolioWork, listPublishedPortfolio, PORTFOLIO_PAGE_SIZE } from './public-portfolio-store'
+import { PORTFOLIO_PAGE_SIZE } from './public-portfolio-model'
 import type { PublicPortfolioPageResult, PublicPortfolioWork } from './public-portfolio-store'
 import '@/modules/services/public-services.css'
 import './public-portfolio.css'
@@ -52,7 +54,7 @@ function PortfolioSkeleton({ count = PORTFOLIO_PAGE_SIZE, append = false }: { co
 }
 
 function workUrl(id: string) {
-  const url = new URL('/portfolio', window.location.origin)
+  const url = new URL('/portfolio', browserOrigin)
   url.searchParams.set('trabalho', id)
   return url.href
 }
@@ -76,7 +78,7 @@ function WorkTile({ work, service, lead, priority, number, onOpen }: {
   const label = 'Ampliar fotografias de ' + work.title
   const reducedMotion = useReducedMotion()
   return <motion.article className={cn('portfolio-work min-w-0', lead && 'portfolio-work-lead')}
-    layout={reducedMotion ? false : 'position'} initial={reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+    layout={reducedMotion ? false : 'position'} initial={typeof window === 'undefined' || reducedMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
     transition={{ duration: reducedMotion ? 0 : 0.24, ease: 'easeOut' }}>
     <div className="portfolio-stage">
       {comparison ? <>
@@ -164,27 +166,32 @@ function PortfolioGallery({ entries, services, number, hasMore = false, loadingM
 
 function PublishedPortfolio({ services, contact, retryMenus }: Pick<PublicLayoutContext, 'services' | 'contact' | 'retryMenus'>) {
   const [filter, setFilter] = useState('')
-  const [state, setState] = useState<PortfolioState>({ kind: 'loading' })
+  const initial = useInitialContent()?.portfolio
+  const [state, setState] = useState<PortfolioState>(initial
+    ? { kind: 'ready', page: initial, loadingMore: false, moreError: false }
+    : { kind: 'loading' })
   const [attempt, setAttempt] = useState(0)
   const request = useRef(0)
   const loadingMore = useRef(false)
 
   useEffect(() => {
+    if (import.meta.env.SSR) return
     const current = ++request.current
     async function load() {
       try {
+        const { listPublishedPortfolio } = await import('./public-portfolio-store')
         const page = await listPublishedPortfolio({ serviceId: filter || undefined })
         if (current === request.current) setState({ kind: 'ready', page, loadingMore: false, moreError: false })
       } catch {
         if (current === request.current) setState({ kind: 'error' })
       }
     }
-    void load()
+    if (!initial || attempt || filter) void load()
     return () => {
       if (request.current === current) request.current = current + 1
       loadingMore.current = false
     }
-  }, [filter, attempt])
+  }, [filter, attempt, initial])
 
   function selectService(id: string) {
     if (id === filter) return
@@ -195,11 +202,13 @@ function PublishedPortfolio({ services, contact, retryMenus }: Pick<PublicLayout
   }
 
   async function loadMore(focusNew = false) {
+    if (import.meta.env.SSR) return
     if (state.kind !== 'ready' || !state.page.hasMore || !state.page.cursor || loadingMore.current) return
     const current = request.current
     loadingMore.current = true
     setState({ ...state, loadingMore: true, moreError: false })
     try {
+      const { listPublishedPortfolio } = await import('./public-portfolio-store')
       const next = await listPublishedPortfolio({ serviceId: filter || undefined, cursor: state.page.cursor })
       if (current !== request.current) return
       const ids = new Set(state.page.entries.map(({ id }) => id))
@@ -243,16 +252,22 @@ function PublishedPortfolio({ services, contact, retryMenus }: Pick<PublicLayout
 }
 
 function SharedPortfolioWork({ id, services, contact }: { id: string } & Pick<PublicLayoutContext, 'services' | 'contact'>) {
-  const [state, setState] = useState<WorkState>({ kind: 'loading' })
+  const initial = useInitialContent()?.work
+  const { state: settings } = useOutletContext<PublicLayoutContext>()
+  const [state, setState] = useState<WorkState>(initial === undefined ? { kind: 'loading' } : { kind: 'ready', work: initial })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
+    if (import.meta.env.SSR) return
     let active = true
-    void getPublishedPortfolioWork(id).then((work) => {
+    if (initial !== undefined && !attempt) return
+    void import('./public-portfolio-store').then(({ getPublishedPortfolioWork }) => getPublishedPortfolioWork(id)).then((work) => {
       if (active) setState({ kind: 'ready', work })
     }).catch(() => { if (active) setState({ kind: 'error' }) })
     return () => { active = false }
-  }, [id, attempt])
+  }, [id, attempt, initial])
   return <>
+    {!import.meta.env.SSR && import.meta.env.PROD && settings.kind === 'ready' && state.kind === 'ready' &&
+      <NavigationSeo content={{ settings: settings.settings, services: [], products: [], work: state.work }} />}
     <Link to="/portfolio" className="mt-4 inline-flex min-h-11 items-center gap-2 font-semibold text-interactive hover:underline">
       <ArrowLeft aria-hidden="true" className="size-4" /> Ver todos os trabalhos
     </Link>

@@ -1,3 +1,4 @@
+import { browserOrigin } from '@/app/public-content'
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import useEmblaCarousel from 'embla-carousel-react'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
@@ -13,7 +14,7 @@ import type { PublicService } from './public-service-model'
 
 function FeaturedService({ service, number, priority }: { service: PublicService; number?: string; priority: boolean }) {
   const href = serviceMenuEntry(service).href
-  const quote = whatsappQuote(number, { kind: 'service', name: service.name, url: new URL(href, window.location.origin).href })
+  const quote = whatsappQuote(number, { kind: 'service', name: service.name, url: new URL(href, browserOrigin).href })
   return <article className="service-feature grid min-w-0">
     <div className="service-feature-photo overflow-hidden bg-muted">
       <PublicServicePhoto image={service.images[0]} alt={service.images[0]?.alt ?? ''}

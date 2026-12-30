@@ -1,3 +1,4 @@
+import { updatePublicRevision } from '@/lib/firebase/public-revision'
 import {
   collection, deleteField, doc, getDocFromServer, getDocsFromServer, limit, query, runTransaction,
   serverTimestamp, startAfter, Timestamp, where,
@@ -66,11 +67,13 @@ export async function saveBanner(
   }
   await runTransaction(db, async (transaction) => {
     if (!previous) {
+      if (status === 'PUBLISHED') updatePublicRevision(transaction, db)
       transaction.set(ref, { ...values, order, createdAt: serverTimestamp() })
       return
     }
     const current = await transaction.get(ref)
     if (!current.exists() || !previous.updatedAt.isEqual(current.data().updatedAt)) throw conflict()
+    if (status === 'PUBLISHED' || previous?.status === 'PUBLISHED') updatePublicRevision(transaction, db)
     transaction.update(ref, {
       ...values, image: values.image ?? deleteField(), destination: values.destination ?? deleteField(),
       startsAt: values.startsAt ?? deleteField(), endsAt: values.endsAt ?? deleteField(),
@@ -93,6 +96,7 @@ export async function archiveBanner(banner: Banner, db: Firestore = getFirebaseF
   await runTransaction(db, async (transaction) => {
     const current = await transaction.get(ref)
     if (!current.exists() || !banner.updatedAt.isEqual(current.data().updatedAt)) throw conflict()
+    updatePublicRevision(transaction, db)
     transaction.update(ref, { status: 'ARCHIVED', active: false, updatedAt: serverTimestamp() })
   })
 }
@@ -106,6 +110,7 @@ export async function reorderBanners(ordered: Banner[], db: Firestore = getFireb
     snapshots.forEach((current, index) => {
       if (!current.exists() || !ordered[index]!.updatedAt.isEqual(current.data().updatedAt)) throw conflict()
     })
+    if (changes.some(({ banner }) => banner.status === 'PUBLISHED')) updatePublicRevision(transaction, db)
     changes.forEach(({ order }) => transaction.update(refs[order]!, { order, updatedAt: serverTimestamp() }))
   })
 }

@@ -279,6 +279,12 @@ service cloud.firestore {
         && request.resource.data.width <= 2400 && request.resource.data.height <= 2400;
     }
 
+    match /settings/revision {
+      allow get: if true;
+      allow create, update: if isAdmin() && request.resource.data.keys().hasOnly(['updatedAt'])
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /settings/public {
       allow get: if true;
       allow create, update: if isAdmin() && validSettings(request.resource.data);
