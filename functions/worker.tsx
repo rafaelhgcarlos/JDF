@@ -37,7 +37,7 @@ export function sitemap(content: PublicContent) {
 }
 
 function privatePath(path: string) {
-  return /^\/admin(?:\/(?:login|recuperar-senha|acesso-negado|configuracoes|institucional|(?:servicos|portfolio|banners)(?:\/[^/]+)?))?$/i.test(path)
+  return /^\/admin(?:\/(?:login|recuperar-senha|acesso-negado|configuracoes|institucional|categorias|marcas|(?:servicos|portfolio|banners)(?:\/[^/]+)?))?$/i.test(path)
 }
 
 export async function handle(request: Request, env: Env, read: ReturnType<typeof publicReader>, production: boolean) {

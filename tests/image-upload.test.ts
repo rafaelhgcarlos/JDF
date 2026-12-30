@@ -47,6 +47,19 @@ function services({ authorized = true, identityStatus = 200, uploadStatus = 200,
 
 afterEach(() => vi.unstubAllGlobals())
 
+it.each([['categorias', 'category'], ['marcas', 'brand']])('envia imagens de %s somente ao destino autorizado', async (folder, target) => {
+  const endpoint = 'https://jdf.example/api/images?folder=' + folder + '&target=' + target
+  const denied = services({ authorized: false })
+  expect((await submit(undefined, 'teste', endpoint)).status).toBe(403)
+  expect(denied.mock.calls.some(([address]) => address.includes('imagekit.io'))).toBe(false)
+  const active = services()
+  expect((await submit(undefined, 'teste', endpoint.replace(folder, 'portfolio'))).status).toBe(405)
+  expect((await submit(undefined, 'teste', endpoint)).status).toBe(200)
+  const upload = active.mock.calls.find(([address]) => address.includes('upload.imagekit.io'))
+  expect((upload?.[1]?.body as FormData).get('folder')).toBe('/jdf/' + folder)
+  expect(active.mock.calls.some(([address]) => address.includes('/imageDemos/') || address.endsWith(':commit'))).toBe(false)
+})
+
 it('envia fotos de serviços à pasta própria somente para administradores ativos', async () => {
   const endpoint = 'https://jdf.example/api/images?folder=servicos&target=service'
   const revoked = services({ authorized: false })

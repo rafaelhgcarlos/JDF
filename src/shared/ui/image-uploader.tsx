@@ -18,13 +18,16 @@ type ImageUploaderProps = {
   aspect?: number
   compact?: boolean
   saveLabel?: string
+  preserveAspect?: boolean
+  onDraftChange?: (draft: boolean) => void
 }
 
-export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initialFile, aspect = 4 / 3, compact = false, saveLabel }: ImageUploaderProps) {
+export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initialFile, aspect = 4 / 3, compact = false, saveLabel, preserveAspect = false, onDraftChange }: ImageUploaderProps) {
   const id = useId()
   const gallery = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
   const select = useRef<HTMLButtonElement>(null)
+  const altInput = useRef<HTMLInputElement>(null)
   const zoomInput = useRef<HTMLInputElement>(null)
   const area = useRef<Area>(null)
   const [draft, setDraft] = useState<{ url: string; type: string } | null>(null)
@@ -41,9 +44,10 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
 
   useEffect(() => {
     if (!draft) return
-    zoomInput.current?.focus()
+    if (preserveAspect) altInput.current?.focus()
+    else zoomInput.current?.focus()
     return () => URL.revokeObjectURL(draft.url)
-  }, [draft])
+  }, [draft, preserveAspect])
 
   function choose(file?: File) {
     if (!file || busy) return
@@ -59,6 +63,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
     setCrop({ x: 0, y: 0 })
     setZoom(1)
     setAlt(value?.alt ?? '')
+    onDraftChange?.(true)
     setDraft({ url: URL.createObjectURL(file), type: file.type })
   }
 
@@ -91,6 +96,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
       setPhase('uploading')
       await onUpload(file, alt.trim(), setProgress)
       setDraft(null)
+      onDraftChange?.(false)
       setStatus('Imagem salva.')
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Não foi possível salvar a imagem.')
@@ -137,7 +143,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => { event.preventDefault(); choose(event.dataTransfer.files[0]) }}
       >
-        {!(compact && draft) && <p className="text-body-sm">Arraste uma imagem ou selecione uma foto. JPEG, PNG ou WebP, até 20 MiB antes do recorte.</p>}
+        {!(compact && draft) && <p className="text-body-sm">Arraste uma imagem ou selecione uma foto. JPEG, PNG ou WebP, até 20 MiB.</p>}
         <input ref={gallery} type="file" accept={imageTypes.join(',')} onChange={fromInput} hidden />
         <input ref={camera} type="file" accept="image/*" capture="environment" onChange={fromInput} hidden />
         <div className="flex flex-wrap gap-2">
@@ -158,6 +164,9 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
 
       {draft && (
         <div className="grid min-w-0 gap-3">
+          {preserveAspect ? <img src={draft.url} className="h-40 w-full rounded-control bg-muted object-contain p-3" alt="Prévia do logotipo"
+            onLoad={({ currentTarget: img }) => { area.current = { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight } }}
+            onError={() => setError('Não foi possível abrir o logotipo.')} /> : <>
           <p id={id + '-instructions'} className="text-body-sm text-muted-foreground">Arraste ou use as setas na prévia para posicionar a foto.</p>
           <div className="relative h-52 overflow-hidden rounded-control bg-muted sm:h-72" aria-describedby={id + '-instructions'}>
             <Cropper image={draft.url} crop={crop} zoom={zoom} aspect={aspect}
@@ -175,11 +184,12 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
             <input ref={zoomInput} type="range" className="min-h-11 w-full accent-primary" min={1} max={3} step={0.05} value={zoom}
               disabled={busy} onChange={(event) => setZoom(Number(event.target.value))} />
           </label>
-          <Input label="Texto alternativo" hint="Descreva o conteúdo da foto para quem usa leitor de tela." value={alt}
+          </>}
+          <Input ref={altInput} label="Texto alternativo" hint="Descreva a imagem para quem usa leitor de tela." value={alt}
             maxLength={maxAltLength} disabled={busy} onChange={(event) => setAlt(event.target.value)} />
           <div className="flex flex-wrap gap-2">
             {retry !== 'upload' && <Button disabled={busy} onClick={() => void save()}>{saveLabel ?? (value ? 'Substituir imagem' : 'Salvar imagem')}</Button>}
-            <Button variant="outline" disabled={busy} onClick={() => { setDraft(null); setError(''); setRetry(null); select.current?.focus() }}>Cancelar recorte</Button>
+            <Button variant="outline" disabled={busy} onClick={() => { setDraft(null); onDraftChange?.(false); setError(''); setRetry(null); select.current?.focus() }}>{preserveAspect ? 'Cancelar seleção' : 'Cancelar recorte'}</Button>
           </div>
         </div>
       )}
@@ -195,7 +205,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
       )}
 
       <div role="status" className="text-body-sm">
-        {phase === 'preparing' && 'Recortando e comprimindo a imagem…'}
+        {phase === 'preparing' && (preserveAspect ? 'Comprimindo a imagem…' : 'Recortando e comprimindo a imagem…')}
         {phase === 'uploading' && (progress === 100 ? 'Confirmando o envio e salvando os metadados…' : 'Enviando imagem…')}
         {phase === 'removing' && 'Removendo imagem…'}
         {!busy && status}

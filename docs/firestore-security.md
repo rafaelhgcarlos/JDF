@@ -14,7 +14,9 @@ As permissões são avaliadas pelo Firestore a cada operação do cliente. A aut
 | `serviceSlugs/{slug}` | Negado | Negado | Buscar, reservar e liberar ao alterar o slug do serviço |
 | `portfolio/{id}`, `testimonials/{id}` | Leitura pública² com `authorized == true` | Leitura pública² com `authorized == true` | Buscar, listar, criar, editar e excluir |
 | `banners/{id}` | Leitura pública² | Leitura pública² | Buscar, listar, criar, editar e excluir |
-| `products/{id}`, `categories/{id}`, `brands/{id}` | Leitura pública² com catálogo ativo | Leitura pública² com catálogo ativo | Buscar, listar, criar e editar |
+| `products/{id}` | Leitura pública² com catálogo ativo | Leitura pública² com catálogo ativo | Buscar, listar, criar e editar |
+| `categories/{id}`, `brands/{id}` | Leitura pública² com catálogo ativo | Leitura pública² com catálogo ativo | Buscar, listar, criar, editar e excluir sem vínculos |
+| `catalogState/{kind}`, `catalogSlugs/{kind}/keys/{slug}`, `catalogUsage/{kind}/items/{id}` | Negado | Negado | Buscar por ID e gravar conforme o contrato do catálogo |
 | `promotions/{id}` | Leitura pública² com catálogo ativo | Leitura pública² com catálogo ativo | Buscar, listar, criar, editar e excluir |
 | `auditLogs/{id}` | Negado | Negado | Buscar e listar |
 | Outros documentos de `settings`, coleções desconhecidas e subcoleções | Negado | Negado | Negado |
@@ -27,7 +29,7 @@ As permissões são avaliadas pelo Firestore a cada operação do cliente. A aut
 
 ## Contratos dos documentos
 
-As regras verificam o documento completo resultante da escrita e usam listas explícitas de campos. Em `settings/public` e nas oito coleções de conteúdo, grave `createdAt` e `updatedAt` com `serverTimestamp()` na criação. Em atualizações, preserve `createdAt` e envie `updatedAt: serverTimestamp()`. Para manter documentos referenciáveis, use `ARCHIVED` ou `active: false` em serviços, produtos, categorias e marcas. A exclusão pelo cliente nesses caminhos fica bloqueada até existir um fluxo que proteja os vínculos.
+As regras verificam o documento completo resultante da escrita e usam listas explícitas de campos. Em `settings/public` e nas oito coleções de conteúdo, grave `createdAt` e `updatedAt` com `serverTimestamp()` na criação. Em atualizações, preserve `createdAt` e envie `updatedAt: serverTimestamp()`. Para manter documentos referenciáveis, use `ARCHIVED` ou `active: false` em serviços, produtos, categorias e marcas. A exclusão pelo cliente permanece bloqueada para serviços e produtos. Para categorias e marcas, consulte o contrato abaixo.
 
 | Caminho | Campos obrigatórios além das datas | Campos opcionais |
 |---|---|---|
@@ -132,3 +134,13 @@ npm exec -- firebase deploy --only firestore:rules,firestore:indexes --project I
 ## Revisão da vitrine
 
 O documento `settings/revision` aceita leitura pública individual e gravação por administrador ativo. O único campo aceito é `updatedAt`, igual ao horário da gravação no servidor. O painel grava a revisão na mesma transação da mudança pública. Veja o [fluxo de atualização](seo.md#atualização-automática).
+
+## Categorias e marcas
+
+O painel consulta a revisão privada em `catalogState/{kind}` antes da lista de categorias ou marcas. A transação verifica essa revisão e os timestamps para evitar sobrescrever alterações concorrentes. O nome é comparado sem acentos, diferenças de caixa ou espaços repetidos. Cada slug tem uma reserva exclusiva na coleção correspondente. A edição preserva o ID. Ocultar grava `DRAFT` e `active: false`, mantendo os vínculos. Mudanças em categorias visíveis também atualizam a revisão pública usada pelo Pages.
+
+A busca, os filtros e a paginação usam a lista administrativa em memória. Organizar mostra a lista inteira e grava somente as posições alteradas ao confirmar. A transação aceita até 498 posições alteradas. Antes de excluir, o painel busca um produto com o ID correspondente sem filtrar status. Os índices automáticos de `categoryId` e `brandId` atendem essa consulta.
+
+A US-022 deve usar `writeProductLinks` na mesma transação do produto. A função mantém um mapa de IDs vinculados em `catalogUsage/{kind}/items/{id}`. As regras conferem o estado resultante do produto e permitem alterar apenas a chave correspondente. A exclusão da classificação exige que a reserva e o mapa estejam ausentes ao final da operação. Um mapa com vínculos impede sua própria exclusão. O índice do mapa está desativado para evitar uma entrada por produto. Observe o limite de 1 MiB do documento.
+
+Antes de ativar as regras em uma base com produtos legados, confira a correspondência entre os vínculos existentes e os mapas privados. A consulta do painel inclui esses produtos, mas as regras do Firestore não conseguem executar consultas por campo. Para proteção também contra gravações externas ao painel, os registros legados precisam de uma migração dos vínculos por um processo confiável. Use o mesmo contrato em importações por IAM.

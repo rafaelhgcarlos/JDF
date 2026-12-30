@@ -176,14 +176,16 @@ export async function onRequest({ request, env }: { request: Request; env: Env }
     const params = new URL(request.url).searchParams
     const folder = params.get('folder')
     const target = params.get('target')
-    if (!(target === 'institutional' && folder === 'institucional') && !imageFolders.includes(folder as ImageFolder)) throw new HttpError(400, 'Selecione um destino válido.')
+
     const imageKitHeaders = { Authorization: 'Basic ' + btoa(IMAGEKIT_PRIVATE_KEY + ':') }
-    if (target === 'service' || target === 'banner' || target === 'portfolio' || target === 'institutional') {
-      const targetFolder = { service: 'servicos', banner: 'banners', portfolio: 'portfolio', institutional: 'institucional' }[target]
+    const destinations = { service: 'servicos', banner: 'banners', portfolio: 'portfolio', institutional: 'institucional',
+      category: 'categorias', brand: 'marcas' }
+    if (target && Object.hasOwn(destinations, target)) {
+      const targetFolder = destinations[target as keyof typeof destinations]
       if (folder !== targetFolder || method !== 'POST') throw new HttpError(405, 'Método indisponível.')
       return json(await upload(request, '/jdf/' + targetFolder, imageKitHeaders))
     }
-    if (target !== null) throw new HttpError(400, 'Selecione um destino válido.')
+    if (target !== null || !imageFolders.includes(folder as ImageFolder)) throw new HttpError(400, 'Selecione um destino válido.')
     const path = '/imageDemos/' + admin.uid + '/images/' + folder
     const current = await admin.read(path)
     const previous = current && readMetadata(current)

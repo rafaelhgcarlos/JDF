@@ -1,7 +1,8 @@
 import type { ComponentType } from 'react'
 import { matchPath } from 'react-router'
-import { BriefcaseBusiness, House, LayoutList, Megaphone, Package, Presentation, Settings, Tags, Wrench } from 'lucide-react'
+import { BriefcaseBusiness, House, LayoutList, Megaphone, Presentation, Settings, Tags, Wrench } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { CategoriesPage, BrandsPage } from '@/modules/catalog/CatalogPage'
 import { AdminHomePage } from './AdminHomePage'
 import { CompanySettingsPage } from '@/modules/company-settings/CompanySettingsPage'
 import { ServicesPage } from '@/modules/services/ServicesPage'
@@ -14,6 +15,7 @@ type AdminModule = {
   label: string
   icon: LucideIcon
   primary?: boolean
+  catalog?: boolean
   page?: ComponentType
   quickCreate?: { label: string; path?: string }
 }
@@ -21,12 +23,11 @@ type AdminModule = {
 const modules: readonly AdminModule[] = [
   { segment: '', label: 'Início', icon: House, primary: true, page: AdminHomePage },
   { segment: 'servicos', label: 'Serviços', icon: Wrench, primary: true, page: ServicesPage, quickCreate: { label: 'Novo serviço', path: 'novo' } },
-  { segment: 'produtos', label: 'Produtos', icon: Package, primary: true, quickCreate: { label: 'Novo produto' } },
-  { segment: 'categorias', label: 'Categorias', icon: LayoutList },
+  { segment: 'categorias', label: 'Categorias', icon: LayoutList, catalog: true, page: CategoriesPage },
+  { segment: 'marcas', label: 'Marcas', icon: Tags, catalog: true, page: BrandsPage },
   { segment: 'portfolio', label: 'Portfólio', icon: BriefcaseBusiness, primary: true, page: PortfolioPage, quickCreate: { label: 'Novo trabalho realizado', path: 'novo' } },
   { segment: 'banners', label: 'Banners', icon: Megaphone, page: BannersPage, quickCreate: { label: 'Novo banner', path: 'novo' } },
   { segment: 'institucional', label: 'Institucional', icon: Presentation, page: InstitutionalAdminPage },
-  { segment: 'promocoes', label: 'Promoções', icon: Tags, quickCreate: { label: 'Nova promoção' } },
   { segment: 'configuracoes', label: 'Configurações', icon: Settings, page: CompanySettingsPage },
 ]
 

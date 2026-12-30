@@ -1,5 +1,5 @@
 import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing'
-import { collection, doc, getDocFromServer, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, where } from 'firebase/firestore'
+import { collection, doc, getDocFromServer, getDocs, limit, orderBy, query, serverTimestamp, setDoc, startAfter, where, writeBatch } from 'firebase/firestore'
 import { expect, it } from 'vitest'
 import { CONTENT_STATUS } from '@/lib/firebase'
 import { catalogCollections, contents, fixtureDate, newContent, publishedQuery, rulesSuite, storedContent } from './rules-fixtures'
@@ -33,7 +33,13 @@ it.each(catalogCollections)('abre %s por ID e por consulta só quando o catálog
   }
   await assertSucceeds(getDocs(collection(administrator, path)))
   await assertSucceeds(getDocFromServer(doc(administrator, path, 'publicado')))
-  await assertSucceeds(setDoc(doc(administrator, path, 'novo'), newContent(data)))
+  const batch = writeBatch(administrator)
+  if (path === 'categories' || path === 'brands') {
+    batch.set(doc(administrator, 'catalogState', path), { updatedAt: serverTimestamp() })
+    batch.set(doc(administrator, 'catalogSlugs', path, 'keys', contents[path].slug), { id: 'novo' })
+  }
+  batch.set(doc(administrator, path, 'novo'), newContent(path === 'products' ? { name: contents.products.name, slug: contents.products.slug } : data))
+  await assertSucceeds(batch.commit())
 })
 
 it.each([

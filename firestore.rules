@@ -175,6 +175,37 @@ service cloud.firestore {
         && validPresentationSection(sections[group[2]]);
     }
 
+    function classificationKind(kind) {
+      return kind in ['categories', 'brands'];
+    }
+
+    function linkedProduct(kind, id, productId) {
+      let product = getAfter(/databases/$(database)/documents/products/$(productId));
+      let field = kind == 'categories' ? 'categoryId' : 'brandId';
+      return product != null && product.data.get(field, '') == id;
+    }
+
+    function validUsage(kind, id, data) {
+      let previous = resource == null ? {} : resource.data.products;
+      let productId = data.productId;
+      return isAdmin() && classificationKind(kind) && validId(productId)
+        && allowedFields(data, ['products', 'productId'], [])
+        && data.products is map && data.products.diff(previous).affectedKeys().hasOnly([productId])
+        && (linkedProduct(kind, id, productId)
+          ? data.products.get(productId, false) == true && existsAfter(/databases/$(database)/documents/$(kind)/$(id))
+          : !(productId in data.products));
+    }
+
+    function validProductLink(kind, field, productId) {
+      let current = request.resource.data.get(field, '');
+      let previous = resource == null ? '' : resource.data.get(field, '');
+      return (current == '' || (existsAfter(/databases/$(database)/documents/$(kind)/$(current))
+          && getAfter(/databases/$(database)/documents/catalogUsage/$(kind)/items/$(current)).data.products.get(productId, false) == true))
+        && (previous == '' || previous == current
+          || !existsAfter(/databases/$(database)/documents/catalogUsage/$(kind)/items/$(previous))
+          || !(productId in getAfter(/databases/$(database)/documents/catalogUsage/$(kind)/items/$(previous)).data.products));
+    }
+
     function validProduct(data) {
       return canWriteContent(data, ['name', 'slug'], [
           'reference', 'categoryId', 'brandId', 'description', 'specifications', 'unit', 'images',
@@ -306,15 +337,43 @@ service cloud.firestore {
     }
 
     match /products/{id} {
-      allow create, update: if validProduct(request.resource.data);
+      allow create, update: if validProduct(request.resource.data)
+        && validProductLink('categories', 'categoryId', id)
+        && validProductLink('brands', 'brandId', id);
     }
 
-    match /categories/{id} {
-      allow create, update: if validClassification(request.resource.data);
+    match /catalogState/{kind} {
+      allow get: if isAdmin() && classificationKind(kind);
+      allow create, update: if isAdmin() && classificationKind(kind)
+        && allowedFields(request.resource.data, ['updatedAt'], []) && request.resource.data.updatedAt == request.time;
     }
 
-    match /brands/{id} {
-      allow create, update: if validClassification(request.resource.data);
+    match /catalogSlugs/{kind}/keys/{slug} {
+      allow get: if isAdmin() && classificationKind(kind);
+      allow create: if isAdmin() && classificationKind(kind) && validSlug(slug)
+        && allowedFields(request.resource.data, ['id'], []) && validId(request.resource.data.id)
+        && getAfter(/databases/$(database)/documents/$(kind)/$(request.resource.data.id)).data.slug == slug;
+      allow delete: if isAdmin() && classificationKind(kind)
+        && (!existsAfter(/databases/$(database)/documents/$(kind)/$(resource.data.id))
+          || getAfter(/databases/$(database)/documents/$(kind)/$(resource.data.id)).data.slug != slug);
+    }
+
+    match /catalogUsage/{kind}/items/{id} {
+      allow get: if isAdmin() && classificationKind(kind);
+      allow create, update: if validUsage(kind, id, request.resource.data);
+      allow delete: if isAdmin() && classificationKind(kind) && resource.data.products.size() == 0
+        && !existsAfter(/databases/$(database)/documents/$(kind)/$(id));
+    }
+
+    match /{kind}/{id} {
+      allow create, update: if classificationKind(kind) && validClassification(request.resource.data)
+        && getAfter(/databases/$(database)/documents/catalogState/$(kind)).data.updatedAt == request.time
+        && (resource != null && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['order', 'updatedAt'])
+          || getAfter(/databases/$(database)/documents/catalogSlugs/$(kind)/keys/$(request.resource.data.slug)).data.id == id);
+      allow delete: if classificationKind(kind) && isAdmin()
+        && getAfter(/databases/$(database)/documents/catalogState/$(kind)).data.updatedAt == request.time
+        && !existsAfter(/databases/$(database)/documents/catalogUsage/$(kind)/items/$(id))
+        && !existsAfter(/databases/$(database)/documents/catalogSlugs/$(kind)/keys/$(resource.data.slug));
     }
 
     match /services/{id} {

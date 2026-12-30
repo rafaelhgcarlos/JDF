@@ -63,7 +63,7 @@ it('exclui seções desativadas, rotas privadas e páginas inexistentes do sitem
   const xml = await (await request('/sitemap.xml', data)).text()
   const sitemap = new JSDOM(xml, { contentType: 'application/xml' }).window.document
   expect(Array.from(sitemap.querySelectorAll('loc'), (loc) => loc.textContent)).toEqual([site + '/', site + '/portfolio', site + '/sobre'])
-  for (const path of ['/admin/login', '/admin', '/dev/design-system', '/servicos/instalacao', '/contato', '/inexistente', '/produtos']) {
+  for (const path of ['/admin/login', '/admin', '/admin/categorias', '/admin/marcas', '/dev/design-system', '/servicos/instalacao', '/contato', '/inexistente', '/produtos']) {
     const response = await request(path, data)
     expect(response.status).toBe(path.startsWith('/admin') ? 200 : 404)
     expect(response.headers.get('X-Robots-Tag')).toContain('noindex')

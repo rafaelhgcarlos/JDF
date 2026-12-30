@@ -1,0 +1,19 @@
+.catalog-logo {
+  background-color: #899bb1;
+}
+
+.catalog-editor {
+  padding-inline-start: env(safe-area-inset-left) !important;
+  padding-inline-end: env(safe-area-inset-right) !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .catalog-editor[data-state="open"] {
+    animation: catalog-enter 180ms ease-out;
+  }
+}
+
+@keyframes catalog-enter {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}

@@ -98,5 +98,7 @@
       ]
     }
   ],
-  "fieldOverrides": []
+  "fieldOverrides": [
+    { "collectionGroup": "items", "fieldPath": "products", "indexes": [] }
+  ]
 }
