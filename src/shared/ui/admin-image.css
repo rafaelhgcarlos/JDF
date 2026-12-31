@@ -1,0 +1,68 @@
+.admin-dropzone {
+  border: 1px dashed var(--input);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-elevated) 60%, var(--muted));
+  transition-property: background-color, border-color, color;
+  transition-duration: var(--duration-control);
+  transition-timing-function: var(--ease-control);
+}
+
+.admin-dropzone:enabled:is(:hover, :focus-visible),
+.admin-dropzone[data-invalid] {
+  border-color: var(--interactive);
+  background: color-mix(in srgb, var(--surface-elevated) 91%, var(--interactive));
+  color: var(--interactive);
+}
+
+.admin-dropzone[data-invalid="true"] {
+  border-color: var(--destructive-text);
+  color: var(--destructive-text);
+  background: var(--destructive-surface);
+}
+
+.admin-dropzone:enabled {
+  cursor: pointer;
+}
+
+.admin-dropzone:enabled:hover {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--interactive) 12%, transparent);
+}
+
+.admin-dropzone svg {
+  transition: transform var(--duration-control) var(--ease-control);
+}
+
+.admin-dropzone:enabled:hover svg {
+  transform: translateY(-2px);
+}
+
+.admin-image-preview {
+  border-radius: 12px;
+  box-shadow: 0 2px 6px rgb(8 26 54 / 9%);
+  outline: 1px solid var(--border);
+  outline-offset: -1px;
+  animation: admin-preview-in var(--duration-switch) var(--ease-control);
+}
+
+.admin-image-preview[data-logo] {
+  --tile: color-mix(in srgb, var(--slate-500) 75%, var(--surface));
+  background-color: var(--slate-500);
+  background-image: conic-gradient(from 90deg, transparent 25%, var(--tile) 0 50%, transparent 0 75%, var(--tile) 0);
+  background-size: 16px 16px;
+}
+
+[data-theme="dark"] .admin-image-preview[data-logo] {
+  --tile: var(--surface);
+  background-color: var(--muted);
+}
+
+@keyframes admin-preview-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (max-width: 47.99rem) {
+  .admin-dropzone {
+    padding: 0.75rem;
+  }
+}

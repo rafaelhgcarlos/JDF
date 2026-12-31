@@ -30,7 +30,7 @@ function CatalogMenu({ collapsed = false, mobile = false }) {
       className={cn(moduleLink, 'w-full', collapsed && 'justify-center px-1', active && 'font-semibold text-foreground')}
       title={collapsed ? 'Catálogo' : undefined} onClick={() => setExpanded(!expanded)}>
       <Package className="size-5 shrink-0 text-interactive" aria-hidden="true" />
-      {!collapsed && <><span>Catálogo</span><ChevronDown aria-hidden="true" className={cn('ms-auto size-4 motion-safe:transition-transform', expanded && 'rotate-180')} /></>}
+      {!collapsed && <><span>Catálogo</span><ChevronDown aria-hidden="true" className={cn('ms-auto size-4 motion-safe:transition-transform duration-(--duration-control)', expanded && 'rotate-180')} /></>}
     </button>
     <ul id={id} hidden={!expanded} className={cn('mt-1 space-y-1', !collapsed && 'ms-4 border-s border-border ps-2')}>
       {availableAdminModules.filter(item => item.catalog).map(({ href, label, icon: Icon }) => {
@@ -45,6 +45,7 @@ function CatalogMenu({ collapsed = false, mobile = false }) {
 }
 
 function Sidebar() {
+  const catalogActive = findAdminModule(useLocation().pathname)?.catalog
   const navId = useId()
   const [collapsed, setCollapsed] = useState(false)
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose
@@ -52,7 +53,7 @@ function Sidebar() {
 
   return (
     <aside className={cn(
-      'admin-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col self-start border-e border-border bg-surface [padding-block:env(safe-area-inset-top)_env(safe-area-inset-bottom)] [padding-inline-start:env(safe-area-inset-left)] lg:flex motion-safe:transition-[width,background-color,border-color] motion-safe:duration-200',
+      'admin-sidebar sticky top-0 hidden h-dvh shrink-0 flex-col self-start border-e border-border bg-surface [padding-block:env(safe-area-inset-top)_env(safe-area-inset-bottom)] [padding-inline-start:env(safe-area-inset-left)] lg:flex',
       collapsed ? 'w-[calc(4.75rem+env(safe-area-inset-left))]' : 'w-[calc(16rem+env(safe-area-inset-left))]',
     )}>
       <div className="flex min-h-20 items-center justify-center border-b border-border px-2">
@@ -62,8 +63,9 @@ function Sidebar() {
       </div>
       <nav id={navId} aria-label="Menu lateral" className="min-h-0 flex-1 overflow-y-auto px-3 py-5">
         <ul className="grid gap-1.5">
-          {availableAdminModules.filter(item => !item.catalog).map(({ href, label, icon: Icon, segment }) => (
-            <li key={href}>
+          {availableAdminModules.map(({ href, label, icon: Icon, segment, catalog }, index) => {
+            if (catalog) return availableAdminModules[index - 1]?.catalog ? null : <CatalogMenu key={String(catalogActive)} collapsed={collapsed} />
+            return <li key={href}>
               <Tooltip>
                 <TooltipTrigger asChild>
                   <NavLink to={href} end={!segment} aria-label={label} className={cn(moduleLink, activeMark, 'outline-offset-[-3px] transition-colors duration-standard aria-[current=page]:bg-[color:var(--admin-sidebar-selected,var(--muted))]', collapsed && 'justify-center px-1')}>
@@ -74,8 +76,7 @@ function Sidebar() {
                 <TooltipContent side="right">{label}</TooltipContent>
               </Tooltip>
             </li>
-          ))}
-          <CatalogMenu collapsed={collapsed} />
+          })}
         </ul>
       </nav>
       <div className={cn('mt-auto border-t border-border p-3', collapsed && 'grid place-items-center')}>
@@ -178,6 +179,7 @@ function MobileNavigation({ heading, compactEditor }: { heading: RefObject<HTMLH
         <SheetTitle ref={sheetTitle} tabIndex={-1} className="w-fit pe-0">Mais opções</SheetTitle>
         <SheetDescription>Acesse a loja e ajuste a aparência do painel.</SheetDescription>
         <ul className="mt-5 grid gap-2">
+          <CatalogMenu mobile />
           {availableAdminModules.filter(({ primary, catalog }) => !primary && !catalog).map(({ href, label, icon: Icon }) => (
             <li key={href}>
               <SheetClose asChild>
@@ -187,7 +189,6 @@ function MobileNavigation({ heading, compactEditor }: { heading: RefObject<HTMLH
               </SheetClose>
             </li>
           ))}
-          <CatalogMenu mobile />
           <li>
             <SheetClose asChild>
               <Link to="/" className={moduleLink}><ArrowUpRight aria-hidden="true" className="size-5 text-interactive" /> Ver loja</Link>

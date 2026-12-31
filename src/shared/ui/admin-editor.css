@@ -1,0 +1,157 @@
+.admin-editor-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  color: var(--interactive);
+  background: color-mix(in srgb, var(--interactive) 9%, transparent);
+  border-radius: 12px;
+}
+
+/* Evita inserir e remover uma folha de estilos de bloqueio a cada abertura. */
+html:has(.admin-editor-backdrop) {
+  overflow: hidden;
+}
+
+.admin-editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: auto;
+  background: rgb(8 20 41 / 48%);
+  backdrop-filter: blur(4px);
+}
+
+.admin-editor-position {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  place-items: center;
+  pointer-events: none;
+}
+
+.admin-editor {
+  --gutter: 1rem;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: auto;
+  color: var(--foreground);
+  background: var(--surface-elevated);
+}
+
+.admin-editor > header,
+.admin-editor footer,
+.admin-editor-fields {
+  padding-inline: max(var(--gutter), env(safe-area-inset-left)) max(var(--gutter), env(safe-area-inset-right));
+}
+
+.admin-editor > header {
+  padding-top: max(1.25rem, env(safe-area-inset-top));
+}
+
+.admin-editor-fields {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-block: 1.25rem;
+}
+
+.admin-editor footer {
+  background: var(--surface);
+  padding-block: 1rem max(1rem, env(safe-area-inset-bottom));
+}
+
+.admin-visibility > span {
+  height: 26px;
+  width: 46px;
+}
+
+.admin-visibility [data-state] {
+  width: 18px;
+  height: 18px;
+  background: var(--surface-elevated);
+  box-shadow: 0 1px 4px rgb(0 0 0 / 18%);
+}
+
+@media (max-width: 47.99rem) {
+  .admin-editor-fields {
+    gap: 1rem;
+    padding-block: 1rem 0.5rem;
+  }
+}
+
+.admin-visibility[data-state="unchecked"] > span {
+  background: var(--slate-500);
+}
+
+@media (min-width: 48rem) {
+  html:has(.admin-editor-backdrop) {
+    scrollbar-gutter: stable;
+  }
+
+  .admin-editor {
+    --gutter: 1.75rem;
+    width: 36rem;
+    height: auto;
+    max-height: calc(100% - 3rem);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: 0 24px 72px rgb(0 0 0 / 18%), 0 4px 12px rgb(0 0 0 / 7%);
+  }
+
+  .admin-editor > header {
+    padding-top: 1.5rem;
+  }
+}
+
+.admin-editor :is(button, input[type="range"]):enabled {
+  cursor: pointer;
+}
+
+.admin-editor .admin-visibility[data-state="checked"] > span {
+  background: var(--primary);
+  border-color: color-mix(in srgb, var(--primary) 70%, var(--primary-foreground));
+}
+
+.admin-visibility[data-state="checked"] [data-state] {
+  background: var(--primary-foreground);
+}
+
+.admin-visibility > span,
+.admin-visibility [data-state] {
+  transition-duration: var(--duration-switch);
+  transition-timing-function: var(--ease-control);
+}
+
+.admin-save:disabled {
+  opacity: 1;
+  color: var(--muted-foreground);
+  background: var(--muted);
+  border-color: var(--border);
+}
+
+.admin-editor input:not([aria-invalid="true"]) {
+  border-color: color-mix(in srgb, var(--input) 55%, var(--border));
+}
+
+.admin-editor input:focus-visible {
+  border-color: var(--focus);
+  outline: 2px solid color-mix(in srgb, var(--focus) 24%, transparent);
+  outline-offset: 0;
+}
+
+.admin-editor button:focus-visible {
+  outline-offset: 1px;
+}

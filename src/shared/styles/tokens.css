@@ -59,6 +59,9 @@
   --input-surface: var(--surface-elevated);
   --foreground: #142b4a;
   --primary: var(--orange-500);
+  --duration-control: 100ms;
+  --duration-switch: 120ms;
+  --ease-control: ease-out;
   --primary-hover: var(--orange-300);
   --primary-active: var(--orange-600);
   --primary-foreground: var(--navy-950);

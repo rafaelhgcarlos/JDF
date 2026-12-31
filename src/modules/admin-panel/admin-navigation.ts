@@ -22,9 +22,9 @@ type AdminModule = {
 
 const modules: readonly AdminModule[] = [
   { segment: '', label: 'Início', icon: House, primary: true, page: AdminHomePage },
-  { segment: 'servicos', label: 'Serviços', icon: Wrench, primary: true, page: ServicesPage, quickCreate: { label: 'Novo serviço', path: 'novo' } },
   { segment: 'categorias', label: 'Categorias', icon: LayoutList, catalog: true, page: CategoriesPage },
   { segment: 'marcas', label: 'Marcas', icon: Tags, catalog: true, page: BrandsPage },
+  { segment: 'servicos', label: 'Serviços', icon: Wrench, primary: true, page: ServicesPage, quickCreate: { label: 'Novo serviço', path: 'novo' } },
   { segment: 'portfolio', label: 'Portfólio', icon: BriefcaseBusiness, primary: true, page: PortfolioPage, quickCreate: { label: 'Novo trabalho realizado', path: 'novo' } },
   { segment: 'banners', label: 'Banners', icon: Megaphone, page: BannersPage, quickCreate: { label: 'Novo banner', path: 'novo' } },
   { segment: 'institucional', label: 'Institucional', icon: Presentation, page: InstitutionalAdminPage },

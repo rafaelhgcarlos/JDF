@@ -33,25 +33,25 @@ function Row({ item, index, move, ...props }: Omit<Props, 'onChange'> & {
   const logo = kind === 'brands'
   const Status = shown ? Eye : EyeOff
   const info = <span className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-4">
-    <span className={cn('grid size-11 shrink-0 place-items-center overflow-hidden rounded-control bg-muted sm:size-14',
+    <span className={cn('grid size-11 shrink-0 place-items-center overflow-hidden rounded-[10px] bg-muted sm:size-13',
       logo && item.image && 'catalog-logo')}>
-      {item.image ? <img src={item.image.url} alt={item.image.alt} loading="lazy" className={cn('size-full', logo ? 'object-contain p-1.5' : 'object-cover')} />
+      {item.image ? <img src={item.image.url} alt={item.image.alt} loading="lazy" className={cn('size-full min-h-0', logo ? 'object-contain p-1.5' : 'object-cover')} />
         : <ImageOff aria-hidden="true" className="size-5 text-muted-foreground" />}
     </span>
-    <span className="grid min-w-0 flex-1 gap-0.5 text-start sm:grid-cols-[minmax(0,1fr)_7rem] sm:items-center sm:gap-3">
+    <span className="grid min-w-0 flex-1 gap-0.5 text-start sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-center sm:gap-3">
       <span className="grid min-w-0 gap-0.5">
-        <span className="line-clamp-2 wrap-anywhere text-body-sm font-semibold text-foreground sm:text-body">{item.name}</span>
+        <span className="line-clamp-2 wrap-anywhere text-body-sm font-semibold text-foreground sm:text-[15px]">{item.name}</span>
         <span className="truncate text-caption font-normal text-muted-foreground">{item.slug}</span>
       </span>
-      <span className={cn('inline-flex items-center gap-1.5 text-caption font-medium', shown ? 'text-success' : 'text-muted-foreground')}>
+      <span className={cn('inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-caption font-medium sm:px-2.5 sm:py-1', shown ? 'bg-success-surface text-success' : 'bg-muted text-muted-foreground')}>
         <Status className="size-3.5" aria-hidden="true" />{shown ? 'Visível' : 'Oculta'}
       </span>
     </span>
   </span>
 
-  return <li ref={setNodeRef} className={cn('relative flex min-w-0 items-center gap-1 bg-surface px-1 sm:gap-3 sm:px-4',
-    !organizing && 'transition-colors hover:bg-muted/60 focus-within:bg-muted/60',
-    isDragging && 'z-10 rounded-control shadow-overlay ring-2 ring-focus')}
+  return <li ref={setNodeRef} className={cn('relative flex min-w-0 items-center gap-0.5 bg-surface sm:gap-3 sm:px-5',
+    !organizing && 'transition-colors hover:bg-muted/45 focus-within:bg-muted/45',
+    isDragging && 'z-10 rounded-control shadow-overlay ring-1 ring-focus')}
     style={{ transform: transform ? 'translate3d(0,' + transform.y + 'px,0)' : undefined, transition: reduced ? undefined : transition }}>
     {organizing ? <>
       <IconButton label={'Reordenar ' + item.name} ref={setActivatorNodeRef} className="touch-none text-muted-foreground"
@@ -63,13 +63,13 @@ function Row({ item, index, move, ...props }: Omit<Props, 'onChange'> & {
       </div>
     </> : <>
       <IconButton label={'Organizar a partir de ' + item.name} disabled={busy || items.length < 2}
-        className="text-muted-foreground" onClick={() => onOrganize(item.id)}><GripVertical aria-hidden="true" /></IconButton>
+        className="text-muted-foreground max-sm:w-9 max-sm:min-w-9" onClick={() => onOrganize(item.id)}><GripVertical aria-hidden="true" /></IconButton>
       <button type="button" aria-label={'Editar ' + item.name} disabled={busy}
         className="flex min-w-0 flex-1 items-center rounded-control py-3 outline-offset-[-3px]"
         onClick={event => onEdit(item, event.currentTarget)}>{info}</button>
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <IconButton label={'Ações de ' + item.name} ref={menu} disabled={busy}><Ellipsis aria-hidden="true" /></IconButton>
+          <IconButton label={'Ações de ' + item.name} ref={menu} className="text-muted-foreground" disabled={busy}><Ellipsis aria-hidden="true" /></IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => onEdit(item, menu.current!)}><Pencil aria-hidden="true" />Editar</DropdownMenuItem>
@@ -106,6 +106,12 @@ export function CatalogRows(props: Props) {
       },
     }}>
     <SortableContext items={items} strategy={verticalListSortingStrategy}>
+      {!props.organizing && <div aria-hidden="true" className="hidden items-center gap-3 border-b border-border bg-header-surface px-5 py-3 text-caption font-semibold text-muted-foreground sm:flex">
+        <span className="w-11 text-center">Ordem</span>
+        <span className="flex-1">{props.kind === 'brands' ? 'Marca' : 'Categoria'}</span>
+        <span className="w-36">Visibilidade</span>
+        <span className="w-11 text-center">Ações</span>
+      </div>}
       <ul className="divide-y divide-border">
         {items.map((item, index) => <Row key={item.id} {...props} index={index} item={item} move={move} />)}
       </ul>

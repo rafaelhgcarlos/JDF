@@ -4,6 +4,7 @@ import Cropper from 'react-easy-crop'
 import type { Area } from 'react-easy-crop'
 import { Camera, ImagePlus, Trash2 } from 'lucide-react'
 import { Button } from './button'
+import './admin-image.css'
 import { Input } from './input'
 import { imageTypes, maxAltLength } from '../images/image'
 import type { ImageMetadata } from '../images/image'
@@ -17,12 +18,14 @@ type ImageUploaderProps = {
   initialFile?: File
   aspect?: number
   compact?: boolean
+  onCancelSelection?: () => void
   saveLabel?: string
   preserveAspect?: boolean
   onDraftChange?: (draft: boolean) => void
 }
 
-export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initialFile, aspect = 4 / 3, compact = false, saveLabel, preserveAspect = false, onDraftChange }: ImageUploaderProps) {
+export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initialFile, aspect = 4 / 3, compact = false, onCancelSelection, saveLabel, preserveAspect = false, onDraftChange }: ImageUploaderProps) {
+  const embedded = Boolean(onCancelSelection)
   const id = useId()
   const gallery = useRef<HTMLInputElement>(null)
   const camera = useRef<HTMLInputElement>(null)
@@ -130,15 +133,15 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
   }
 
   return (
-    <div className="grid min-w-0 gap-4 rounded-panel border border-border bg-surface p-4 sm:p-5">
-      {compact && draft ? null : value ? (
+    <div className={embedded ? 'grid min-w-0 gap-3' : 'grid min-w-0 gap-4 rounded-panel border border-border bg-surface p-4 sm:p-5'}>
+      {embedded || (compact && draft) ? null : value ? (
         <figure className="grid min-w-0 gap-2">
           <img src={value.url} alt={value.alt} width={value.width} height={value.height} loading="lazy" className="max-h-64 w-auto max-w-full rounded-control object-contain" />
           <figcaption className="text-body-sm text-muted-foreground">Imagem atual · {value.width} × {value.height} px</figcaption>
         </figure>
       ) : <p className="text-body-sm text-muted-foreground">Nenhuma imagem salva.</p>}
 
-      <div
+      {!embedded && <div
         className={compact && draft ? 'grid gap-2' : 'grid gap-3 rounded-control border border-dashed border-border bg-muted p-3 sm:p-4'}
         onDragOver={(event) => event.preventDefault()}
         onDrop={(event) => { event.preventDefault(); choose(event.dataTransfer.files[0]) }}
@@ -160,15 +163,15 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
             }}><Trash2 aria-hidden="true" /> Remover imagem</Button>
           )}
         </div>
-      </div>
+      </div>}
 
       {draft && (
         <div className="grid min-w-0 gap-3">
-          {preserveAspect ? <img src={draft.url} className="h-40 w-full rounded-control bg-muted object-contain p-3" alt="Prévia do logotipo"
+          {preserveAspect ? <img src={draft.url} className="admin-image-preview h-40 w-full rounded-control bg-muted object-contain p-3" data-logo alt="Prévia do logotipo"
             onLoad={({ currentTarget: img }) => { area.current = { x: 0, y: 0, width: img.naturalWidth, height: img.naturalHeight } }}
             onError={() => setError('Não foi possível abrir o logotipo.')} /> : <>
           <p id={id + '-instructions'} className="text-body-sm text-muted-foreground">Arraste ou use as setas na prévia para posicionar a foto.</p>
-          <div className="relative h-52 overflow-hidden rounded-control bg-muted sm:h-72" aria-describedby={id + '-instructions'}>
+          <div className={embedded ? 'admin-image-preview relative h-48 overflow-hidden bg-muted sm:h-56' : 'relative h-52 overflow-hidden rounded-control bg-muted sm:h-72'} aria-describedby={id + '-instructions'}>
             <Cropper image={draft.url} crop={crop} zoom={zoom} aspect={aspect}
               classes={{ containerClassName: 'jdf-crop-handle', cropAreaClassName: 'focus-visible:outline-2 focus-visible:outline-offset-[-3px] focus-visible:outline-white' }}
               cropperProps={{ role: 'group', 'aria-label': 'Posição do recorte', 'aria-describedby': id + '-instructions', tabIndex: busy ? -1 : 0 }}
@@ -189,7 +192,13 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
             maxLength={maxAltLength} disabled={busy} onChange={(event) => setAlt(event.target.value)} />
           <div className="flex flex-wrap gap-2">
             {retry !== 'upload' && <Button disabled={busy} onClick={() => void save()}>{saveLabel ?? (value ? 'Substituir imagem' : 'Salvar imagem')}</Button>}
-            <Button variant="outline" disabled={busy} onClick={() => { setDraft(null); onDraftChange?.(false); setError(''); setRetry(null); select.current?.focus() }}>{preserveAspect ? 'Cancelar seleção' : 'Cancelar recorte'}</Button>
+            <Button variant="outline" disabled={busy} onClick={onCancelSelection ?? (() => {
+              setDraft(null)
+              onDraftChange?.(false)
+              setError('')
+              setRetry(null)
+              select.current?.focus()
+            })}>{embedded || preserveAspect ? 'Cancelar seleção' : 'Cancelar recorte'}</Button>
           </div>
         </div>
       )}
@@ -204,7 +213,7 @@ export function ImageUploader({ value, onUpload, onRemove, onBusyChange, initial
         </div>
       )}
 
-      <div role="status" className="text-body-sm">
+      <div role="status" className="text-body-sm empty:hidden">
         {phase === 'preparing' && (preserveAspect ? 'Comprimindo a imagem…' : 'Recortando e comprimindo a imagem…')}
         {phase === 'uploading' && (progress === 100 ? 'Confirmando o envio e salvando os metadados…' : 'Enviando imagem…')}
         {phase === 'removing' && 'Removendo imagem…'}

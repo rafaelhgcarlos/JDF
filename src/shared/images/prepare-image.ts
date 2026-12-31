@@ -1,4 +1,5 @@
 import imageCompression from 'browser-image-compression'
+import workerLibrary from 'browser-image-compression/dist/browser-image-compression.js?url'
 import type { Area } from 'react-easy-crop'
 
 export async function prepareImage(source: string, area: Area, type: string) {
@@ -18,7 +19,10 @@ export async function prepareImage(source: string, area: Area, type: string) {
       else reject(new Error('Não foi possível preparar a imagem.'))
     }, type, 0.92)
   })
+  canvas.width = canvas.height = 0
   return imageCompression(new File([blob], 'imagem', { type: blob.type }), {
-    maxSizeMB: 1.5, maxWidthOrHeight: 2400, useWebWorker: false,
+    maxSizeMB: 1.5, maxWidthOrHeight: 2400,
+    useWebWorker: typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined',
+    libURL: new URL(workerLibrary, window.location.href).href,
   })
 }

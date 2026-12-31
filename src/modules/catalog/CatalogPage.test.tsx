@@ -1,15 +1,19 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { StrictMode } from 'react'
 import userEvent from '@testing-library/user-event'
 import { Timestamp } from 'firebase/firestore'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { UnsavedChangesProvider } from '@/modules/admin-panel/unsaved-changes'
 import { CategoriesPage, BrandsPage } from './CatalogPage'
+import { fieldsOf, indexCatalog, validate } from './classification-model'
 import type { Item } from './classification-model'
 
 const store = vi.hoisted(() => ({ listCatalog: vi.fn(), saveItem: vi.fn(), inUse: vi.fn(), deleteItem: vi.fn(), reorder: vi.fn() }))
 vi.mock('./classification-store', async importOriginal => ({ ...await importOriginal<typeof import('./classification-store')>(), ...store }))
 vi.mock('@/modules/admin-auth/admin-auth-context', () => ({ useAdminAuth: () => ({ state: { kind: 'authorized', identity: { uid: 'ficticio' } } }) }))
+const readSettings = vi.hoisted(() => vi.fn(async () => ({ catalogEnabled: false })))
+vi.mock('@/modules/company-settings/settings-store', () => ({ readSettings }))
 vi.mock('@/shared/images/prepare-image', () => ({ prepareImage: vi.fn(async () => new File(['teste'], 'teste.png', { type: 'image/png' })) }))
 vi.mock('@/shared/images/image-client', () => ({ adminToken: async () => 'ficticio', sendImage: async () => { throw new Error('Falha no envio.') } }))
 const date = Timestamp.fromMillis(1)
@@ -32,13 +36,39 @@ function setup(brand = false) {
   return userEvent.setup()
 }
 
+it('reutiliza as leituras ao reabrir o editor sob StrictMode', async () => {
+  const router = createMemoryRouter([{ path: '/', element: <UnsavedChangesProvider><CategoriesPage /></UnsavedChangesProvider> }])
+  render(<StrictMode><RouterProvider router={router} /></StrictMode>)
+  const user = userEvent.setup()
+  const create = await screen.findByRole('button', { name: 'Nova categoria' })
+  for (let i = 0; i < 2; i++) {
+    await user.click(create)
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  }
+  expect(store.listCatalog).toHaveBeenCalledTimes(1)
+  expect(readSettings).toHaveBeenCalledTimes(1)
+})
+
+it('detecta nomes e identificadores duplicados em registros antigos mesmo ao editar o último', () => {
+  const duplicate = { ...first, id: 'antigo', name: 'eletrica' }
+  const index = indexCatalog([first, duplicate])
+  expect(validate(fieldsOf(duplicate), index, duplicate.id)).toEqual({
+    name: 'Esse nome já está cadastrado.',
+    slug: 'Esse slug já está em uso.',
+  })
+})
+
 it('gera o slug, preserva sua edição manual, impede nomes repetidos e protege a saída', async () => {
   const user = setup()
   await user.click(await screen.findByRole('button', { name: 'Nova categoria' }))
   const dialog = within(screen.getByRole('dialog'))
   const name = dialog.getByLabelText('Nome')
-  const slug = dialog.getByLabelText('Slug')
   await user.type(name, '  Iluminação   & Fios ')
+  expect(dialog.getByText('/categorias/iluminacao-fios')).toBeTruthy()
+  expect(dialog.queryByLabelText('Endereço')).toBeNull()
+  await user.click(dialog.getByRole('button', { name: 'Editar' }))
+  const slug = dialog.getByLabelText('Endereço')
   expect((slug as HTMLInputElement).value).toBe('iluminacao-fios')
   await user.clear(slug)
   await user.type(slug, 'personalizado')
@@ -94,8 +124,7 @@ it('preserva o logotipo anterior ao falhar a substituição sem recortar a image
   const user = setup(true)
   vi.stubGlobal('URL', class extends URL { static createObjectURL() { return 'blob:ficticio' } static revokeObjectURL() {} })
   await user.click(await screen.findByRole('button', { name: 'Editar Elétrica' }))
-  await user.click(screen.getByRole('button', { name: 'Substituir' }))
-  await screen.findByRole('button', { name: 'Selecionar substituta' })
+  expect(screen.queryByRole('button', { name: 'Recortar' })).toBeNull()
   const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
   fireEvent.change(input, { target: { files: [new File(['teste'], 'teste.png', { type: 'image/png' })] } })
   const preview = await screen.findByAltText('Prévia do logotipo')
@@ -103,7 +132,7 @@ it('preserva o logotipo anterior ao falhar a substituição sem recortar a image
   fireEvent.load(preview)
   await user.click(screen.getByRole('button', { name: 'Usar logotipo' }))
   expect((await screen.findByRole('alert')).textContent).toContain('Falha no envio.')
-  await user.click(screen.getByRole('button', { name: 'Voltar aos dados' }))
+  await user.click(screen.getByRole('button', { name: 'Cancelar seleção' }))
   expect(within(screen.getByRole('dialog')).getByAltText('Imagem anterior').getAttribute('src')).toBe(first.image?.url)
   expect(store.saveItem).not.toHaveBeenCalled()
 })
@@ -128,4 +157,22 @@ it('oferece a primeira criação quando a lista está vazia', async () => {
   expect(await screen.findByText('Nenhuma marca cadastrada')).toBeTruthy()
   await user.click(screen.getByRole('button', { name: 'Nova marca' }))
   expect(screen.getByRole('dialog', { name: 'Nova marca' })).toBeTruthy()
+})
+
+it('preserva o identificador da marca ao renomear e informa a visibilidade do catálogo', async () => {
+  store.listCatalog.mockResolvedValue({ kind: 'brands', items: [first] })
+  const user = setup(true)
+  await user.click(await screen.findByRole('button', { name: 'Editar Elétrica' }))
+  const dialog = within(screen.getByRole('dialog'))
+  expect(await dialog.findByText('A marca ficará visível ao ativar o catálogo.')).toBeTruthy()
+  const name = dialog.getByLabelText('Nome')
+  await user.clear(name)
+  await user.type(name, 'Marca de teste')
+  expect(dialog.getByText('eletrica')).toBeTruthy()
+  await user.click(dialog.getByRole('switch'))
+  expect(dialog.getByText('Oculta na loja')).toBeTruthy()
+  await user.click(dialog.getByRole('button', { name: 'Salvar' }))
+  expect(store.saveItem).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({
+    slug: 'eletrica', name: 'Marca de teste', visible: false,
+  }), first)
 })

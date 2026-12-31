@@ -5,7 +5,7 @@ import {
 import type { Firestore, Timestamp, Transaction } from 'firebase/firestore'
 import { getFirebaseFirestore } from '@/lib/firebase'
 import { updatePublicRevision } from '@/lib/firebase/public-revision'
-import { validate, visible } from './classification-model'
+import { indexCatalog, validate, visible } from './classification-model'
 import type { Fields, Item, Kind } from './classification-model'
 
 export type Catalog = { kind: Kind; items: Item[]; revision?: Timestamp }
@@ -36,7 +36,7 @@ function slugRef(db: Firestore, kind: Kind, slug: string) {
 
 export async function saveItem(catalog: Catalog, fields: Fields, previous?: Item, db = getFirebaseFirestore()) {
   const { kind, items } = catalog
-  const error = Object.values(validate(fields, items, previous?.id))[0]
+  const error = Object.values(validate(fields, indexCatalog(items), previous?.id))[0]
   if (error) throw new CatalogError(error)
   const ref = previous ? doc(db, kind, previous.id) : doc(collection(db, kind))
   const owner = slugRef(db, kind, fields.slug)

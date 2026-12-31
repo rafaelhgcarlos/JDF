@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { ArrowDownUp, ChevronLeft, ChevronRight, LayoutList, Plus, Search, Tags, X } from 'lucide-react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ArrowDownUp, ChevronLeft, ChevronRight, LayoutList, Plus, Search, SlidersHorizontal, Tags, X } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 import { toast } from 'sonner'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from '@/shared/ui/alert-dialog'
 import { Button, IconButton } from '@/shared/ui/button'
@@ -7,15 +8,18 @@ import { Input } from '@/shared/ui/input'
 import { Select } from '@/shared/ui/select'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { useConfirmAdminLeave, useUnsavedChanges } from '@/modules/admin-panel/unsaved-changes'
+import { readSettings } from '@/modules/company-settings/settings-store'
 import { CatalogEditor } from './CatalogEditor'
 import { CatalogRows } from './CatalogRows'
-import { fieldsOf, labels, normalize, visible } from './classification-model'
+import { fieldsOf, indexCatalog, labels, normalize, visible } from './classification-model'
 import type { Item, Kind } from './classification-model'
 import { CatalogError, deleteItem, InUse, inUse, listCatalog, reorder, saveItem } from './classification-store'
 import type { Catalog } from './classification-store'
 import './catalog.css'
 
 const pageSize = 20
+const StableRows = memo(CatalogRows)
+const emptyItems: Item[] = []
 type Removal = { item: Item; blocked: boolean }
 
 function CatalogPage({ kind }: { kind: Kind }) {
@@ -31,28 +35,50 @@ function CatalogPage({ kind }: { kind: Kind }) {
   const [order, setOrder] = useState<Item[]>()
   const [removal, setRemoval] = useState<Removal>()
   const [busy, setBusy] = useState(false)
+  const [enabled, setEnabled] = useState<boolean>()
+  const loading = useRef<{ kind: Kind; attempt: number; data: Promise<Catalog> } | null>(null)
   const pending = useRef(false)
   const trigger = useRef<HTMLElement | null>(null)
+  const searchInput = useRef<HTMLInputElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const confirmLeave = useConfirmAdminLeave()
-  const items = catalog?.items ?? []
+  const items = catalog?.items ?? emptyItems
   const changed = order?.some((item, index) => item.id !== items[index]?.id) ?? false
   useUnsavedChanges(changed || busy)
 
   useEffect(() => {
     let active = true
-    void listCatalog(kind).then(data => { if (active) setCatalog(data) }, () => {
+    // O StrictMode repete a montagem. Reutilize somente a leitura em andamento.
+    if (loading.current?.kind !== kind || loading.current.attempt !== attempt) {
+      loading.current = { kind, attempt, data: listCatalog(kind) }
+    }
+    const request = loading.current
+    void request.data.then(data => { if (active) setCatalog(data) }, () => {
       if (active) setError('Não foi possível carregar a lista. Confira a conexão e tente novamente.')
-    })
+    }).finally(() => { if (loading.current === request) loading.current = null })
     return () => { active = false }
   }, [kind, attempt])
 
-  const term = normalize(search)
-  const filtered = items.filter(item => (filter === 'all' || visible(item) === (filter === 'visible')) &&
-    (normalize(item.name).includes(term) || item.slug.includes(term)))
+  useEffect(() => {
+    if (!catalog) return
+    let active = true
+    void readSettings(true).then(settings => {
+      if (active) setEnabled(settings?.catalogEnabled === true)
+    }, () => { if (active) setEnabled(undefined) })
+    return () => { active = false }
+  }, [catalog])
+
+  const index = useMemo(() => indexCatalog(items), [items])
+  const filtered = useMemo(() => {
+    const term = normalize(search)
+    if (!term && filter === 'all') return items
+    return index.entries.filter(({ item, name }) =>
+      (filter === 'all' || visible(item) === (filter === 'visible')) &&
+      (name.includes(term) || item.slug.includes(term))).map(({ item }) => item)
+  }, [filter, search, index, items])
   const count = Math.max(1, Math.ceil(filtered.length / pageSize))
   const current = Math.min(page, count - 1)
-  const rows = order ?? filtered.slice(current * pageSize, (current + 1) * pageSize)
+  const rows = useMemo(() => order ?? filtered.slice(current * pageSize, (current + 1) * pageSize), [order, filtered, current])
 
   function restoreFocus() {
     requestAnimationFrame(() => {
@@ -68,16 +94,16 @@ function CatalogPage({ kind }: { kind: Kind }) {
     setPage(0)
   }
 
-  async function refresh() {
+  const refresh = useCallback(async () => {
     try {
       setCatalog(await listCatalog(kind))
     } catch {
       setCatalog(undefined)
       setError('Alteração salva. Não foi possível atualizar a lista. Tente novamente.')
     }
-  }
+  }, [kind])
 
-  async function perform(operation: () => Promise<unknown>, message?: string) {
+  const perform = useCallback(async (operation: () => Promise<unknown>, message?: string) => {
     if (pending.current) return
     pending.current = true
     setBusy(true)
@@ -91,21 +117,21 @@ function CatalogPage({ kind }: { kind: Kind }) {
         await refresh()
       }
     } catch (failure) {
-      if (failure instanceof InUse && removal) setRemoval({ ...removal, blocked: true })
+      if (failure instanceof InUse) setRemoval(current => current && { ...current, blocked: true })
       else setError(failure instanceof CatalogError ? failure.message : 'Não foi possível concluir a operação. Tente novamente.')
     } finally {
       setBusy(false)
       pending.current = false
     }
-  }
+  }, [refresh])
 
-  function edit(item: Item | undefined, origin: HTMLElement) {
+  const edit = useCallback((item: Item | undefined, origin: HTMLElement) => {
     trigger.current = origin
     setError('')
     setEditing({ item })
-  }
+  }, [])
 
-  function organize(id?: string) {
+  const organize = useCallback((id?: string) => {
     setOrder(items)
     setError('')
     if (id) requestAnimationFrame(() => {
@@ -113,21 +139,21 @@ function CatalogPage({ kind }: { kind: Kind }) {
         .find(element => element.dataset.dragHandle === id)
       handle?.focus()
     })
-  }
+  }, [items])
 
-  function toggle(item: Item) {
+  const toggle = useCallback((item: Item) => {
     if (!catalog) return
     const show = !visible(item)
     void perform(() => saveItem(catalog, { ...fieldsOf(item), visible: show }, item), show ? 'Registro visível na loja.' : 'Registro ocultado.')
-  }
+  }, [catalog, perform])
 
-  function checkRemoval(item: Item, origin: HTMLElement) {
+  const checkRemoval = useCallback((item: Item, origin: HTMLElement) => {
     trigger.current = origin
     void perform(async () => {
       const blocked = await inUse(kind, item.id)
       setRemoval({ item, blocked })
     })
-  }
+  }, [kind, perform])
 
   function createButton() {
     return <Button disabled={busy || !catalog} onClick={event => edit(undefined, event.currentTarget)}>
@@ -135,19 +161,21 @@ function CatalogPage({ kind }: { kind: Kind }) {
     </Button>
   }
 
-  return <section className="catalog-page mx-auto max-w-5xl min-w-0" aria-labelledby="catalog-title">
+  return <section className="catalog-page mx-auto max-w-6xl min-w-0" aria-labelledby="catalog-title">
     <header className="mb-5 flex flex-wrap items-center justify-between gap-4">
-      <div className="min-w-0">
-        <h2 id="catalog-title" ref={heading} tabIndex={-1} className="text-h2 lg:sr-only">{title}</h2>
+      <div className="min-w-0 flex-1 max-sm:basis-full">
+        <h2 id="catalog-title" ref={heading} tabIndex={-1} className="text-2xl lg:sr-only">{title}</h2>
         <p className="mt-1 text-body-sm text-muted-foreground lg:mt-0">{description}</p>
       </div>
       {!order && items.length > 0 && createButton()}
     </header>
-    <div className="overflow-hidden rounded-panel border border-border bg-surface shadow-sm">
-      {!catalog && !error && <div role="status" aria-label="Carregando registros" className="grid gap-4 p-5">
-        <Skeleton className="h-11 w-full" />
-        {[1, 2, 3].map(n => <div className="flex items-center gap-4" key={n}>
-          <Skeleton className="size-12 shrink-0" /><Skeleton className="h-9 w-2/3" />
+    <div className="catalog-list overflow-hidden rounded-panel border border-border bg-surface">
+      {!catalog && !error && <div role="status" aria-label="Carregando registros" className="grid gap-5 p-5">
+        <Skeleton className="h-11 w-full rounded-control" />
+        {[1, 2, 3, 4].map(n => <div className="flex items-center gap-4" key={n}>
+          <Skeleton className="size-12 shrink-0 rounded-control" />
+          <div className="grid flex-1 gap-2"><Skeleton className="h-4 w-1/2" /><Skeleton className="h-3 w-1/3" /></div>
+          <Skeleton className="h-6 w-20 rounded-full" />
         </div>)}
       </div>}
       {error && !removal && <div role="alert" className="flex flex-wrap items-center justify-between gap-3 p-4 text-body-sm text-destructive-text">
@@ -157,7 +185,7 @@ function CatalogPage({ kind }: { kind: Kind }) {
         }}>Atualizar lista</Button>
       </div>}
       {catalog && !items.length && <div className="grid justify-items-center gap-3 px-4 py-9 text-center">
-        <Icon className="size-6 text-interactive" aria-hidden="true" />
+        <span className="admin-editor-icon"><Icon className="size-5" aria-hidden="true" /></span>
         <h3 className="text-h4">Nenhuma {singular} cadastrada</h3>
         <p className="mb-1 max-w-sm text-body-sm text-muted-foreground">Cadastre a primeira {singular} para começar a organizar o catálogo.</p>
         {createButton()}
@@ -174,24 +202,28 @@ function CatalogPage({ kind }: { kind: Kind }) {
               {busy ? 'Salvando…' : 'Salvar ordem'}
             </Button>
           </div>
-        </div> : <div className="grid gap-3 border-b border-border bg-header-surface p-3 sm:p-4">
+        </div> : <div className="grid gap-3 border-b border-border p-3 sm:p-5">
           <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <Input type="search" aria-label="Buscar por nome ou slug" placeholder="Buscar por nome ou slug"
+            <Input ref={searchInput} type="search" aria-label="Buscar por nome ou identificador" placeholder="Buscar por nome"
+              trailing={search && <IconButton label="Limpar busca" onClick={() => {
+                setSearch('')
+                setPage(0)
+                searchInput.current?.focus()
+              }}><X aria-hidden="true" /></IconButton>}
               leading={<Search className="size-4" />} value={search} onChange={event => { setSearch(event.target.value); setPage(0) }} />
             <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[12rem_auto]">
-              <Select aria-label="Visibilidade" value={filter} onChange={event => { setFilter(event.target.value); setPage(0) }}>
-                <option value="all">Todas</option><option value="visible">Visíveis</option><option value="hidden">Ocultas</option>
-              </Select>
+              <div className="relative min-w-0">
+                <Select className="ps-9" aria-label="Visibilidade" value={filter} onChange={event => { setFilter(event.target.value); setPage(0) }}>
+                  <option value="all">Todas</option><option value="visible">Visíveis</option><option value="hidden">Ocultas</option>
+                </Select>
+                <SlidersHorizontal aria-hidden="true" className="pointer-events-none absolute start-3 top-3.5 size-4 text-muted-foreground" />
+              </div>
               <Button variant="outline" disabled={items.length < 2 || busy} onClick={() => organize()}><ArrowDownUp aria-hidden="true" />Organizar</Button>
             </div>
           </div>
-          <div className="flex items-center justify-between gap-2 text-caption text-muted-foreground">
-            <span aria-live="polite">{filtered.length} de {items.length} {title.toLowerCase()}</span>
-            {(search || filter !== 'all') && <Button size="sm" variant="ghost" onClick={reset}><X aria-hidden="true" />Limpar filtros</Button>}
-          </div>
         </div>}
         {busy && !order && !removal && <p role="status" className="px-4 py-2 text-body-sm text-muted-foreground">Atualizando…</p>}
-        {rows.length ? <CatalogRows kind={kind} items={rows} busy={busy} organizing={Boolean(order)}
+        {rows.length ? <StableRows kind={kind} items={rows} busy={busy} organizing={Boolean(order)}
           onEdit={edit} onToggle={toggle} onDelete={checkRemoval} onOrganize={organize} onChange={setOrder} />
           : <div className="grid justify-items-center gap-3 px-4 py-8 text-center">
             <Search className="size-5 text-muted-foreground" aria-hidden="true" />
@@ -199,19 +231,25 @@ function CatalogPage({ kind }: { kind: Kind }) {
             <p className="text-body-sm text-muted-foreground">Confira o nome ou ajuste a visibilidade.</p>
             <Button onClick={reset}>Limpar busca e filtros</Button>
           </div>}
-        {!order && count > 1 && <nav aria-label="Paginação" className="flex items-center justify-between border-t border-border p-3">
-          <IconButton label="Página anterior" disabled={!current || busy} onClick={() => setPage(current - 1)}><ChevronLeft aria-hidden="true" /></IconButton>
-          <span className="text-body-sm">Página {current + 1} de {count}</span>
-          <IconButton label="Próxima página" disabled={current + 1 === count || busy} onClick={() => setPage(current + 1)}><ChevronRight aria-hidden="true" /></IconButton>
-        </nav>}
+        {!order && <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-3 text-caption text-muted-foreground sm:px-5">
+          <span aria-live="polite">{filtered.length} de {items.length} {title.toLowerCase()}</span>
+          {(search || filter !== 'all') && <Button size="sm" variant="ghost" onClick={reset}><X aria-hidden="true" />Limpar filtros</Button>}
+          {count > 1 && <nav aria-label="Paginação" className="flex items-center gap-2">
+            <IconButton label="Página anterior" disabled={!current || busy} onClick={() => setPage(current - 1)}><ChevronLeft aria-hidden="true" /></IconButton>
+            <span className="text-body-sm">Página {current + 1} de {count}</span>
+            <IconButton label="Próxima página" disabled={current + 1 === count || busy} onClick={() => setPage(current + 1)}><ChevronRight aria-hidden="true" /></IconButton>
+          </nav>}
+        </div>}
       </>}
     </div>
-    {catalog && editing && <CatalogEditor catalog={catalog} item={editing.item} onClose={() => setEditing(undefined)}
-      restoreFocus={restoreFocus} onSaved={() => {
-        setEditing(undefined)
-        toast.success(editing.item ? 'Alterações salvas.' : 'Cadastro concluído.')
-        void perform(refresh).then(restoreFocus)
-      }} />}
+    <AnimatePresence>
+      {catalog && editing && <CatalogEditor catalog={catalog} index={index} enabled={enabled} item={editing.item} onClose={() => setEditing(undefined)}
+        restoreFocus={restoreFocus} onSaved={() => {
+          setEditing(undefined)
+          toast.success(editing.item ? 'Alterações salvas.' : 'Cadastro concluído.')
+          void perform(refresh)
+        }} />}
+    </AnimatePresence>
     {catalog && removal && <AlertDialog open onOpenChange={open => { if (!open && !busy) setRemoval(undefined) }}>
       <AlertDialogContent onCloseAutoFocus={event => { event.preventDefault(); restoreFocus() }}>
         <AlertDialogTitle className="wrap-anywhere">{removal.blocked ? 'Exclusão bloqueada' : 'Excluir ' + removal.item.name + '?'}</AlertDialogTitle>

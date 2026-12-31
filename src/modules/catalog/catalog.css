@@ -1,19 +1,25 @@
+.catalog-list {
+  box-shadow: 0 2px 5px rgb(8 26 54 / 4%), 0 12px 30px rgb(8 26 54 / 5%);
+}
+
 .catalog-logo {
   background-color: #899bb1;
 }
 
-.catalog-editor {
-  padding-inline-start: env(safe-area-inset-left) !important;
-  padding-inline-end: env(safe-area-inset-right) !important;
+.catalog-page :is(input, select):not([aria-invalid="true"]) {
+  border-color: color-mix(in srgb, var(--input) 55%, var(--border));
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .catalog-editor[data-state="open"] {
-    animation: catalog-enter 180ms ease-out;
-  }
+.catalog-page :is(input, select):focus-visible {
+  border-color: var(--focus);
+  outline: 2px solid color-mix(in srgb, var(--focus) 24%, transparent);
+  outline-offset: 0;
 }
 
-@keyframes catalog-enter {
-  from { transform: translateX(100%); }
-  to { transform: translateX(0); }
+:is(.catalog-page, .admin-sidebar) :is(button, a):focus-visible {
+  outline-offset: 1px;
+}
+
+.catalog-page input[type="search"]::-webkit-search-cancel-button {
+  display: none;
 }
